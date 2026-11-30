@@ -786,3 +786,16 @@ This guide owns placement, naming, dependency and boundary rules. Test mechanics
 ## 15. Agent and workflow compliance
 
 The repository-wide audit contract lives in [`.agents/skills/goat-audit/SKILL.md`](../.agents/skills/goat-audit/SKILL.md): 18 categories, gap-free `[CODE-NN]` checks, diff and design triggers, and the `## GOAT audit decisions` protocol. `AGENTS.md` owns the workflow rules (DOD, quality gates, skills and commands); this guide stays the single source of truth for placement, layering and dependency direction. The GOAT reference checklists cite this document (`project: docs/architecture.md`) instead of copying its rules: when a rule here changes, the ARCH, STACK, CODE and AGENT checks are evaluated against the new text rather than amended in place. Agent definitions (`.opencode/agents/**`), commands (`.opencode/commands/**`) and skills (`.agents/skills/**`) are audited by the AGENT category. JSDoc scope and style are owned by [jsdoc.md](jsdoc.md); the CODE category audits their presence and shape (`[CODE-46]`).
+
+## GOAT audit decisions
+
+Recorded GOAT audit decisions. /goat-audit, final-reviewer and plan-writer honor these entries until their revisit condition is met.
+
+### [CODE-15] The `inclusive` validation-detail field mirrors Zod's issue field — Accepted risk (2026-11-30)
+
+- **Finding:** `src/shared/application/dto/api-response-exception/api-response-exception-validation-details/api-response-exception-validation-details.dto.shape.ts:48` declares `inclusive: z.boolean()`, the only boolean property without an allowed prefix.
+- **Decision:** Keep `inclusive` unprefixed; it is a field name that comes from Zod's issue objects and is forwarded in the published 400 `validationDetails` contract.
+- **Rationale:** The name is dictated by the library's issue shape and renaming it would change a client-visible contract for no behavioural gain.
+- **Revisit when:** the validation-details contract is redesigned, or the field stops mirroring a Zod issue property.
+- **Checklist change:** `[CODE-15]` criterion extended with "; a boolean field that mirrors a third-party library's published issue shape and is forwarded unchanged in the API contract is exempt". Original criterion, restored if the revisit condition is met: "A boolean variable, property or parameter starts with `is`, `has`, `can`, `should`, `was`, `were`, `are`, `does`, `did` or `must`; no boolean is named `active`, `enabled`, `valid` or `ready` without the prefix."
+- **Recorded by:** /goat-audit (GOAT-AUDIT-2026-11-30)
