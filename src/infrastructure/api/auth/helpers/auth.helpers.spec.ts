@@ -8,7 +8,7 @@ import { createMockedAppConfigService } from "@mocks/infrastructure/api/config/p
 import { getMockedLoggerInstance } from "@mocks/shared/nest/nest.mock";
 
 import type { AppConfigService } from "@src/infrastructure/api/config/providers/services/app-config.service";
-import type { ExecutionContext } from "@nestjs/common";
+import type { ExecutionContext, LoggerService } from "@nestjs/common";
 
 function createFakeExecutionContext(apiKey?: string, route?: string): ExecutionContext {
   const request = {
@@ -23,6 +23,19 @@ function createFakeExecutionContext(apiKey?: string, route?: string): ExecutionC
       getRequest: (): unknown => request,
     }),
   } as unknown as ExecutionContext;
+}
+
+function activateApiKeyGuardAndCatch(
+  context: ExecutionContext,
+  appConfigService: AppConfigService,
+  apiKeyAuthType: "admin" | "game",
+  logger: LoggerService,
+): unknown {
+  try {
+    return canActivateApiKeyGuardHandler(context, appConfigService, apiKeyAuthType, logger);
+  } catch(error) {
+    return error;
+  }
 }
 
 describe("Auth Helpers", () => {
@@ -159,11 +172,7 @@ describe("Auth Helpers", () => {
         throw new InvalidApiKeyError();
       });
 
-      try {
-        canActivateApiKeyGuardHandler(createFakeExecutionContext("invalid-api-key", "/admin/questions"), appConfigService as unknown as AppConfigService, "admin", logger);
-      } catch(error) {
-        void error;
-      }
+      activateApiKeyGuardAndCatch(createFakeExecutionContext("invalid-api-key", "/admin/questions"), appConfigService as unknown as AppConfigService, "admin", logger);
 
       expect(logger.warn).toHaveBeenCalledExactlyOnceWith({
         event: "auth.failed",
@@ -179,11 +188,7 @@ describe("Auth Helpers", () => {
         throw new MissingApiKeyError();
       });
 
-      try {
-        canActivateApiKeyGuardHandler(createFakeExecutionContext(undefined, "/games/:id/questions"), appConfigService as unknown as AppConfigService, "game", logger);
-      } catch(error) {
-        void error;
-      }
+      activateApiKeyGuardAndCatch(createFakeExecutionContext(undefined, "/games/:id/questions"), appConfigService as unknown as AppConfigService, "game", logger);
 
       expect(logger.warn).toHaveBeenCalledExactlyOnceWith({
         event: "auth.failed",
@@ -197,11 +202,7 @@ describe("Auth Helpers", () => {
     it("should emit the auth failed event with the unknown reason when the validator throws an unexpected error.", () => {
       vi.spyOn(appConfigService.authenticationConfig.admin, "apiKeyValidator").mockThrow(new TypeError("Unexpected validator error"));
 
-      try {
-        canActivateApiKeyGuardHandler(createFakeExecutionContext("invalid-api-key", "/admin/questions"), appConfigService as unknown as AppConfigService, "admin", logger);
-      } catch(error) {
-        void error;
-      }
+      activateApiKeyGuardAndCatch(createFakeExecutionContext("invalid-api-key", "/admin/questions"), appConfigService as unknown as AppConfigService, "admin", logger);
 
       expect(logger.warn).toHaveBeenCalledExactlyOnceWith({
         event: "auth.failed",
@@ -217,11 +218,7 @@ describe("Auth Helpers", () => {
         throw new InvalidApiKeyError();
       });
 
-      try {
-        canActivateApiKeyGuardHandler(createFakeExecutionContext("invalid-api-key"), appConfigService as unknown as AppConfigService, "admin", logger);
-      } catch(error) {
-        void error;
-      }
+      activateApiKeyGuardAndCatch(createFakeExecutionContext("invalid-api-key"), appConfigService as unknown as AppConfigService, "admin", logger);
 
       expect(logger.warn).toHaveBeenCalledWith({
         event: "auth.failed",
