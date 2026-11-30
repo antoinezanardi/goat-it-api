@@ -793,7 +793,7 @@ Recorded GOAT audit decisions. /goat-audit, final-reviewer and plan-writer honor
 
 ### [CODE-15] The `inclusive` validation-detail field mirrors Zod's issue field — Accepted risk (2026-11-30)
 
-- **Finding:** `src/shared/application/dto/api-response-exception/api-response-exception-validation-details/api-response-exception-validation-details.dto.shape.ts:48` declares `inclusive: z.boolean()`, the only boolean property without an allowed prefix.
+- **Finding:** `src/shared/application/dto/api-response-exception/api-response-exception-validation-details/api-response-exception-validation-details.dto.shape.ts` declares the `inclusive: z.boolean()` field, the only boolean property without an allowed prefix.
 - **Decision:** Keep `inclusive` unprefixed; it is a field name that comes from Zod's issue objects and is forwarded in the published 400 `validationDetails` contract.
 - **Rationale:** The name is dictated by the library's issue shape and renaming it would change a client-visible contract for no behavioural gain.
 - **Revisit when:** the validation-details contract is redesigned, or the field stops mirroring a Zod issue property.
