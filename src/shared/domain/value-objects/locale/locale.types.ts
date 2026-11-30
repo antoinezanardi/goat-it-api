@@ -1,5 +1,5 @@
 import type { LOCALES } from "@shared/domain/value-objects/locale/locale.constants";
-import type { TupleToUnion } from "type-fest";
+import type { TupleToUnion } from "@shared/types/tuple.types";
 import type { TupleToEnum } from "@shared/types/enum.types";
 
 type Locale = TupleToUnion<typeof LOCALES>;

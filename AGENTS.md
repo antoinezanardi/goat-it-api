@@ -111,7 +111,7 @@ Evaluate all items at the end of implementation. Each applies only if its condit
 - All functions must have explicit return types (`explicit-function-return-type`)
 - All class members must have explicit accessibility (`explicit-member-accessibility`)
 - Constructor injection parameters use `private readonly` shorthand
-- No enums — use `as const` objects with exported constant arrays (except for `ControllerPrefixes` enum in shared infrastructure which is used for route string building)
+- No enums — use `as const` literals or objects; a closed value list is an exported `UPPER_CASE` constant array
 - No `switch`/`case` — use polymorphism, object maps, or conditional chains
 - Ternaries for **value assignment only** — never for side effects
 - Boolean variables/properties must be prefixed: `is`, `has`, `can`, `should`, `was`, `were`, `are`, `does`, `did`, `must`
@@ -247,6 +247,7 @@ The GOAT audit ("Greatest Of All Time" × Goat It) is the repository-wide, evide
 - `docs/architecture.md`     – **Canonical** file placement, naming, dependency direction and companion rules. Read before any file change.
 - `docs/ci-cd.md`            – Branching, commits, hooks, pull requests, CI and deployment.
 - `docs/scripts.md`          – Every `pnpm run` script, grouped by purpose, with internal entries marked.
+- `docs/release.md`          – Step-by-step maintainer release checklist.
 - `docs/operations.md`       – Health/readiness contract, container health check, graceful shutdown and post-deploy verification.
 - `docs/security.md`         – Security posture: authentication, validation, CORS, secrets, disclosure and known limitations.
 - `docs/dependencies.md`     – Scoped overrides, duplicate-major inventory and dependency-audit policy.

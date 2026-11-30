@@ -7,4 +7,21 @@ type ExhaustiveTuple<Union extends string> =
     readonly [] :
     { [K in Union]: readonly [K, ...ExhaustiveTuple<Exclude<Union, K>>] }[Union];
 
-export type { ExhaustiveTuple };
+/**
+ * Extracts the union of the members of a readonly tuple type, or `never` when the type is not a tuple.
+ *
+ * @template ArrayType - The readonly tuple type to convert.
+ *
+ * @example
+ * ```ts
+ * const COLORS = ["red", "green"] as const;
+ * type Color = TupleToUnion<typeof COLORS>;
+ * // "red" | "green"
+ * ```
+ */
+type TupleToUnion<ArrayType> = ArrayType extends readonly unknown[] ? ArrayType[number] : never;
+
+export type {
+  ExhaustiveTuple,
+  TupleToUnion,
+};

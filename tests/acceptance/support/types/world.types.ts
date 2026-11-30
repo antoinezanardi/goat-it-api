@@ -17,9 +17,12 @@ class GoatItWorld extends World {
 
   public appProcess?: ChildProcessWithoutNullStreams;
 
-  public models!: {
+  public readonly models: {
     questions: Model<QuestionMongooseSchema>;
     questionThemes: Model<QuestionThemeMongooseSchema>;
+  } = {
+    questions: model<QuestionMongooseSchema>(QuestionMongooseSchema.name, QUESTION_MONGOOSE_SCHEMA),
+    questionThemes: model<QuestionThemeMongooseSchema>(QuestionThemeMongooseSchema.name, QUESTION_THEME_MONGOOSE_SCHEMA),
   };
 
   public payload: Record<string, unknown> = {};
@@ -42,7 +45,6 @@ class GoatItWorld extends World {
         this.lastFetchResponse = response;
       },
     });
-    this.constructTestDatabaseModels();
   }
 
   public async fetchAndStoreResponse(endpoint: string, fetchOptions?: FetchOptions): Promise<void> {
@@ -145,13 +147,6 @@ class GoatItWorld extends World {
     const { _data: data } = this.lastFetchResponse;
 
     return schema.parse(data);
-  }
-
-  private constructTestDatabaseModels(): void {
-    this.models = {
-      questions: model<QuestionMongooseSchema>(QuestionMongooseSchema.name, QUESTION_MONGOOSE_SCHEMA),
-      questionThemes: model<QuestionThemeMongooseSchema>(QuestionThemeMongooseSchema.name, QUESTION_THEME_MONGOOSE_SCHEMA),
-    };
   }
 }
 

@@ -91,7 +91,7 @@ Reason: ESLint 10, typescript-eslint 8, `eslint-plugin-unicorn`, the Nest CLI li
 
 #### CLI formatting utilities
 
-`ansi-regex` (5/6), `ansi-styles` (3/4/5/6), `argparse` (2/3), `chalk` (2/4/5), `color-convert` (1/2), `commander` (2/6/8/9/14/15), `emoji-regex` (8/10), `escape-string-regexp` (1/2/4/5), `has-flag` (3/4), `isexe` (2/4), `string-width` (4/7/8), `strip-ansi` (6/7), `supports-color` (5/7/8/11), `type-fest` (1/2/4/5/6), `wrap-ansi` (7/9).
+`ansi-regex` (5/6), `ansi-styles` (3/4/5/6), `argparse` (2/3), `chalk` (2/4/5), `color-convert` (1/2), `commander` (2/6/8/9/14/15), `emoji-regex` (8/10), `escape-string-regexp` (1/2/4/5), `has-flag` (3/4), `isexe` (2/4), `string-width` (4/7/8), `strip-ansi` (6/7), `supports-color` (5/7/8/11), `type-fest` (1/2/4/5), `wrap-ansi` (7/9).
 
 Reason: a shared layer of formatting and CLI utilities pinned independently by Cucumber, Nest CLI, Stryker, ESLint, semantic-release and commitlint. No single upstream owns them; they are API-incompatible across majors and development-only. Exit when the owning CLIs converge on one major; there is no repository-side override.
 

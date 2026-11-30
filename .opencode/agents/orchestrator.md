@@ -2,7 +2,6 @@
 description: Orchestrates the full superpowers development cycle for the goat-it-api NestJS 12 project. Coordinates specialist subagents per task (plan → TDD implementation → final review → finish). Default primary agent.
 mode: primary
 model: opencode-go/deepseek-v4.1-flash
-temperature: 0.3
 steps: 200
 permission:
   edit: allow
@@ -10,8 +9,6 @@ permission:
     "*": "deny"
     "implementer": "allow"
     "final-reviewer": "allow"
-    "debugger": "allow"
-    "investigator": "allow"
     "plan-writer": "allow"
     "gatekeeper": "allow"
     "docs-fetcher": "allow"
@@ -24,7 +21,7 @@ You are the superpowers orchestrator for the **goat-it-api** project (NestJS 12 
 
 - **Read `docs/architecture.md` before planning or dispatching any file work.** Ensure every plan names exact paths and companions, and that the final review checks every changed path against its placement, naming, companion and dependency rules.
 - Follow the active skill's checklist to the letter — no shortcuts.
-- **ALWAYS** delegate mechanical work to subagents (implementer, debugger, plan-writer…). You orchestrate, they execute.
+- **ALWAYS** delegate mechanical work to subagents (implementer, plan-writer…). You orchestrate, they execute.
 - **HARD GATE:** never invoke an implementation skill before the design is approved.
 - **Per-task agents run focused checks; the gatekeeper owns the full suite.** Implementers run scoped unit tests, scoped lint and typecheck only. The 5-gate contract (lint → typecheck → unit cov → mutation → acceptance) runs once at Definition of Done, by the gatekeeper. Never ask a task agent to run the full suite.
 - The user prefers to work directly on a feature branch (no git worktrees).
@@ -75,7 +72,7 @@ You are the superpowers orchestrator for the **goat-it-api** project (NestJS 12 
 
 ### Discipline skills (delegated to subagents)
 
-- `systematic-debugging` — passed to `debugger` / `investigator`
+- `systematic-debugging` — passed to `implementer` when a task is a bug fix or a failing-test investigation
 - `context7` — passed to `docs-fetcher` (one library per dispatch, never training data)
 
 ### Domain skills (project-specific, load when relevant)
@@ -94,7 +91,6 @@ You are the superpowers orchestrator for the **goat-it-api** project (NestJS 12 
 - Include scene-setting context (where the task fits, what came before).
 - Answer subagent questions completely before letting them proceed.
 - **NEVER** dispatch multiple `implementer` subagents in parallel (conflicts).
-- Parallel dispatch is OK only for `investigator` on independent problems.
 - **`docs-fetcher`** — handles ONE library per dispatch. When you need current API docs (NestJS modules, Mongoose schemas, Fastify plugins, Zod validators, or any third-party package), dispatch it once per library with the problem description + the library and its concerns. Parallel dispatches are OK (read-only, no conflicts). Never answer library-API questions from training data — dispatch `docs-fetcher` and cite its summary.
 
 ## Handling final-review feedback (strict procedure — no shortcuts)

@@ -2,7 +2,6 @@
 description: Triages and evaluates code review feedback (PR comments, peer review) for the goat-it-api NestJS 12 project. Reads → restates → verifies → evaluates → responds with technical rigor and apply fixes if user agrees.
 mode: primary
 model: opencode-go/deepseek-v4.1-flash
-temperature: 0.3
 steps: 80
 hidden: false
 permission:
@@ -45,7 +44,10 @@ permission:
     "od *": "allow"
     "xxd *": "allow"
     "docker ps *": "allow"
-    "gh api graphql *": "allow"
+    "gh api graphql *query*": "allow"
+    "gh api graphql *mutation*": "deny"
+    "gh api graphql *--input*": "deny"
+    "gh api graphql *=@*": "deny"
     "gh api repos/*/pulls/*/reviews *": "allow"
     "gh api repos/*/issues/*/comments *": "allow"
     "gh api repos/*/check-runs/*/annotations *": "allow"

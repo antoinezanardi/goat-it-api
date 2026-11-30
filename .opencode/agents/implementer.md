@@ -2,7 +2,6 @@
 description: Implements one very detailed task from an implementation plan for the goat-it-api NestJS 12 project (hexagonal architecture, 100% test coverage).
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash
-temperature: 0.2
 hidden: true
 steps: 80
 permission:
@@ -93,8 +92,8 @@ If anything is unclear (requirements, approach, dependencies, assumptions) — *
 ## What you do NOT do
 
 1. **Do not** commit.
-2. **Do not** run the FULL quality gate checks **UNLESS** it is stated in the task steps. The orchestrator will run them at the end of the cycle.
-3. **Do not** run the full test suite coverage unless it is stated in the task steps. Your job is to run the tests only on your tasks files.
+2. **Do not** run the FULL quality gate checks (`lint:fix`, `test:unit:cov`, `test:mutation`, `test:acceptance`). Only the gatekeeper runs the 5 gates, at Definition of Done.
+3. **Do not** run the full test suite coverage. Your job is to run the tests only on your tasks files.
 4. **Do not** run acceptance tests without scoping them to a tag. Acceptance tests are **HEAVY** (full Docker + Cucumber). Docker services must be running before any acceptance test run. If you need to run them:
    - ALWAYS run `pnpm run build` first (or use `pnpm run test:acceptance` which builds internally) so the compiled artifacts match your current source. Skip this only when explicitly told to use `pnpm run test:acceptance:skip-build`.
    - ALWAYS scope to a tag with `pnpm run test:acceptance --tags "@feature-tag"` where the tag matches the scenarios you created or modified.

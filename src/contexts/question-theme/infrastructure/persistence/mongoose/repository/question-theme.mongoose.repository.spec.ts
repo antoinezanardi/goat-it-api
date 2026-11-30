@@ -9,7 +9,7 @@ import { QuestionThemeMongooseSchema } from "@question-theme/infrastructure/pers
 import { ADMIN_QUESTION_THEME_SORTABLE_FIELDS } from "@question-theme/domain/constants/question-theme.constants";
 import { QuestionThemeSlugAlreadyExistsError } from "@question-theme/domain/errors/question-theme-slug-already-exists/question-theme-slug-already-exists.error";
 
-import { createMockedQuestionThemeMongooseModel, createQuestionThemeMongooseFindQuery } from "@mocks/contexts/question-theme/infrastructure/persistence/mongoose/question-theme.mongoose.model.mock";
+import { createMockedQuestionThemeMongooseModel, createMockedQuestionThemeMongooseFindQuery } from "@mocks/contexts/question-theme/infrastructure/persistence/mongoose/question-theme.mongoose.model.mock";
 
 import { createFakeQuestionThemeDocument } from "@faketories/contexts/question-theme/mongoose/mongoose-document/question-theme.mongoose-document.faketory";
 import { createFakeQuestionTheme } from "@faketories/contexts/question-theme/entity/question-theme.entity.faketory";
@@ -177,7 +177,7 @@ describe(QuestionThemeMongooseRepository, () => {
         createFakeQuestionThemeDocument(),
         createFakeQuestionThemeDocument(),
       ];
-      mocks.models.questionTheme.find.mockReturnValue(createQuestionThemeMongooseFindQuery(foundQuestionThemeDocuments));
+      mocks.models.questionTheme.find.mockReturnValue(createMockedQuestionThemeMongooseFindQuery(foundQuestionThemeDocuments));
       await repositories.questionTheme.findByIds(questionThemeIds);
 
       expect(mocks.mappers.questionTheme.createQuestionThemeFromDocument).toHaveBeenCalledTimes(foundQuestionThemeDocuments.length);

@@ -6,7 +6,7 @@ import { SWAGGER_TAGS } from "@src/infrastructure/api/server/swagger/constants/s
 import { AdminAuth } from "@src/infrastructure/api/auth/providers/decorators/admin-auth/admin-auth.decorator";
 
 import { MongoIdPipe } from "@shared/infrastructure/http/pipes/mongo/mongo-id/mongo-id.pipe";
-import { ControllerPrefixes } from "@shared/infrastructure/http/controllers/controllers.enums";
+import { CONTROLLER_PREFIX_ADMIN } from "@shared/infrastructure/http/constants/controller-prefixes.constants";
 import { createFindAllOptionsFromQueryDto } from "@shared/application/mappers/find-all-query-dto/find-all-query-dto.mappers";
 
 import { AdminQuestionThemeNestZodDto } from "@question-theme/infrastructure/http/dto/admin-question-theme/admin-question-theme.dto";
@@ -29,7 +29,7 @@ import type { AdminQuestionThemeDto } from "@question-theme/contracts/dto/admin-
 import type { QuestionThemeStatsDto } from "@question-theme/application/dto/question-theme-stats/question-theme-stats.dto.shape";
 
 @AdminAuth()
-@Controller(`${ControllerPrefixes.ADMIN}/${QUESTION_THEME_ROUTE_PREFIX}`)
+@Controller(`${CONTROLLER_PREFIX_ADMIN}/${QUESTION_THEME_ROUTE_PREFIX}`)
 export class AdminQuestionThemeController {
   public constructor(
     private readonly findQuestionThemesUseCase: FindQuestionThemesUseCase,

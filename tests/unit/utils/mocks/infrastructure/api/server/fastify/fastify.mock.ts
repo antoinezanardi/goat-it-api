@@ -6,7 +6,12 @@ type MockedFastifyInstance = {
 };
 
 type MockedFastifyReply = {
+  statusCode: number;
+  status: Mock<(status: number) => FastifyReply>;
+  send: Mock<(response: unknown) => void>;
+  getHeader: Mock<(name: string) => string | undefined>;
   header: Mock<(name: string, value: string) => void>;
+  removeHeader: Mock<(name: string) => void>;
   raw: {
     setHeader: Mock<(name: string, value: string) => void>;
   };
@@ -14,6 +19,8 @@ type MockedFastifyReply = {
 
 type MockedFastifyRequest = {
   id: string;
+  method: string;
+  url: string;
 };
 
 function createMockedFastifyInstance(overrides: Partial<MockedFastifyInstance> = {}): FastifyInstance {
@@ -29,7 +36,12 @@ function createMockedFastifyInstance(overrides: Partial<MockedFastifyInstance> =
 
 function createMockedFastifyReply(overrides: Partial<MockedFastifyReply> = {}): FastifyReply {
   const fastifyReply = {
+    statusCode: 200,
+    status: vi.fn<(status: number) => FastifyReply>().mockReturnThis(),
+    send: vi.fn<(response: unknown) => void>(),
+    getHeader: vi.fn<(name: string) => string | undefined>(),
     header: vi.fn<(name: string, value: string) => void>(),
+    removeHeader: vi.fn<(name: string) => void>(),
     raw: {
       setHeader: vi.fn<(name: string, value: string) => void>(),
     },
@@ -44,6 +56,8 @@ function createMockedFastifyReply(overrides: Partial<MockedFastifyReply> = {}): 
 function createMockedFastifyRequest(overrides: Partial<MockedFastifyRequest> = {}): FastifyRequest {
   const fastifyRequest = {
     id: "request-id",
+    method: "GET",
+    url: "/",
     ...overrides,
   };
 
