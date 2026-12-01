@@ -19,13 +19,8 @@ function crushDataObjectEntry(entry: [string, unknown], parentKey: string, resul
     return result;
   }
 
-  if (Object.keys(value).length === 0) {
-    // Acceptable as modifying the result object directly for recursion purposes
-    // oxlint-disable-next-line eslint/no-param-reassign
-    result[path] = {};
-  } else {
-    crushDataRecursively(value, path, result);
-  }
+  crushDataRecursively(value, path, result);
+
   return result;
 }
 
@@ -39,7 +34,8 @@ function crushDataRecursively(data: object, parentKey = "", result: Record<strin
 /**
  * Crushes a nested data object into a flat structure suitable for MongoDB patch updates applied through the `$set` operator.
  *
- * Leaf paths are dot-joined and empty nested objects are preserved, so `{ a: { b: 1 } }` becomes `{ "a.b": 1 }`.
+ * Leaf paths are dot-joined and empty nested objects contribute no path, so `{ a: { b: 1 } }` becomes `{ "a.b": 1 }` and `{ a: {} }` becomes `{}`.
+ * Arrays are leaves, so `{ applicableLocales: [] }` keeps the empty array and still clears the stored restriction.
  *
  * @param data - The nested update payload whose leaves are flattened into `$set` paths.
  */

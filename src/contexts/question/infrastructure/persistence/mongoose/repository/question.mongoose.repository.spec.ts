@@ -754,6 +754,17 @@ describe(QuestionMongooseRepository, () => {
       expect(mocks.models.question.findByIdAndUpdate).toHaveBeenCalledExactlyOnceWith(questionId, expectedUpdate);
     });
 
+    it("should not set any field when the modification contract only contains empty nested objects.", async() => {
+      const questionId = "618c1f4b3a2f000000000074";
+      const contract = { content: {} };
+
+      await repositories.question.modify(questionId, contract);
+
+      const expectedUpdate = { $set: {} };
+
+      expect(mocks.models.question.findByIdAndUpdate).toHaveBeenCalledExactlyOnceWith(questionId, expectedUpdate);
+    });
+
     it("should call findById with the question id when called.", async() => {
       const questionId = "618c1f4b3a2f000000000071";
       const contract = createFakeQuestionModificationContract();

@@ -6,7 +6,7 @@ import { APP_HEALTH_DETAILS_DTO } from "@src/infrastructure/api/health/dto/app-h
 describe("App Health Details DTO Shape", () => {
   let validAppHealthDetailsDto: {
     "mongoose": { status: string; message?: string; responseTime?: number };
-    "goat-it-docs": { status: string; message?: string; responseTime?: number };
+    "goat-it-docs"?: { status: string; message?: string; responseTime?: number };
   };
 
   beforeEach(() => {
@@ -18,6 +18,14 @@ describe("App Health Details DTO Shape", () => {
 
   it("should pass validation when assigned valid values.", () => {
     expect(() => APP_HEALTH_DETAILS_DTO.parse(validAppHealthDetailsDto)).not.toThrow();
+  });
+
+  it("should pass validation when the documentation health detail is absent.", () => {
+    const validAppHealthDetailsWithoutDocumentation = {
+      [MONGOOSE_HEALTH_KEY]: validAppHealthDetailsDto[MONGOOSE_HEALTH_KEY],
+    };
+
+    expect(() => APP_HEALTH_DETAILS_DTO.parse(validAppHealthDetailsWithoutDocumentation)).not.toThrow();
   });
 
   it("should throw a zod error when an unknown key is present.", () => {
@@ -58,7 +66,7 @@ describe("App Health Details DTO Shape", () => {
     });
 
     it("should have correct description when accessing description.", () => {
-      expect(APP_HEALTH_DETAILS_DTO.shape[DOCS_ENDPOINT_HEALTH_KEY].description).toBe("Health details of the API Documentation endpoint");
+      expect(APP_HEALTH_DETAILS_DTO.shape[DOCS_ENDPOINT_HEALTH_KEY].description).toBe("Health details of the API Documentation endpoint, when Swagger is enabled");
     });
   });
 });

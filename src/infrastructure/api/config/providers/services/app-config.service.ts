@@ -1,22 +1,23 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
-import { createApiKeyValidator, hashApiKey } from "@src/infrastructure/api/auth/helpers/auth.helpers";
+import { getAuthenticationConfig } from "@src/infrastructure/api/config/helpers/config-module.helpers";
 
 import type { AuthenticationConfigFromEnv, CorsConfigFromEnv, LocalizationConfigFromEnv, MongoDatabaseConfigFromEnv, ServerConfigFromEnv, ThrottlerConfigFromEnv } from "@src/infrastructure/api/config/types/config.types";
 
 /**
  * Single access point to the validated environment configuration.
  *
- * The constructor hashes the admin and game API keys once and caches the validators, then deletes `API_KEY_HMAC_SECRET`,
- * `ADMIN_API_KEY` and `GAME_API_KEY` from `process.env` so the raw secrets are no longer readable in the process.
+ * The validated-environment store derives the admin and game API-key validators at boot; the constructor reads that cache and
+ * deletes `API_KEY_HMAC_SECRET`, `ADMIN_API_KEY` and `GAME_API_KEY` from `process.env`. The runtime environment exposed by
+ * `getAppEnv()` and the validated object held by `ConfigService` never contain the three secrets.
  */
 @Injectable()
 export class AppConfigService {
   private readonly authenticationConfigCache: AuthenticationConfigFromEnv;
 
   public constructor(private readonly configService: ConfigService) {
-    this.authenticationConfigCache = this.computeAuthenticationConfigCache();
+    this.authenticationConfigCache = getAuthenticationConfig();
     AppConfigService.removeSensitiveEnvVariables();
   }
 
@@ -43,6 +44,13 @@ export class AppConfigService {
     return {
       origin: this.configService.getOrThrow<CorsConfigFromEnv["origin"]>("CORS_ORIGIN"),
     };
+  }
+
+  /**
+   * Tells whether the Swagger UI and OpenAPI document are served in this environment.
+   */
+  public get isSwaggerEnabled(): boolean {
+    return this.configService.getOrThrow<boolean>("SWAGGER_ENABLED");
   }
 
   public get mongoDbConfig(): MongoDatabaseConfigFromEnv {
@@ -73,7 +81,7 @@ export class AppConfigService {
   }
 
   /**
-   * Returns the validators cached at construction, so API keys are only ever compared as HMAC-SHA256 hashes against the stored digests.
+   * Returns the boot-time validators derived from the validated environment, so API keys are only ever compared as HMAC-SHA256 hashes against the stored digests.
    */
   public get authenticationConfig(): AuthenticationConfigFromEnv {
     return this.authenticationConfigCache;
@@ -83,23 +91,5 @@ export class AppConfigService {
     delete process.env.API_KEY_HMAC_SECRET;
     delete process.env.ADMIN_API_KEY;
     delete process.env.GAME_API_KEY;
-  }
-
-  private computeAuthenticationConfigCache(): AuthenticationConfigFromEnv {
-    const hmacSecret = this.configService.getOrThrow<string>("API_KEY_HMAC_SECRET");
-    const adminApiKey = this.configService.getOrThrow<string>("ADMIN_API_KEY");
-    const gameApiKey = this.configService.getOrThrow<string>("GAME_API_KEY");
-
-    const hashedAdminApiKey = hashApiKey(adminApiKey, hmacSecret);
-    const hashedGameApiKey = hashApiKey(gameApiKey, hmacSecret);
-
-    return {
-      admin: {
-        apiKeyValidator: createApiKeyValidator(hashedAdminApiKey, hmacSecret),
-      },
-      game: {
-        apiKeyValidator: createApiKeyValidator(hashedGameApiKey, hmacSecret),
-      },
-    };
   }
 }

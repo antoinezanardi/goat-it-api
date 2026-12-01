@@ -36,16 +36,21 @@ async function bootstrap(appModule: Type<unknown>, trustProxy: FastifyTrustProxy
   app.enableShutdownHooks();
   app.useLogger(logger);
 
-  setupSwaggerModule(app);
+  const { isSwaggerEnabled } = appConfigService;
+
+  if (isSwaggerEnabled) {
+    setupSwaggerModule(app);
+  }
 
   await app.listen(appConfigService.serverConfig);
 
   const appUrl = await app.getUrl();
-  const documentationUrl = getSwaggerUrl(appUrl);
 
   logger.log(`🐐 Goat It API is running on: ${appUrl}`);
-  logger.log(`📚 Swagger documentation is available on: ${documentationUrl}`);
-
+  if (isSwaggerEnabled) {
+    const documentationUrl = getSwaggerUrl(appUrl);
+    logger.log(`📚 Swagger documentation is available on: ${documentationUrl}`);
+  }
   return app;
 }
 

@@ -1,4 +1,5 @@
 import { API_KEY_HMAC_SECRET_MINIMAL_LENGTH, API_KEY_MINIMAL_LENGTH } from "@src/infrastructure/api/auth/constants/auth.constants";
+import { IS_SWAGGER_ENABLED_DEFAULT_ENV } from "@src/infrastructure/api/config/constants/env.constants";
 import { getEnvFileOptions, validateEnv } from "@src/infrastructure/api/config/helpers/env.helpers";
 
 import { createFakeAppEnv } from "@faketories/infrastructure/api/config/env.faketory";
@@ -17,6 +18,7 @@ describe(validateEnv, () => {
     SERVER_HOST: "0.0.0.0",
     SERVER_PORT: 3000,
     CORS_ORIGIN: "*",
+    SWAGGER_ENABLED: IS_SWAGGER_ENABLED_DEFAULT_ENV,
     MONGODB_HOST: "0.0.0.0",
     MONGODB_PORT: 27_017,
     MONGODB_DATABASE: "goat-it",
@@ -32,6 +34,7 @@ describe(validateEnv, () => {
 
   const defaultEnvInput = Object.freeze({
     ...defaultEnv,
+    SWAGGER_ENABLED: String(defaultEnv.SWAGGER_ENABLED),
     SENTRY_DISABLED: "false",
     TRUST_PROXY: "",
   });
@@ -41,6 +44,7 @@ describe(validateEnv, () => {
       SERVER_HOST: "192.168.1.1",
       SERVER_PORT: "4000",
       CORS_ORIGIN: "*",
+      SWAGGER_ENABLED: "true",
       TRUST_PROXY: "127.0.0.1",
       MONGODB_HOST: "0.0.0.0",
       MONGODB_PORT: "27018",
@@ -61,6 +65,7 @@ describe(validateEnv, () => {
       SERVER_HOST: "192.168.1.1",
       SERVER_PORT: 4000,
       CORS_ORIGIN: "*",
+      SWAGGER_ENABLED: true,
       TRUST_PROXY: "127.0.0.1",
       MONGODB_HOST: "0.0.0.0",
       MONGODB_PORT: 27_018,
@@ -331,6 +336,11 @@ describe(validateEnv, () => {
     {
       test: "should throw error when SENTRY_DISABLED is not a boolean string.",
       envKey: "SENTRY_DISABLED",
+      invalidValue: "sometimes",
+    },
+    {
+      test: "should throw error when SWAGGER_ENABLED is not a boolean string.",
+      envKey: "SWAGGER_ENABLED",
       invalidValue: "sometimes",
     },
   ])("$test", ({ envKey, invalidValue }) => {

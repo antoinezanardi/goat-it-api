@@ -186,6 +186,29 @@ describe(bootstrap, () => {
     expect(swaggerHelpers.setupSwaggerModule).toHaveBeenCalledExactlyOnceWith(expect.any(Object));
   });
 
+  it("should not setup swagger module when swagger is disabled.", async() => {
+    mocks.services.config.isSwaggerEnabled = false;
+
+    await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
+
+    expect(swaggerHelpers.setupSwaggerModule).not.toHaveBeenCalled();
+  });
+
+  it("should not get the swagger url when swagger is disabled.", async() => {
+    mocks.services.config.isSwaggerEnabled = false;
+
+    await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
+
+    expect(swaggerHelpers.getSwaggerUrl).not.toHaveBeenCalled();
+  });
+
+  it("should not log the swagger documentation path when swagger is disabled.", async() => {
+    mocks.services.config.isSwaggerEnabled = false;
+    const app = await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
+
+    expect(app.get(Logger).log).toHaveBeenCalledOnce();
+  });
+
   it("should setup the security headers when called.", async() => {
     const app = await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
 

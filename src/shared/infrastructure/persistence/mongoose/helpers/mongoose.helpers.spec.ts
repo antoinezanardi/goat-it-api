@@ -46,7 +46,7 @@ describe(getCrushedDataForMongoPatchUpdate, () => {
       },
     },
     {
-      test: "should handle empty objects and arrays correctly when called.",
+      test: "should drop empty objects and keep empty arrays when called.",
       input: {
         emptyObject: {},
         emptyArray: [],
@@ -56,10 +56,20 @@ describe(getCrushedDataForMongoPatchUpdate, () => {
         },
       },
       expected: {
-        "emptyObject": {},
         "emptyArray": [],
-        "nested.emptyObj": {},
         "nested.emptyArr": [],
+      },
+    },
+    {
+      test: "should drop an empty nested object while keeping sibling leaves when called.",
+      input: {
+        content: {},
+        category: "trivia",
+        applicableLocales: [],
+      },
+      expected: {
+        category: "trivia",
+        applicableLocales: [],
       },
     },
     {
@@ -68,7 +78,7 @@ describe(getCrushedDataForMongoPatchUpdate, () => {
       expected: {},
     },
     {
-      test: "should handle nested empty objects correctly when called.",
+      test: "should drop nested empty objects when called.",
       input: {
         level1: {
           level2: {
@@ -76,9 +86,7 @@ describe(getCrushedDataForMongoPatchUpdate, () => {
           },
         },
       },
-      expected: {
-        "level1.level2.level3": {},
-      },
+      expected: {},
     },
     {
       test: "should handle nested arrays in objects correctly when called.",

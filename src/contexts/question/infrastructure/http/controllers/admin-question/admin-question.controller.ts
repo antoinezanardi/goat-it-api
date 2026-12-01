@@ -136,7 +136,7 @@ export class AdminQuestionController {
       SWAGGER_TAGS.QUESTIONS,
     ],
     summary: "Modify a question",
-    description: "Partially modify a question's fields. Only provided fields are updated. Content fields support deep merge at the locale level.",
+    description: "Partially modify a question's fields. Only provided fields are updated; an empty nested object is ignored. Content fields deep-merge by locale.",
   })
   @ApiNotFoundErrorResponse()
   @ZodResponse({
