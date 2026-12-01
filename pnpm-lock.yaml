@@ -187,7 +187,7 @@ overrides:
   '@devframes/agentic>@modelcontextprotocol/client': ^2.4.0
   '@devframes/agentic>@modelcontextprotocol/server': ^2.4.0
   '@eslint/css-tree>source-map-js': ^1.2.4
-  '@semantic-release/github>undici': ^8.13.1
+  '@semantic-release/github>undici': ^8.14.0
   '@swc/cli>piscina': ^5.3.2
   '@xhmikosr/downloader>@xhmikosr/decompress': ^11.1.4
   cosmiconfig@8>js-yaml: ^5.5.0
