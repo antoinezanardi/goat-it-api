@@ -7,7 +7,6 @@ permission:
   edit:
     "*": "deny"
     "docs/superpowers/specs/**": "allow"
-    ".superpowers/brainstorm/**": "allow"
   task:
     "*": "deny"
     "explore": "allow"

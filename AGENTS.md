@@ -219,6 +219,11 @@ Available skills: `brainstorming`, `context7`, `create-faketory`, `create-mock`,
 - **When writing acceptance tests** (including inside plans): always load the `write-acceptance-test` skill first and verify the result against the `.opencode/commands/lint-acceptance-tests.md` §4 checklist.
 - **When creating faketories/mocks**: load `create-faketory` / `create-mock`.
 
+## Agent sessions
+
+- **Resume, don't restart.** When a subagent pauses for clarification (`NEEDS_PROBE`, `NEEDS_CONTEXT`, `BLOCKED`) or a follow-up decision (`DONE_WITH_CONCERNS`), resolve the request and resume the same session through its `sessionID` with the answer or evidence. Send only the missing answer, not the whole task again. A new dispatch is only for a new task: restarting loses the child's spec, task text, files read and partial work.
+- **Write probes belong to the orchestrator.** The plan-writer never writes outside `docs/superpowers/plans/**`; it returns a `NEEDS_PROBE` block, and the orchestrator runs the probe and resumes the session with the captured output.
+
 ## OpenCode commands (`.opencode/commands/`)
 
 Slash commands available in OpenCode sessions:

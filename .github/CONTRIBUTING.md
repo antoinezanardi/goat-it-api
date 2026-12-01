@@ -364,3 +364,5 @@ git commit --no-verify -m "chore: temporary commit"
 ## 📞 Contact / Questions
 
 If something is unclear, or you need help, comment on the PR or open an issue. Thanks for contributing — we appreciate your work! ❤️
+
+For a privacy or data-subject request — access, correction or erasure of personal data this API may hold — email the maintainer at [antoine.zanardi@epitech.eu](mailto:antoine.zanardi@epitech.eu) instead of opening a public issue: a public issue would publish the personal data. The full record, including what such a request can and cannot return, is in [the privacy document](../docs/privacy.md#data-subject-requests).

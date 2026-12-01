@@ -1,8 +1,8 @@
 # Privacy and compliance
 
-This document records the privacy and compliance posture of the Goat It API (`goat-it-api`), the headless NestJS backend serving the Goat It web game. The API has no user accounts, no sessions, no cookies and no analytics: today it persists only quiz content — questions and question themes — and no player or user personal data. Compliance obligations for player interactions sit with the consuming web game, not with this API. Every claim cites the repository file it is based on. Error tracking is the only external processor, and its allow-list is recorded under Logs and error tracking.
+This document records the privacy and compliance posture of the Goat It API (`goat-it-api`), the headless NestJS backend serving the Goat It web game. The API has no user accounts, no sessions, no cookies and no analytics: today it persists only quiz content — questions and question themes — and no structured player or user personal data. The optional free-text `author.name` and `rejection.comment` fields may incidentally contain personal data; their access, correction and erasure path is the manual procedure under [Data-subject requests](#data-subject-requests). Compliance obligations for player interactions sit with the consuming web game, not with this API. Every claim cites the repository file it is based on. Error tracking is the only external processor, and its allow-list is recorded under Logs and error tracking.
 
-Last reviewed: 2026-11-24.
+Last reviewed: 2026-12-01.
 
 ## Data inventory
 
@@ -12,7 +12,7 @@ Request data flow (`docs/architecture.md` §7): client → API-key guard → Zod
 
 | Collection | Purpose | Contents | Recipients | Storage | Retention | Defined in |
 |---|---|---|---|---|---|---|
-| `questions` | Serve quiz content to the game and admin tooling | theme assignments, localized content, category, cognitive difficulty, adult-content flag, author, status, source URLs, locales, rejection, timestamps | Goat It web game (server-side) and admin tooling | Self-hosted MongoDB (`MONGODB_*` env) | Until product removal; archiving is a status transition | `file:src/contexts/question/contracts/persistence/question.persistence.contracts.constants.ts` |
+| `questions` | Serve quiz content to the game and admin tooling | theme assignments, localized content, category, cognitive difficulty, adult-content flag, author, status, source URLs, locales, rejection type and optional comment, timestamps | Goat It web game (server-side) and admin tooling | Self-hosted MongoDB (`MONGODB_*` env) | Until product removal; archiving is a status transition | `file:src/contexts/question/contracts/persistence/question.persistence.contracts.constants.ts` |
 | `question_themes` | Group and describe questions for the game and admin tooling | unique slug, localized label/aliases/description, optional color, status, timestamps | Goat It web game (server-side) and admin tooling | Self-hosted MongoDB (`MONGODB_*` env) | Until product removal; archiving is a status transition | `file:src/contexts/question-theme/contracts/persistence/question-theme.persistence.contracts.constants.ts` |
 
 Question documents (`file:src/contexts/question/infrastructure/persistence/mongoose/schemas/question.mongoose.schema.ts`) break down as follows:
@@ -20,7 +20,9 @@ Question documents (`file:src/contexts/question/infrastructure/persistence/mongo
 - `themes`: 1–3 references to question-theme documents (`themeId`, `isPrimary`, `isHint`) — `file:src/contexts/question/infrastructure/persistence/mongoose/schemas/question-theme-assignment/question-theme-assignment.mongoose.schema.ts`;
 - `content`: localized quiz text — statement, answer, optional context and trivia — `file:src/contexts/question/infrastructure/persistence/mongoose/schemas/question-content/question-content.mongoose.schema.ts`;
 - `category`, `cognitiveDifficulty`, `isAdultContent`, `status`, 1–5 `sourceUrls`, optional `applicableLocales`;
-- optional `rejection` — `file:src/contexts/question/infrastructure/persistence/mongoose/schemas/question-rejection/question-rejection.mongoose.schema.ts`;
+- optional `rejection` — `file:src/contexts/question/infrastructure/persistence/mongoose/schemas/question-rejection/question-rejection.mongoose.schema.ts`:
+  - `type`: one of `inappropriate-content`, `incorrect-information`, `poor-quality`, `duplicate-question`, `other` — `file:src/contexts/question/domain/constants/question.constants.ts`;
+  - `comment` (optional): free text with **no application-level length bound** (Mongoose adds none; the only ceiling is MongoDB's 16 MiB BSON document limit), **not a verified identity**, and therefore potentially personal data; it is readable by every game-key holder and by admin clients, and no route or use case writes it today.
 - `createdAt`/`updatedAt`.
 
 Theme documents (`file:src/contexts/question-theme/infrastructure/persistence/mongoose/schemas/question-theme.mongoose.schema.ts`): `slug`, localized `label`/`aliases`/`description`, optional `color`, `status`, timestamps.
@@ -39,7 +41,7 @@ The rate limiter (`src/infrastructure/api/server/throttler/throttler.module.ts`)
 
 ## Data minimization and retention
 
-No user or player personal data is persisted, so there is nothing to minimize, delete or export from the datastore today, and no retention schedule applies to persisted data. Log metadata is the one exception: it is retained under the host's retention policy (see Logs and error tracking). Quiz content is the API's business data and is kept as long as the product needs it; archiving a question or theme is a content-status transition (`status` field), not a privacy operation.
+No structured user or player personal data is persisted, so there is no account or player record to minimize, delete or export from the datastore today, and no retention schedule applies to persisted content. The free-text `author.name` and `rejection.comment` fields may incidentally contain personal data; their access, correction and erasure path is the manual procedure under [Data-subject requests](#data-subject-requests). Log metadata is the one exception: it is retained under the host's retention policy (see Logs and error tracking). Quiz content is the API's business data and is kept as long as the product needs it; archiving a question or theme is a content-status transition (`status` field), not a privacy operation.
 
 Apart from the rate limiter, the API is stateless per client: authentication is a stateless key check, and the requested locale arrives per request through the `Accept-Language` header, is attached to the request object, is never written to MongoDB (`file:src/shared/infrastructure/http/middlewares/localization/localization.middleware.ts`) and is not included in the allow-listed request log line. The only per-client state is the throttler's in-memory counter and its hashed IP-derived key: it is transient, never persisted, and neither the digest nor the counters reach a log line, so there is nothing to export and nothing to purge once the process restarts.
 
@@ -78,7 +80,7 @@ During the SDK's two-second shutdown window, a second uncaught exception is prin
 - The API writes JSON logs to stdout; there is no in-app log store, rotation or retention policy. Retention, rotation and reader access are owned by the deployment host/platform, which must apply its own retention window and access control.
 - Request logs carry only the allow-listed fields.
 - Tracker events are retained by the Sentry project administration under the term recorded in Error tracking; the host log stream and the tracker have separate retention owners.
-- Last reviewed: 2026-11-24.
+- Last reviewed: 2026-12-01.
 
 ## Third parties and data transfers
 
@@ -90,7 +92,11 @@ If the deployment ever moves to a managed database or adds another processor, th
 
 **This section records the maintainer's current understanding, not legal advice; it must be reviewed by counsel before being relied on.**
 
-Because the API's business data holds no personal data, it carries no consent, access/erasure or data-transfer obligations of its own for that data; no consent management, DPO duties or processing records follow from what it stores. The allow-listed error events carry no personal data, so no transfer safeguard is required for the tracker today; the Sentry data region is recorded here once provisioned, and this conclusion is revisited if the allow-list, the processor or the region changes. The author display names are unvalidated free text that may contain personal data; the API cannot correct or delete an author name today (the admin modification shape has no `author` field and there is no question delete route), so such a request must be handled by a manual database operation until an author-update or delete route exists. The adult-content flag is metadata about content, not about users. Request logs carry only a random request ID, method, path without query, status, response time and the allow-listed security-event fields, none of which identifies a person. Error events are allow-listed to carry no personal data (see Error tracking), so the tracker does not change this posture. Compliance responsibilities for player interactions sit with the consuming web game, which is the data controller for its users. If the API ever starts storing player data, this posture changes and this document must be revisited before the data model changes — not after.
+Because the API's business data holds no structured player or account data, it carries no consent, access/erasure or data-transfer obligations of its own for that data; no consent management or DPO duties follow from what it stores. Record-keeping duties for the free-text `author.name` and `rejection.comment` fields depend on the processing and on applicable law, and remain pending counsel review. The allow-listed error events carry no personal data, so no transfer safeguard is required for the tracker today; the Sentry data region is recorded here once provisioned, and this conclusion is revisited if the allow-list, the processor or the region changes. The author display names are unvalidated free text that may contain personal data, and the same applies to `rejection.comment`; the API cannot correct or delete either through its routes today (the admin modification shape has no `author` or `rejection` field and there is no question delete route), so such a request must be handled by the manual procedure in [Data-subject requests](#data-subject-requests) until an author-update, rejection-update or delete route exists. The adult-content flag is metadata about content, not about users. Request logs carry only a random request ID, method, path without query, status, response time and the allow-listed security-event fields, none of which identifies a person. Error events are allow-listed to carry no personal data (see Error tracking), so the tracker does not change this posture. Compliance responsibilities for player interactions sit with the consuming web game, which is the data controller for its users. If the API ever starts storing player data, this posture changes and this document must be revisited before the data model changes — not after.
+
+### Data-subject requests
+
+A request to access, correct or erase personal data this API may hold — today the unverified `author.name` free text and, when present, `rejection.comment` — is handled by the repository maintainer, whose role is recorded by the `*` entry in `.github/CODEOWNERS`; no data protection officer is designated. The channel is the maintainer's published email address, [antoine.zanardi@epitech.eu](mailto:antoine.zanardi@epitech.eu); a request must never be opened as a public issue, because the issue text would itself publish the personal data. Where the GDPR applies, the maintainer answers without undue delay and within one month of receipt; a complex request may be extended by two further months, and the requester is informed within the first month. The API cannot correct or delete an author name or a rejection comment through its routes today — the admin modification shape has no `author` or `rejection` field and there is no delete route — so the operation is a manual MongoDB update.
 
 ## GOAT audit decisions
 
