@@ -2,7 +2,12 @@ import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { cleanupOpenApiDoc } from "nestjs-zod";
 
 import { API_KEY_HEADER } from "@src/infrastructure/api/auth/constants/auth.constants";
-import { SWAGGER_API_KEY_SCHEME_NAME, SWAGGER_DOCUMENTATION_PATH, SWAGGER_DOCUMENTATION_TITLE } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
+import {
+  SWAGGER_API_KEY_SCHEME_DESCRIPTION,
+  SWAGGER_API_KEY_SCHEME_NAME,
+  SWAGGER_DOCUMENTATION_PATH,
+  SWAGGER_DOCUMENTATION_TITLE,
+} from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
 
 import { readPackageJson } from "@shared/infrastructure/helpers/package-json/package-json.helpers";
 
@@ -30,7 +35,7 @@ function getSwaggerConfig(): Omit<OpenAPIObject, "paths"> {
     .setTitle(SWAGGER_DOCUMENTATION_TITLE)
     .setDescription(packageJson.description)
     .setVersion(packageJson.version)
-    .addApiKey({ type: "apiKey", in: "header", name: API_KEY_HEADER }, SWAGGER_API_KEY_SCHEME_NAME)
+    .addApiKey({ type: "apiKey", in: "header", name: API_KEY_HEADER, description: SWAGGER_API_KEY_SCHEME_DESCRIPTION }, SWAGGER_API_KEY_SCHEME_NAME)
     .build();
 }
 

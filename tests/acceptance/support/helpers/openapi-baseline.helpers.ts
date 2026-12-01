@@ -1,17 +1,9 @@
-import { readFile, writeFile } from "node:fs/promises";
+import { readFile, rename, rm, writeFile } from "node:fs/promises";
 
-import { isObject } from "radashi";
-import { z } from "zod";
+import { prettyJsonStringify } from "@test-helpers/json/json.helpers";
+import { isRecord } from "@test-helpers/object/object.helpers";
 
-const OPENAPI_BASELINE_URL = new URL("../../features/app/openapi-contract.baseline.json", import.meta.url);
-
-const OPENAPI_DOCUMENT_SCHEMA = z.record(z.string(), z.unknown());
-
-const JSON_INDENTATION = 2;
-
-function isRecord(value: unknown): value is Record<string, unknown> {
-  return isObject(value);
-}
+import { OPENAPI_BASELINE_URL } from "@acceptance-support/constants/openapi.constants";
 
 function compareJsonKeys([leftKey]: [string, unknown], [rightKey]: [string, unknown]): number {
   if (leftKey === rightKey) {
@@ -63,14 +55,20 @@ async function writeOpenApiBaseline(document: Record<string, unknown>): Promise<
   if (!isOpenApiDocument(document)) {
     throw new Error("Refusing to write an OpenAPI baseline from a non-OpenAPI document.");
   }
-  const serializedBaseline = JSON.stringify(normalizeOpenApiDocument(document), undefined, JSON_INDENTATION);
+  const temporaryBaselineUrl = new URL(`${OPENAPI_BASELINE_URL.href}.tmp`);
+  const serializedBaseline = `${prettyJsonStringify(normalizeOpenApiDocument(document))}\n`;
 
-  await writeFile(OPENAPI_BASELINE_URL, `${serializedBaseline}\n`);
+  try {
+    await writeFile(temporaryBaselineUrl, serializedBaseline);
+    await rename(temporaryBaselineUrl, OPENAPI_BASELINE_URL);
+  } catch(error: unknown) {
+    await rm(temporaryBaselineUrl, { force: true });
+    throw error;
+  }
 }
 
 export {
   normalizeOpenApiDocument,
-  OPENAPI_DOCUMENT_SCHEMA,
   readOpenApiBaseline,
   writeOpenApiBaseline,
 };

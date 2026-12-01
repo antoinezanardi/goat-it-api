@@ -1,7 +1,11 @@
 import { Reflector } from "@nestjs/core";
 
-import { SWAGGER_ERROR_RESPONSE_DESCRIPTIONS } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
+import {
+  SWAGGER_ERROR_RESPONSE_DESCRIPTIONS,
+  SWAGGER_RETRY_AFTER_HEADER_DESCRIPTION,
+} from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
 import { ApiCommonErrorResponses, ApiConflictErrorResponse, ApiNotFoundErrorResponse } from "@src/infrastructure/api/server/swagger/decorators/api-error-responses/api-error-responses.decorator";
+import { MINIMUM_RETRY_AFTER_SECONDS, RETRY_AFTER_HEADER_NAME } from "@src/infrastructure/api/server/throttler/constants/throttler.constants";
 
 import { ApiResponseExceptionNestZodDto } from "@shared/infrastructure/http/dto/api-response-exception/api-response-exception.dto";
 
@@ -13,6 +17,13 @@ type SwaggerApiResponseMetadata = Record<number, {
   type: Type<unknown>;
   isArray: boolean;
   description: string;
+  headers?: Record<string, {
+    description: string;
+    schema: {
+      type: string;
+      minimum: number;
+    };
+  }>;
 }>;
 
 @ApiCommonErrorResponses()
@@ -50,6 +61,15 @@ describe(ApiCommonErrorResponses, () => {
         type: ApiResponseExceptionNestZodDto,
         isArray: false,
         description: SWAGGER_ERROR_RESPONSE_DESCRIPTIONS.TOO_MANY_REQUESTS,
+        headers: {
+          [RETRY_AFTER_HEADER_NAME]: {
+            description: SWAGGER_RETRY_AFTER_HEADER_DESCRIPTION,
+            schema: {
+              type: "integer",
+              minimum: MINIMUM_RETRY_AFTER_SECONDS,
+            },
+          },
+        },
       },
       500: {
         type: ApiResponseExceptionNestZodDto,
