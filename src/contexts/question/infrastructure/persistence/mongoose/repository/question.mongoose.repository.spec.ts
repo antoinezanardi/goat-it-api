@@ -140,7 +140,7 @@ describe(QuestionMongooseRepository, () => {
 
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(1, questionAggregates[0], 0, questionAggregates);
       // Acceptable as testing multiple calls to the mapper function requires multiple expects in a single block
-      // oxlint-disable-next-line max-expects
+      // oxlint-disable-next-line vitest/max-expects
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(2, questionAggregates[1], 1, questionAggregates);
     });
 
@@ -1148,7 +1148,7 @@ describe(QuestionMongooseRepository, () => {
 
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(1, questionAggregates[0], 0, questionAggregates);
       // Acceptable as testing multiple calls to the mapper function requires multiple expects in a single block
-      // oxlint-disable-next-line max-expects
+      // oxlint-disable-next-line vitest/max-expects
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(2, questionAggregates[1], 1, questionAggregates);
     });
 

@@ -11,7 +11,7 @@ This document is the verified inventory of the actual HTTP surface of `goat-it-a
 
 ## Route inventory
 
-Prefixes come from `QUESTION_ROUTE_PREFIX = "questions"` (`src/contexts/question/infrastructure/http/controllers/question/constants/question.constants.ts`), `QUESTION_THEME_ROUTE_PREFIX = "question-themes"` (`src/contexts/question-theme/infrastructure/http/controllers/question-theme/constants/question-theme.constants.ts`) and `ControllerPrefixes` (`ADMIN = "admin"`, `HEALTH = "health"`) in `src/shared/infrastructure/http/controllers/controllers.enums.ts`. Path parameters named `id`/`themeId` are validated by `MongoIdPipe` (`src/shared/infrastructure/http/pipes/mongo/mongo-id/mongo-id.pipe.ts`), which throws a 400 `BadRequestException` for a non-ObjectId value.
+Prefixes come from `QUESTION_ROUTE_PREFIX = "questions"` (`src/contexts/question/infrastructure/http/controllers/question/constants/question.constants.ts`), `QUESTION_THEME_ROUTE_PREFIX = "question-themes"` (`src/contexts/question-theme/infrastructure/http/controllers/question-theme/constants/question-theme.constants.ts`), `CONTROLLER_PREFIX_ADMIN = "admin"` and `CONTROLLER_PREFIX_HEALTH = "health"` in `src/shared/infrastructure/http/constants/controller-prefixes.constants.ts`. Path parameters named `id`/`themeId` are validated by `MongoIdPipe` (`src/shared/infrastructure/http/pipes/mongo/mongo-id/mongo-id.pipe.ts`), which throws a 400 `BadRequestException` for a non-ObjectId value.
 
 | Method | Path | Controller file | Auth | Success |
 |---|---|---|---|---|

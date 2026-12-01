@@ -2,7 +2,6 @@
 description: Runs the full 5-step quality gate (lint → typecheck → unit cov → mutation → acceptance) with auto-fix for the goat-it-api project. Dispatched by orchestrator after all tasks, or by receiving-code-review after applying fixes.
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash
-temperature: 0.2
 hidden: true
 steps: 120
 permission:

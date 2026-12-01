@@ -6,7 +6,7 @@ import { AdminAuth } from "@src/infrastructure/api/auth/providers/decorators/adm
 import { SWAGGER_TAGS } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
 
 import { createFindAllOptionsFromQueryDto } from "@shared/application/mappers/find-all-query-dto/find-all-query-dto.mappers";
-import { ControllerPrefixes } from "@shared/infrastructure/http/controllers/controllers.enums";
+import { CONTROLLER_PREFIX_ADMIN } from "@shared/infrastructure/http/constants/controller-prefixes.constants";
 import { MongoIdPipe } from "@shared/infrastructure/http/pipes/mongo/mongo-id/mongo-id.pipe";
 
 import { QUESTION_ROUTE_PREFIX } from "@question/infrastructure/http/controllers/question/constants/question.constants";
@@ -34,7 +34,7 @@ import type { AdminQuestionDto } from "@question/application/dto/admin-question/
 import type { QuestionStatsDto } from "@question/application/dto/question-stats/question-stats.dto.shape";
 
 @AdminAuth()
-@Controller(`${ControllerPrefixes.ADMIN}/${QUESTION_ROUTE_PREFIX}`)
+@Controller(`${CONTROLLER_PREFIX_ADMIN}/${QUESTION_ROUTE_PREFIX}`)
 export class AdminQuestionController {
   public constructor(
     private readonly findQuestionsUseCase: FindQuestionsUseCase,

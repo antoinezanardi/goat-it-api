@@ -17,6 +17,7 @@ This package is a small, framework‑agnostic collection of DTO shapes, value‑
   - `./testing/question`
   - `./testing/question-theme`
   - `./testing/shared`
+- Runtime dependencies: none.
 - Peer dependencies: `zod` and `@faker-js/faker` (match workspace versions; faker is required by `./testing/*`)
 
 ## 🔧 Usage

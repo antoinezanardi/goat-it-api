@@ -13,7 +13,7 @@ function crushDataObjectEntry(entry: [string, unknown], parentKey: string, resul
 
   if (!isObject(value)) {
     // Acceptable as modifying the result object directly for recursion purposes
-    // oxlint-disable-next-line no-param-reassign
+    // oxlint-disable-next-line eslint/no-param-reassign
     result[path] = value;
 
     return result;
@@ -21,7 +21,7 @@ function crushDataObjectEntry(entry: [string, unknown], parentKey: string, resul
 
   if (Object.keys(value).length === 0) {
     // Acceptable as modifying the result object directly for recursion purposes
-    // oxlint-disable-next-line no-param-reassign
+    // oxlint-disable-next-line eslint/no-param-reassign
     result[path] = {};
   } else {
     crushDataRecursively(value, path, result);
@@ -122,7 +122,7 @@ function addArrayFilterIfNonEmpty<T>(
 ): void {
   if (items !== undefined && items.length > 0) {
     // Acceptable as modifying the match stage builder object directly
-    // oxlint-disable-next-line no-param-reassign
+    // oxlint-disable-next-line eslint/no-param-reassign
     matchStage[key] = valueFunction(items);
   }
 }

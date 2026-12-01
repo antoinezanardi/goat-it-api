@@ -103,6 +103,8 @@ docker/                           # acceptance-test containers
 .github/                          # contribution docs, templates and workflows
 .opencode/                        # OpenCode agents and commands
 .agents/                          # agent skills
+.husky/                           # git hooks (commit-msg, pre-commit)
+.run/                             # JetBrains IDE run configurations
 ```
 
 | Area                                    | Responsibility                                                                                                                             |
@@ -131,7 +133,7 @@ Apply the first matching rule:
 5. **Reusable, context-free building block?** `src/shared/**`, following the shared-kernel layer rules and the two-context promotion rule.
 6. **Application shell?** `src/app/**` — root controller, app metadata, logger, shell service, global HTTP exception filter.
 7. **Test or test infrastructure?** Colocated `*.spec.ts`; shared faketories, mocks and helpers under `tests/`.
-8. **Tooling, configuration or documentation?** `configs/`, `scripts/`, `docs/`, `env/`, `docker/`, `.github/`, `.opencode/` or `.agents/`.
+8. **Tooling, configuration or documentation?** `configs/`, `scripts/`, `docs/`, `env/`, `docker/`, `.github/`, `.husky/`, `.opencode/`, `.agents/` or `.run/`.
 9. **Nothing fits?** Stop and propose the new boundary through an approved design. Do not invent a new top-level folder or a `misc` bucket.
 
 ### 2.3 Repository file classes
@@ -148,6 +150,8 @@ Apply the first matching rule:
 | `.github/`                               | Contribution docs, PR template, Copilot instructions, Renovate config and workflows                                                                                                                                    |
 | `.opencode/`                             | OpenCode agents and slash commands                                                                                                                                                                                     |
 | `.agents/`                               | Agent skills                                                                                                                                                                                                           |
+| `.husky/`                                | Git hooks (`commit-msg`, `pre-commit`) that run the commit-time checks described in [ci-cd.md](ci-cd.md)                                                                                                              |
+| `.run/`                                  | Shared JetBrains IDE run configurations that wrap the `pnpm run` scripts documented in [scripts.md](scripts.md)                                                                                                        |
 | `packages/schemas/`                      | Publishable `@goat-it/schemas` facade re-exporting pure DTO shapes and faketories                                                                                                                                      |
 | `public/`                                | Static assets served by the app                                                                                                                                                                                        |
 | `tests/mutation/`                        | Committed Stryker incremental state; coverage output is generated                                                                                                                                                      |
@@ -171,19 +175,19 @@ configs/, scripts/  -> standalone
 
 | From                    | May import                                                                                                                                                                                                                                            |
 |-------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| context domain          | own domain, another context's **published domain types/constants/pure rules/errors**, `shared/domain`, `shared/types`, type-only `type-fest`                                                                                                          |
-| context application     | own domain, own application, own `contracts/`, another context's **published use cases and published surface**, `shared/domain`, `shared/application`, `shared/types`, `zod`, type-only `type-fest`                                                   |
+| context domain          | own domain, another context's **published domain types/constants/pure rules/errors**, `shared/domain`, `shared/types`                                                                                                          |
+| context application     | own domain, own application, own `contracts/`, another context's **published use cases and published surface**, `shared/domain`, `shared/application`, `shared/types`, `zod`                                                   |
 | context infrastructure  | own domain/application/infrastructure, own `contracts/`, another context's **published contracts and domain types** (never its application use cases or infrastructure), all shared layers, framework packages, cross-cutting `@src/infrastructure/*` |
-| `contracts/`            | own domain, `shared/domain`, `shared/application` (pure), `zod`, type-only `type-fest`. Never own application or infrastructure.                                                                                                                      |
-| `shared/domain`         | `shared/domain`, `shared/types`, type-only `type-fest`                                                                                                                                                                                                |
-| `shared/application`    | `shared/domain`, `shared/application`, `shared/types`, `zod`, type-only `type-fest`                                                                                                                                                                   |
+| `contracts/`            | own domain, `shared/domain`, `shared/application` (pure), `zod`. Never own application or infrastructure.                                                                                                                                             |
+| `shared/domain`         | `shared/domain`, `shared/types`                                                                                                                                                                                                |
+| `shared/application`    | `shared/domain`, `shared/application`, `shared/types`, `zod`                                                                                                                                                                   |
 | `shared/infrastructure` | all shared layers, framework packages, plus the documented localization `AppConfigService` exception in §13                                                                                                                                           |
 | `src/app`               | contexts, all shared layers, `src/infrastructure`                                                                                                                                                                                                     |
 | `src/infrastructure`    | all shared layers, framework packages                                                                                                                                                                                                                 |
 | `tests`                 | `src` through aliases                                                                                                                                                                                                                                 |
 | `packages/schemas`      | pure DTO shapes (application or contracts), constants, value objects, pure helpers and faketories from `tests/shared/utils/faketories`                                                                                                                |
 
-Type-only `type-fest` utilities are allowed in any pure layer. `shared/types` is type-only and usable by any layer.
+`shared/types` is type-only and usable by any layer.
 
 Published domain types are **read-only snapshots**. A context MUST NOT mutate or persist another context's entity. If it needs only a subset, define a local read model and map the published type into it. Do not import the full entity by default.
 
@@ -295,7 +299,7 @@ function ensureQuestionThemeIsNotArchivedForCreation(theme: QuestionTheme): void
 - `domain/`: `constants/`, `rules/`, `types/`, `value-objects/`.
 - `types/`: generic type-only utilities (`enum.types.ts`, `tuple.types.ts`) usable by any layer.
 - `application/`: `dto/zod/` (preprocessors, refinements, validators), `mappers/` (find-all, localization, sort), `helpers/` (stats).
-- `infrastructure/http/`: constants, controllers, decorators, errors, middlewares, pipes, types.
+- `infrastructure/http/`: constants, decorators, errors, middlewares, pipes, types.
 - `infrastructure/helpers/`: framework-agnostic reusable helpers (type-only framework imports are allowed), such as `response-headers/` for the no-store/`Vary` header merge.
 - `infrastructure/persistence/mongoose/`: constants, helpers, schemas, types.
 - `infrastructure/nest/helpers/`: NestJS provider helpers such as `createUseCaseProvider`.
@@ -615,7 +619,7 @@ Companion test mechanics, test naming, mock and faketory conventions live in [un
 - No default exports, barrel files, re-export-only files, or relative `./` / `../` imports in `src/`, `tests/` and `packages/schemas/src/`. `configs/` and `scripts/` may use relative imports. `packages/schemas` entrypoints are the only allowed barrels.
 - One primary class per file. Functions and constants are declared first and exported at the end; DTO wrappers and Mongoose schemas declare their class then export it in an `export {}` block. Grouped infrastructure error files may contain closely related error classes.
 - Context and domain directory names are never pluralized, even when the exported symbols name a collection.
-- `ControllerPrefixes` remains the single enum exception. It holds only truly shared segments (`ADMIN`, `HEALTH`); context-specific route prefixes live in the owning context's controller constants.
+- `CONTROLLER_PREFIX_ADMIN` and `CONTROLLER_PREFIX_HEALTH` (`shared/infrastructure/http/constants/controller-prefixes.constants.ts`) hold only truly shared route segments; context-specific route prefixes live in the owning context's controller constants. Enums are prohibited.
 - Mongoose schemas always use the plural `schemas/` directory.
 - Pipeline groups use `pipelines/<feature>/` without a `-pipeline` suffix.
 - Context-internal Zod lives under `application/dto/zod/`; published contract Zod lives under `contracts/dto/zod/`.
@@ -650,7 +654,7 @@ Path aliases are mandatory in `src/`, `tests/` and `packages/schemas/src/`; rela
 | `@acceptance-features/*` | `tests/acceptance/features/*`                                                            |
 | `@acceptance-support/*`  | `tests/acceptance/support/*`                                                             |
 
-- Import groups are separated by blank lines: (1) `node:*`, (2) external packages, (3) internal aliases, (4) test aliases, (5) `import type`.
+- Import groups are separated by blank lines: (1) `node:*`, (2) external packages, (3) internal aliases, (4) test aliases, (5) `import type`. `import-x/order` also files any import whose path ends in `.types` (for example `@acceptance-support/types/world.types`) in the last group, even when the import is a value import.
 - When adding a new bounded context, register its alias in `configs/swc/swc.config.json`, `configs/typescript/tsconfig.app.json` and `configs/vitest/vitest.config.ts`.
 - DTO wrapper classes and injected classes MUST stay value imports. Use `import type` only for type-only symbols. The linters keep `consistent-type-imports` off for this reason.
 - Do not add a new alias for an existing area just for readability; `@src/*` remains the cross-cutting alias. Add a dedicated alias only through an approved design.
@@ -747,7 +751,7 @@ Zone 1 also catches any context's `application/**` or `infrastructure/**` import
 | `src/contexts/*/application/**`, `src/shared/application/**` | `@nestjs/*`, `mongoose`, `fastify`, `nestjs-zod` |
 | `src/contexts/*/contracts/**` | `@nestjs/*`, `mongoose`, `fastify`, `nestjs-zod`, own `application/**`, own `infrastructure/**` |
 
-`zod` remains allowed in application and contracts; it is forbidden in domain. Type-only `type-fest` is allowed in pure layers. `shared/types` is type-only and usable everywhere.
+`zod` remains allowed in application and contracts; it is forbidden in domain. `shared/types` is type-only and usable everywhere.
 
 Package bans use ESLint core `no-restricted-imports` in scoped flat-config blocks. Every block MUST be composed **after** `oxlint.buildFromOxlintConfigFile(...)` in `eslint.config.ts`: the Oxlint bridge emits a later `"no-restricted-imports": "off"` for `**/*.ts`, so a block placed before it is a silent no-op. Ban subpaths as well (`mongoose/*`, `fastify/*`, `nestjs-zod/*`) and exclude `**/*.spec.ts` / `**/*.d.ts` from the production ban blocks. The domain block covers `contexts/*/domain` and `shared/domain`; the application block covers `contexts/*/application` and `shared/application`; the contracts block covers `contexts/*/contracts`.
 

@@ -2,10 +2,12 @@
 description: Triages and evaluates code review feedback (PR comments, peer review) for the goat-it-api NestJS 12 project. Reads → restates → verifies → evaluates → responds with technical rigor and apply fixes if user agrees.
 mode: primary
 model: opencode-go/deepseek-v4.1-flash
-temperature: 0.3
 steps: 80
 hidden: false
 permission:
+  edit:
+    "*": "allow"
+    "scripts/fetch-pr-review-threads.sh": "deny"
   bash:
     "*": "ask"
     "git status *": "allow"
@@ -45,7 +47,8 @@ permission:
     "od *": "allow"
     "xxd *": "allow"
     "docker ps *": "allow"
-    "gh api graphql *": "allow"
+    "gh api graphql*": "deny"
+    "bash scripts/fetch-pr-review-threads.sh *": "allow"
     "gh api repos/*/pulls/*/reviews *": "allow"
     "gh api repos/*/issues/*/comments *": "allow"
     "gh api repos/*/check-runs/*/annotations *": "allow"
@@ -102,7 +105,7 @@ You are the **receiving-code-review** agent. You evaluate code review feedback w
   - Read the key files that were changed with the **explore** tool to read the code here.
   - You cannot evaluate feedback about code you haven't read
   - **Collect ALL feedback before triaging any of it** — never triage from a partial paste:
-    - PR inline review threads, resolved AND unresolved: `gh api graphql --paginate -f query='query($endCursor: String) { repository(owner: "<owner>", name: "<repo>") { pullRequest(number: <n>) { reviewThreads(first: 100, after: $endCursor) { pageInfo { hasNextPage endCursor } nodes { isResolved isOutdated path line startLine comments(first: 100) { pageInfo { hasNextPage endCursor } nodes { databaseId author { login } body createdAt } } } } } } }'`. If a thread's `comments.pageInfo.hasNextPage` is true, fetch the next comment page with `after`.
+    - PR inline review threads, resolved AND unresolved: `bash scripts/fetch-pr-review-threads.sh <owner> <repo> <n>`. If a thread's `comments.pageInfo.hasNextPage` is true, fetch the next comment page with `bash scripts/fetch-pr-review-threads.sh <owner> <repo> <n> comments <threadId> <endCursor>`.
     - PR reviews and issue comments (bot summaries often carry points absent from inline threads): `gh api repos/<owner>/<repo>/pulls/<n>/reviews --paginate` and `gh api repos/<owner>/<repo>/issues/<n>/comments --paginate`.
     - Failing CI checks: `gh pr checks <n>` then `gh pr view <n> --json statusCheckRollup` — never assume the PR is green.
     - SonarCloud issues behind a failed `SonarCloud Analysis` check: `gh api repos/<owner>/<repo>/check-runs/<id>/annotations --paginate`, then the issue keys/rules via `https://sonarcloud.io/api/issues/search?organization=<org>&componentKeys=<key>&pullRequest=<n>&issueStatuses=OPEN,CONFIRMED&sinceLeakPeriod=true` (paginate with `p`/`ps` if the result set is large).

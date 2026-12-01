@@ -100,7 +100,7 @@ export class QuestionThemeMongooseRepository implements QuestionThemeRepository 
     const updateQuery: UpdateQuery<QuestionThemeMongooseDocument> = {
       $set: questionThemeUpdateData,
     };
-    const modifiedQuestionThemeDocument = await this.updateQuestionThemeDocument(id, updateQuery, questionThemeModificationContract.slug);
+    const modifiedQuestionThemeDocument = await this.modifyQuestionThemeDocument(id, updateQuery, questionThemeModificationContract.slug);
     if (!modifiedQuestionThemeDocument) {
       return undefined;
     }
@@ -138,7 +138,7 @@ export class QuestionThemeMongooseRepository implements QuestionThemeRepository 
     };
   }
 
-  private async updateQuestionThemeDocument(id: string, updateQuery: UpdateQuery<QuestionThemeMongooseDocument>, slug?: string): Promise<QuestionThemeMongooseDocument | null> {
+  private async modifyQuestionThemeDocument(id: string, updateQuery: UpdateQuery<QuestionThemeMongooseDocument>, slug?: string): Promise<QuestionThemeMongooseDocument | null> {
     try {
       return await this.questionThemeModel.findByIdAndUpdate(id, updateQuery, { returnDocument: "after" });
     } catch(error) {

@@ -1,5 +1,5 @@
 import type { SORT_ORDERS } from "@shared/domain/constants/sort/sort.constants";
-import type { TupleToUnion } from "type-fest";
+import type { TupleToUnion } from "@shared/types/tuple.types";
 
 /**
  * The accepted sort directions, derived from the `SORT_ORDERS` tuple so widening that constant widens this union.

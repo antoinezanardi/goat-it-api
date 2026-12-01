@@ -1,5 +1,7 @@
 import { applyOptionsSecurityHeadersOnSend, setPermissionsPolicyHeaderOnRequest, setupSecurityHeaders, setupSecurityHeadersRequestHook } from "@src/infrastructure/api/server/security-headers/helpers/security-headers.helpers";
 
+import { createMockedFastifyReply, createMockedFastifyRequest } from "@mocks/infrastructure/api/server/fastify/fastify.mock";
+
 import type { SecurityHeadersOptions } from "@nestjs/common";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
@@ -92,23 +94,19 @@ describe(setPermissionsPolicyHeaderOnRequest, () => {
 
   beforeEach(() => {
     mocks = {
-      reply: {
-        raw: {
-          setHeader: vi.fn<(name: string, value: string) => void>(),
-        },
-      } as unknown as FastifyReply,
+      reply: createMockedFastifyReply(),
       done: vi.fn<() => void>(),
     };
   });
 
   it("should write the permissions policy header on the raw response when called.", () => {
-    setPermissionsPolicyHeaderOnRequest({} as FastifyRequest, mocks.reply, mocks.done);
+    setPermissionsPolicyHeaderOnRequest(createMockedFastifyRequest(), mocks.reply, mocks.done);
 
     expect(mocks.reply.raw.setHeader).toHaveBeenCalledExactlyOnceWith("Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()");
   });
 
   it("should continue the request when called.", () => {
-    setPermissionsPolicyHeaderOnRequest({} as FastifyRequest, mocks.reply, mocks.done);
+    setPermissionsPolicyHeaderOnRequest(createMockedFastifyRequest(), mocks.reply, mocks.done);
 
     expect(mocks.done).toHaveBeenCalledExactlyOnceWith();
   });
@@ -144,14 +142,8 @@ describe(applyOptionsSecurityHeadersOnSend, () => {
 
   beforeEach(() => {
     mocks = {
-      reply: {
-        getHeader: vi.fn<(name: string) => string | undefined>().mockReturnValue(undefined),
-        header: vi.fn<(name: string, value: string) => void>(),
-        removeHeader: vi.fn<(name: string) => void>(),
-      } as unknown as FastifyReply,
-      request: {
-        method: "OPTIONS",
-      } as FastifyRequest,
+      reply: createMockedFastifyReply(),
+      request: createMockedFastifyRequest({ method: "OPTIONS" }),
       done: vi.fn<(error?: Error | null, payload?: unknown) => void>(),
     };
   });
@@ -182,7 +174,7 @@ describe(applyOptionsSecurityHeadersOnSend, () => {
   });
 
   it("should not set any security header on a non preflight reply when called.", () => {
-    mocks.request = { method: "GET" } as FastifyRequest;
+    mocks.request = createMockedFastifyRequest({ method: "GET" });
 
     applyOptionsSecurityHeadersOnSend(mocks.request, mocks.reply, "payload", mocks.done);
 

@@ -2,7 +2,6 @@
 description: Reviews the entire feature branch against the full plan and spec for the goat-it-api NestJS 12 project. Catches cross-task issues, checks code quality, architecture fit, DOD items, and spec coverage holistically. Does NOT run quality gates. Returns a merge recommendation.
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash
-temperature: 0.1
 hidden: true
 steps: 300
 permission:

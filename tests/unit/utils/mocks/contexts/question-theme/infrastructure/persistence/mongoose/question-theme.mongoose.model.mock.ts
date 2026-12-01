@@ -3,14 +3,14 @@ import { createFakeQuestionThemeDocument } from "@faketories/contexts/question-t
 import type { QuestionThemeMongooseDocumentStub } from "@mocks/contexts/question-theme/infrastructure/persistence/mongoose/question-theme.mongoose.types.mock";
 import type { Mock } from "vitest";
 
-type QuestionThemeMongooseFindQuery = Promise<QuestionThemeMongooseDocumentStub[]> & {
+type MockedQuestionThemeMongooseFindQuery = Promise<QuestionThemeMongooseDocumentStub[]> & {
   sort: Mock<(sortOptions: unknown) => Promise<QuestionThemeMongooseDocumentStub[]>>;
   limit: Mock<(limit: number) => Promise<QuestionThemeMongooseDocumentStub[]>>;
 };
 
 type QuestionThemeMongooseModelStub = {
   aggregate: (pipeline?: unknown[]) => Promise<unknown[]>;
-  find: (...arguments_: unknown[]) => QuestionThemeMongooseFindQuery;
+  find: (...arguments_: unknown[]) => MockedQuestionThemeMongooseFindQuery;
   findOne: () => Promise<QuestionThemeMongooseDocumentStub | null>;
   findById: (id: string) => Promise<QuestionThemeMongooseDocumentStub | null>;
   create: () => Promise<QuestionThemeMongooseDocumentStub>;
@@ -20,17 +20,17 @@ type QuestionThemeMongooseModelStub = {
 type MockedQuestionThemeMongooseModel = {
   aggregate: Mock<QuestionThemeMongooseModelStub["aggregate"]>;
   find: Mock<QuestionThemeMongooseModelStub["find"]>;
-  findQuery: QuestionThemeMongooseFindQuery;
+  findQuery: MockedQuestionThemeMongooseFindQuery;
   findOne: Mock<QuestionThemeMongooseModelStub["findOne"]>;
   findById: Mock<QuestionThemeMongooseModelStub["findById"]>;
   create: Mock<QuestionThemeMongooseModelStub["create"]>;
   findByIdAndUpdate: Mock<QuestionThemeMongooseModelStub["findByIdAndUpdate"]>;
 };
 
-function createQuestionThemeMongooseFindQuery(documents: QuestionThemeMongooseDocumentStub[]): QuestionThemeMongooseFindQuery {
+function createMockedQuestionThemeMongooseFindQuery(documents: QuestionThemeMongooseDocumentStub[]): MockedQuestionThemeMongooseFindQuery {
   // Acceptable as mock utility creating a complex chainable Mongoose query object; direct type assertion is the standard pattern for this
   // oxlint-disable-next-line typescript/no-unsafe-type-assertion
-  const self = Object.assign(Promise.resolve(documents)) as unknown as QuestionThemeMongooseFindQuery;
+  const self = Object.assign(Promise.resolve(documents)) as unknown as MockedQuestionThemeMongooseFindQuery;
 
   const sortMock = vi.fn<(sortOptions: unknown) => Promise<QuestionThemeMongooseDocumentStub[]>>().mockReturnValue(self);
   const limitMock = vi.fn<(limit: number) => Promise<QuestionThemeMongooseDocumentStub[]>>().mockReturnValue(self);
@@ -47,7 +47,7 @@ function createMockedQuestionThemeMongooseModel(overrides: Partial<MockedQuestio
     createFakeQuestionThemeDocument(),
     createFakeQuestionThemeDocument(),
   ];
-  const findQuery = overrides.findQuery ?? createQuestionThemeMongooseFindQuery(defaultDocuments);
+  const findQuery = overrides.findQuery ?? createMockedQuestionThemeMongooseFindQuery(defaultDocuments);
 
   return {
     aggregate: vi.fn<QuestionThemeMongooseModelStub["aggregate"]>().mockResolvedValue([]),
@@ -61,4 +61,4 @@ function createMockedQuestionThemeMongooseModel(overrides: Partial<MockedQuestio
   };
 }
 
-export { createMockedQuestionThemeMongooseModel, createQuestionThemeMongooseFindQuery };
+export { createMockedQuestionThemeMongooseModel, createMockedQuestionThemeMongooseFindQuery };

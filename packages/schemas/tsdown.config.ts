@@ -20,7 +20,7 @@ export default defineConfig({
   format: ["esm"],
   unbundle: true,
   deps: {
-    neverBundle: ["zod", "type-fest", "@faker-js/faker"],
+    neverBundle: ["zod", "@faker-js/faker"],
   },
   attw: {
     enabled: true,
@@ -28,7 +28,6 @@ export default defineConfig({
   },
   clean: true,
   dts: true,
-
   outDir: "dist",
   failOnWarn: true,
   sourcemap: true,
