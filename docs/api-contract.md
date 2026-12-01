@@ -55,6 +55,7 @@ Rate limiting runs **before** authentication, so a business request can be answe
 - Two-file pattern (documented in `docs/architecture.md` §7): a pure Zod **shape** in `<context>/application/dto/<feature>/` (or `contracts/dto/` for published shapes) plus a `createZodDto` **wrapper** class in `<context>/infrastructure/http/dto/<feature>/`. The wrapper is a value import in controllers — `import type` would silently break `ZodValidationPipe`.
 - `ZodValidationPipe` is global (`APP_PIPE` in `app.module.ts`), so every `@Body()`/`@Query()` DTO is parsed by Zod.
 - Request shapes use non-strict `z.object` deliberately: Zod strips unknown properties, so extra fields are dropped, never persisted (`docs/architecture.md` §7.1). Response shapes use `z.strictObject` with `.describe()`/`.meta()` on public fields — e.g. `QUESTION_DTO` in `src/contexts/question/application/dto/question/question.dto.shape.ts`.
+- The nested localized maps (`LocalizedText`/`LocalizedTexts`) are the deliberate strict exception: they are `z.strictObject` over the six supported locales, so an unknown locale key is rejected with a 400 `unrecognized_keys` instead of being stripped.
 - `sourceUrls` are unique `http(s)` URLs: `javascript:`, `data:` and `file:` schemes are rejected with a 400 `invalid_format` validation detail (`src/contexts/question/application/dto/zod/validators/question.dto.zod.validators.ts`).
 - Every endpoint declares `@ZodResponse(...)` from `nestjs-zod` with its status and wrapper type; `setupSwaggerModule` runs `cleanupOpenApiDoc` over the generated document (`src/infrastructure/api/server/swagger/helpers/swagger.helpers.ts`).
 - Response serialization is enforced at runtime: `ZodSerializerInterceptor` (registered as `APP_INTERCEPTOR` in `src/app/app.module.ts`) parses every handler result declared with `@ZodResponse` against its DTO. Because response shapes are `z.strictObject`, an unknown or missing field fails the parse, and the request answers 500 with the generic error body; the Zod issues are never returned to the client.
@@ -86,7 +87,7 @@ Before those branches, the filter normalizes the Fastify transport errors it rec
 
 These envelopes carry no `errorCode` and never include the Fastify message, the route path or a stack trace. A request-receive timeout is not in this table: Fastify's low-level connection handler answers `408` `{ "statusCode": 408, "message": "Client Timeout", "error": "Request Timeout" }` before Nest runs, so `GlobalExceptionFilter` never sees it.
 
-The `FST_ERR_HANDLER_TIMEOUT` envelope is only reachable for requests without a body: on Node 16+ a POST/PATCH request body completes before the handler runs and Fastify clears its handler timer.
+The `FST_ERR_HANDLER_TIMEOUT` envelope is reachable when a bodyless request's handler runs past the timeout, and when a client's upload does not complete within it. On Node 16+ a fully received POST/PATCH body clears Fastify's handler timer before the handler runs, so a slow handler alone does not trigger it for a body-bearing request.
 
 Four write/read-back errors are intentionally unmapped and fall through to 500: `QuestionCreationError`, `QuestionThemeAssignmentCreationError`, `QuestionThemeAssignmentModificationError`, `QuestionThemeAssignmentRemovalError` (`docs/architecture.md` §7.4).
 
@@ -146,6 +147,9 @@ The guard throws an `HttpException`, so `GlobalExceptionFilter` sends the body v
 
 - Path constant `SWAGGER_DOCUMENTATION_PATH = "/docs"` and tags `APP`, `ADMIN`, `QUESTIONS`, `QUESTION_THEMES` in `src/infrastructure/api/server/swagger/constants/swagger.constants.ts`.
 - `setupSwaggerModule` builds the document with `DocumentBuilder` (title "Goat It API Reference Documentation", description and version from `package.json` via `readPackageJson`) and serves the Swagger UI at `/docs` (`src/infrastructure/api/server/swagger/helpers/swagger.helpers.ts`).
+- The document declares the `goat-it-api-key` API-key scheme (`addApiKey`, header `goat-it-api-key`, description naming the admin and game audiences) and applies `@ApiSecurity` to the four guarded controllers. `GET /`, `GET /health` and the documentation routes are unmarked.
+- Every guarded operation documents `400`, `401`, `429` and `500`; the shared `429` declares the plain `Retry-After` header in seconds; operations that resolve a question, question theme or theme assignment add `404` — including `POST /admin/questions` for a referenced theme — and conflict-capable operations add `409`. All error responses reference `ApiResponseExceptionNestZodDto`, the OpenAPI wrapper around the published `API_RESPONSE_EXCEPTION_DTO`.
+- The generated `/docs-json` document is pinned by the `@app-openapi-contract` acceptance baseline (`tests/acceptance/features/app/openapi/openapi-contract.baseline.json`). After an intentional contract change, regenerate it with `UPDATE_OPENAPI_BASELINE=1 pnpm run test:acceptance --tags @app-openapi-contract`.
 - The docs endpoint doubles as the readiness target: `HealthService` pings it during `GET /health` (`src/infrastructure/api/health/providers/services/health.service.ts`).
 
 ## Published package `@goat-it/schemas`

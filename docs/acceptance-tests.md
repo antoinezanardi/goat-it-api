@@ -57,6 +57,7 @@ tests/acceptance/
     app/                             # App-level features
       app-<name>.feature             # New app features: flat, as required by [FT8]
       health/ docs/ metadata/        # Legacy nested folders (predate [FT8])
+      openapi/                       # Committed OpenAPI contract baseline (golden file, not a feature)
     contexts/
       question/                      # Domain features per audience
         admin/                       # Admin-facing question scenarios
@@ -73,7 +74,7 @@ tests/acceptance/
         locale/                      # Locale assertion helpers and datatable schemas
         request/                     # Shared Given/When/Then steps for request setup
   support/
-    constants/                       # App URL, API keys, HTTP status lists, logging consts
+    constants/                       # App URL, API keys, OpenAPI baseline URL and schema, HTTP status lists, logging consts
     fixtures/
       constants/fixture.constants.ts # FIXTURE_REGISTRY + FIXTURE_INSERTERS
       helpers/fixture.helpers.ts     # loadFixture() with dependency resolution
@@ -82,8 +83,10 @@ tests/acceptance/
       question-theme/                # question-theme.fixtures.ts + sets/*.fixture-set.ts
     helpers/
       datatable.helpers.ts           # zCoerceOptional* validators, validateDataTable* helpers
+      openapi-baseline.helpers.ts    # normalize, read and write the OpenAPI contract baseline
       request.helpers.ts             # createFetchOptions(), createFetchHeaders()
       setup/
+        app.helpers.ts               # getAppBaseUrl(), getServerPort()
         build.helpers.ts             # buildAppForAcceptanceTests()
         env.helpers.ts               # loadEnvTestConfig()
         http.helpers.ts              # waitForAppToBeReady()
@@ -129,6 +132,16 @@ pnpm run test:acceptance tests/acceptance/features/app/app-rate-limit.feature:8
 ```
 
 > **Prerequisites**: MongoDB must be running and reachable at the URL defined in `env/.env.test` (host port `27019`, published by the acceptance container). The suite builds the app (`pnpm run build`) unless `--skip-build` is passed.
+
+### OpenAPI baseline
+
+`app-openapi-contract.feature` diffs the generated `/docs-json` document against `tests/acceptance/features/app/openapi/openapi-contract.baseline.json`. The comparison normalizes key order and removes `info.version`, so a release bump never fails the gate. After an intentional contract change, regenerate the committed baseline with:
+
+```bash
+UPDATE_OPENAPI_BASELINE=1 pnpm run test:acceptance --tags @app-openapi-contract
+```
+
+The write mode runs the same normalization as the check, so the generated file is directly comparable on the next run. The semantic scenario pins the API-key scheme and the common, 404 and 409 error responses on the guarded operations listed in `tests/acceptance/features/step-definitions/app/constants/app-openapi-contract.constants.ts`; adding, renaming or removing a guarded route updates `GUARDED_PATH_PREFIXES`, `NOT_FOUND_OPERATIONS` and `CONFLICT_OPERATIONS` there.
 
 ### Two acceptance phases
 

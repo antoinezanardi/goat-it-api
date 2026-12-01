@@ -1,0 +1,5364 @@
+{
+  "components": {
+    "schemas": {
+      "AdminQuestionNestZodDto_Output": {
+        "additionalProperties": false,
+        "properties": {
+          "applicableLocales": {
+            "description": "Subset of locales this question is relevant for, if restricted",
+            "items": {
+              "enum": [
+                "en",
+                "fr",
+                "es",
+                "de",
+                "it",
+                "pt"
+              ],
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 0,
+            "type": "array"
+          },
+          "author": {
+            "additionalProperties": false,
+            "description": "Question's author",
+            "properties": {
+              "gameId": {
+                "description": "Game's unique identifier, if the author is a game",
+                "example": "60af924f4f1a2563f8e8b456",
+                "pattern": "^[\\da-f]{24}$",
+                "type": "string"
+              },
+              "name": {
+                "description": "Question author's name, if applicable",
+                "example": "TriviaMaster3000",
+                "type": "string"
+              },
+              "role": {
+                "description": "Question's author role",
+                "enum": [
+                  "admin",
+                  "game",
+                  "ai"
+                ],
+                "example": "admin",
+                "type": "string"
+              }
+            },
+            "required": [
+              "role"
+            ],
+            "type": "object"
+          },
+          "category": {
+            "description": "Question's category",
+            "enum": [
+              "trivia",
+              "lexicon",
+              "riddle",
+              "explanation"
+            ],
+            "type": "string"
+          },
+          "cognitiveDifficulty": {
+            "description": "Question's cognitive difficulty level",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "type": "string"
+          },
+          "content": {
+            "additionalProperties": false,
+            "description": "Question's content",
+            "properties": {
+              "answer": {
+                "additionalProperties": false,
+                "description": "Question's answer",
+                "properties": {
+                  "de": {
+                    "description": "Text in German",
+                    "example": "Beispieltext auf Deutsch.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "en": {
+                    "description": "Text in English",
+                    "example": "Example text in English.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "es": {
+                    "description": "Text in Spanish",
+                    "example": "Texto de ejemplo en español.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "fr": {
+                    "description": "Text in French",
+                    "example": "Exemple de texte en français.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "it": {
+                    "description": "Text in Italian",
+                    "example": "Testo di esempio in italiano.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pt": {
+                    "description": "Text in Portuguese",
+                    "example": "Texto de exemplo em português.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "context": {
+                "additionalProperties": false,
+                "description": "Additional context for the question",
+                "properties": {
+                  "de": {
+                    "description": "Text in German",
+                    "example": "Beispieltext auf Deutsch.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "en": {
+                    "description": "Text in English",
+                    "example": "Example text in English.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "es": {
+                    "description": "Text in Spanish",
+                    "example": "Texto de ejemplo en español.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "fr": {
+                    "description": "Text in French",
+                    "example": "Exemple de texte en français.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "it": {
+                    "description": "Text in Italian",
+                    "example": "Testo di esempio in italiano.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pt": {
+                    "description": "Text in Portuguese",
+                    "example": "Texto de exemplo em português.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "statement": {
+                "additionalProperties": false,
+                "description": "Question's statement",
+                "properties": {
+                  "de": {
+                    "description": "Text in German",
+                    "example": "Beispieltext auf Deutsch.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "en": {
+                    "description": "Text in English",
+                    "example": "Example text in English.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "es": {
+                    "description": "Text in Spanish",
+                    "example": "Texto de ejemplo en español.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "fr": {
+                    "description": "Text in French",
+                    "example": "Exemple de texte en français.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "it": {
+                    "description": "Text in Italian",
+                    "example": "Testo di esempio in italiano.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pt": {
+                    "description": "Text in Portuguese",
+                    "example": "Texto de exemplo em português.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "trivia": {
+                "additionalProperties": false,
+                "description": "Interesting trivia related to the question",
+                "properties": {
+                  "de": {
+                    "description": "Texts in German",
+                    "example": [
+                      "Beispieltext auf Deutsch."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "en": {
+                    "description": "Texts in English",
+                    "example": [
+                      "Example text in English."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "es": {
+                    "description": "Texts in Spanish",
+                    "example": [
+                      "Texto de ejemplo en español."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "fr": {
+                    "description": "Texts in French",
+                    "example": [
+                      "Exemple de texte en français."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "it": {
+                    "description": "Texts in Italian",
+                    "example": [
+                      "Testo di esempio in italiano."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "pt": {
+                    "description": "Texts in Portuguese",
+                    "example": [
+                      "Texto de exemplo em português."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "statement",
+              "answer"
+            ],
+            "type": "object"
+          },
+          "createdAt": {
+            "description": "Question's creation date",
+            "example": "2026-04-14T00:00:00.000Z",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "id": {
+            "description": "Question's unique identifier",
+            "example": "60af924f4f1a2563f8e8b456",
+            "pattern": "^[\\da-f]{24}$",
+            "type": "string"
+          },
+          "isAdultContent": {
+            "description": "Whether the question contains adult content",
+            "type": "boolean"
+          },
+          "rejection": {
+            "additionalProperties": false,
+            "description": "Question's rejection details, if applicable",
+            "properties": {
+              "comment": {
+                "description": "Comment explaining the reason for rejection",
+                "example": "The question is too ambiguous.",
+                "type": "string"
+              },
+              "type": {
+                "description": "Question rejection's type",
+                "enum": [
+                  "inappropriate-content",
+                  "incorrect-information",
+                  "poor-quality",
+                  "duplicate-question",
+                  "other"
+                ],
+                "example": "inappropriate-content",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          "sourceUrls": {
+            "description": "List of unique source URLs for the question",
+            "example": [
+              "https://example.com/source1",
+              "https://example.com/source2"
+            ],
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array"
+          },
+          "status": {
+            "description": "Question's status",
+            "enum": [
+              "pending",
+              "active",
+              "archived",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "themes": {
+            "description": "Question's themes",
+            "items": {
+              "additionalProperties": false,
+              "description": "Question's theme assignment",
+              "properties": {
+                "isHint": {
+                  "description": "Indicates if the assigned theme is a hint for the question's answer",
+                  "type": "boolean"
+                },
+                "isPrimary": {
+                  "description": "Indicates if the assigned theme is the primary theme for the question",
+                  "type": "boolean"
+                },
+                "theme": {
+                  "additionalProperties": false,
+                  "description": "Question assigned theme",
+                  "properties": {
+                    "aliases": {
+                      "additionalProperties": false,
+                      "description": "Question Theme's aliases",
+                      "properties": {
+                        "de": {
+                          "description": "Texts in German",
+                          "example": [
+                            "Beispieltext auf Deutsch."
+                          ],
+                          "items": {
+                            "maxLength": 500,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "en": {
+                          "description": "Texts in English",
+                          "example": [
+                            "Example text in English."
+                          ],
+                          "items": {
+                            "maxLength": 500,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "es": {
+                          "description": "Texts in Spanish",
+                          "example": [
+                            "Texto de ejemplo en español."
+                          ],
+                          "items": {
+                            "maxLength": 500,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "fr": {
+                          "description": "Texts in French",
+                          "example": [
+                            "Exemple de texte en français."
+                          ],
+                          "items": {
+                            "maxLength": 500,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "it": {
+                          "description": "Texts in Italian",
+                          "example": [
+                            "Testo di esempio in italiano."
+                          ],
+                          "items": {
+                            "maxLength": 500,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "minItems": 1,
+                          "type": "array"
+                        },
+                        "pt": {
+                          "description": "Texts in Portuguese",
+                          "example": [
+                            "Texto de exemplo em português."
+                          ],
+                          "items": {
+                            "maxLength": 500,
+                            "minLength": 1,
+                            "type": "string"
+                          },
+                          "maxItems": 10,
+                          "minItems": 1,
+                          "type": "array"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "color": {
+                      "description": "Question Theme's hex color",
+                      "example": "#FF5733",
+                      "pattern": "^#[\\dA-Fa-f]{6}$",
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "description": "Question Theme's creation date",
+                      "example": "2026-04-14T00:00:00.000Z",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "description": {
+                      "additionalProperties": false,
+                      "description": "Question Theme's description",
+                      "properties": {
+                        "de": {
+                          "description": "Text in German",
+                          "example": "Beispieltext auf Deutsch.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "en": {
+                          "description": "Text in English",
+                          "example": "Example text in English.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "es": {
+                          "description": "Text in Spanish",
+                          "example": "Texto de ejemplo en español.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "fr": {
+                          "description": "Text in French",
+                          "example": "Exemple de texte en français.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "it": {
+                          "description": "Text in Italian",
+                          "example": "Testo di esempio in italiano.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "pt": {
+                          "description": "Text in Portuguese",
+                          "example": "Texto de exemplo em português.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "id": {
+                      "description": "Question Theme's unique identifier",
+                      "example": "60af924f4f1a2563f8e8b456",
+                      "pattern": "^[\\da-f]{24}$",
+                      "type": "string"
+                    },
+                    "label": {
+                      "additionalProperties": false,
+                      "description": "Question Theme's label",
+                      "properties": {
+                        "de": {
+                          "description": "Text in German",
+                          "example": "Beispieltext auf Deutsch.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "en": {
+                          "description": "Text in English",
+                          "example": "Example text in English.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "es": {
+                          "description": "Text in Spanish",
+                          "example": "Texto de ejemplo en español.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "fr": {
+                          "description": "Text in French",
+                          "example": "Exemple de texte en français.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "it": {
+                          "description": "Text in Italian",
+                          "example": "Testo di esempio in italiano.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        },
+                        "pt": {
+                          "description": "Text in Portuguese",
+                          "example": "Texto de exemplo em português.",
+                          "maxLength": 500,
+                          "minLength": 1,
+                          "type": "string"
+                        }
+                      },
+                      "type": "object"
+                    },
+                    "slug": {
+                      "description": "Question Theme's unique slug in kebab-case",
+                      "example": "general-knowledge",
+                      "maxLength": 50,
+                      "minLength": 3,
+                      "pattern": "^[\\da-z]+(?:-[\\da-z]+)*$",
+                      "type": "string"
+                    },
+                    "status": {
+                      "description": "Question Theme's status",
+                      "enum": [
+                        "active",
+                        "archived"
+                      ],
+                      "example": "active",
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "description": "Question Theme's last update date",
+                      "example": "2026-04-14T00:00:00.000Z",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "slug",
+                    "label",
+                    "aliases",
+                    "description",
+                    "status",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "theme",
+                "isPrimary",
+                "isHint"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          },
+          "updatedAt": {
+            "description": "Question's last update date",
+            "example": "2026-04-14T00:00:00.000Z",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "themes",
+          "content",
+          "cognitiveDifficulty",
+          "isAdultContent",
+          "author",
+          "status",
+          "sourceUrls",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "AdminQuestionThemeNestZodDto_Output": {
+        "additionalProperties": false,
+        "properties": {
+          "aliases": {
+            "additionalProperties": false,
+            "description": "Question Theme's aliases",
+            "properties": {
+              "de": {
+                "description": "Texts in German",
+                "example": [
+                  "Beispieltext auf Deutsch."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "en": {
+                "description": "Texts in English",
+                "example": [
+                  "Example text in English."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "es": {
+                "description": "Texts in Spanish",
+                "example": [
+                  "Texto de ejemplo en español."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "fr": {
+                "description": "Texts in French",
+                "example": [
+                  "Exemple de texte en français."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "it": {
+                "description": "Texts in Italian",
+                "example": [
+                  "Testo di esempio in italiano."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "pt": {
+                "description": "Texts in Portuguese",
+                "example": [
+                  "Texto de exemplo em português."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "color": {
+            "description": "Question Theme's hex color",
+            "example": "#FF5733",
+            "pattern": "^#[\\dA-Fa-f]{6}$",
+            "type": "string"
+          },
+          "createdAt": {
+            "description": "Question Theme's creation date",
+            "example": "2026-04-14T00:00:00.000Z",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "description": {
+            "additionalProperties": false,
+            "description": "Question Theme's description",
+            "properties": {
+              "de": {
+                "description": "Text in German",
+                "example": "Beispieltext auf Deutsch.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "en": {
+                "description": "Text in English",
+                "example": "Example text in English.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "es": {
+                "description": "Text in Spanish",
+                "example": "Texto de ejemplo en español.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "fr": {
+                "description": "Text in French",
+                "example": "Exemple de texte en français.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "it": {
+                "description": "Text in Italian",
+                "example": "Testo di esempio in italiano.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "pt": {
+                "description": "Text in Portuguese",
+                "example": "Texto de exemplo em português.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "id": {
+            "description": "Question Theme's unique identifier",
+            "example": "60af924f4f1a2563f8e8b456",
+            "pattern": "^[\\da-f]{24}$",
+            "type": "string"
+          },
+          "label": {
+            "additionalProperties": false,
+            "description": "Question Theme's label",
+            "properties": {
+              "de": {
+                "description": "Text in German",
+                "example": "Beispieltext auf Deutsch.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "en": {
+                "description": "Text in English",
+                "example": "Example text in English.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "es": {
+                "description": "Text in Spanish",
+                "example": "Texto de ejemplo en español.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "fr": {
+                "description": "Text in French",
+                "example": "Exemple de texte en français.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "it": {
+                "description": "Text in Italian",
+                "example": "Testo di esempio in italiano.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "pt": {
+                "description": "Text in Portuguese",
+                "example": "Texto de exemplo em português.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "slug": {
+            "description": "Question Theme's unique slug in kebab-case",
+            "example": "general-knowledge",
+            "maxLength": 50,
+            "minLength": 3,
+            "pattern": "^[\\da-z]+(?:-[\\da-z]+)*$",
+            "type": "string"
+          },
+          "status": {
+            "description": "Question Theme's status",
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "example": "active",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Question Theme's last update date",
+            "example": "2026-04-14T00:00:00.000Z",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "label",
+          "aliases",
+          "description",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "ApiResponseExceptionNestZodDto": {
+        "additionalProperties": false,
+        "properties": {
+          "error": {
+            "description": "Short description of the HTTP error",
+            "example": "Bad Request",
+            "type": "string"
+          },
+          "errorCode": {
+            "description": "Machine-readable error code for frontend mapping and localization",
+            "example": "question-theme-referenced-by-live-questions",
+            "type": "string"
+          },
+          "message": {
+            "description": "Error message",
+            "example": "The request could not be understood by the server due to malformed syntax.",
+            "type": "string"
+          },
+          "statusCode": {
+            "description": "HTTP status code of the error response",
+            "example": 400,
+            "type": "number"
+          },
+          "validationDetails": {
+            "description": "List of validation errors, when requested DTO validation fails",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "code": {
+                  "description": "Validation error code",
+                  "example": "type_error",
+                  "type": "string"
+                },
+                "expected": {
+                  "description": "Expected type of the invalid property value when applicable",
+                  "example": "string",
+                  "type": "string"
+                },
+                "format": {
+                  "description": "Expected high-level value format (e.g. 'uuid', 'email') when applicable",
+                  "example": "email",
+                  "type": "string"
+                },
+                "inclusive": {
+                  "description": "Whether the minimum or maximum value is inclusive when applicable",
+                  "example": true,
+                  "type": "boolean"
+                },
+                "keys": {
+                  "description": "List unrecognized keys when applicable",
+                  "example": [
+                    "unexpectedKey1",
+                    "unexpectedKey2"
+                  ],
+                  "items": {
+                    "type": "string"
+                  },
+                  "type": "array"
+                },
+                "maximum": {
+                  "description": "Expected maximum value when applicable",
+                  "example": 255,
+                  "type": "number"
+                },
+                "message": {
+                  "description": "Validation error message",
+                  "example": "Expected type string but received type number",
+                  "type": "string"
+                },
+                "minimum": {
+                  "description": "Expected minimum value when applicable",
+                  "example": 1,
+                  "type": "number"
+                },
+                "note": {
+                  "description": "Additional detail about the validation issue when applicable",
+                  "example": "Invalid URL format",
+                  "type": "string"
+                },
+                "origin": {
+                  "description": "Origin type of the invalid property value when applicable",
+                  "example": "number",
+                  "type": "string"
+                },
+                "path": {
+                  "description": "Path to the invalid property",
+                  "example": [
+                    "user",
+                    "age"
+                  ],
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                },
+                "pattern": {
+                  "description": "Expected regex pattern when applicable",
+                  "example": "^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\\\\.[a-zA-Z]{2,}$",
+                  "type": "string"
+                },
+                "received": {
+                  "description": "Received type of the invalid property value when applicable",
+                  "example": "NaN",
+                  "type": "string"
+                },
+                "values": {
+                  "description": "List of expected values when applicable",
+                  "example": [
+                    "expectedValue1",
+                    "expectedValue2"
+                  ],
+                  "items": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "number"
+                      },
+                      {
+                        "type": "boolean"
+                      }
+                    ]
+                  },
+                  "type": "array"
+                }
+              },
+              "required": [
+                "code",
+                "message",
+                "path"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          }
+        },
+        "required": [
+          "statusCode",
+          "message",
+          "error"
+        ],
+        "type": "object"
+      },
+      "AppHealthNestZodDto_Output": {
+        "additionalProperties": false,
+        "properties": {
+          "details": {
+            "additionalProperties": false,
+            "description": "Detailed health status of individual checked components",
+            "properties": {
+              "goat-it-docs": {
+                "additionalProperties": false,
+                "description": "Health details of the API Documentation endpoint",
+                "properties": {
+                  "message": {
+                    "description": "Optional message providing additional information about the health status when it is not up",
+                    "example": "Database connection failed.",
+                    "type": "string"
+                  },
+                  "responseTime": {
+                    "description": "Optional response time in milliseconds for the health check",
+                    "type": "number"
+                  },
+                  "status": {
+                    "description": "Health status of the component",
+                    "enum": [
+                      "up",
+                      "degraded",
+                      "down"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "type": "object"
+              },
+              "mongoose": {
+                "additionalProperties": false,
+                "description": "Health details of the Mongoose (MongoDB) connection",
+                "properties": {
+                  "message": {
+                    "description": "Optional message providing additional information about the health status when it is not up",
+                    "example": "Database connection failed.",
+                    "type": "string"
+                  },
+                  "responseTime": {
+                    "description": "Optional response time in milliseconds for the health check",
+                    "type": "number"
+                  },
+                  "status": {
+                    "description": "Health status of the component",
+                    "enum": [
+                      "up",
+                      "degraded",
+                      "down"
+                    ],
+                    "type": "string"
+                  }
+                },
+                "required": [
+                  "status"
+                ],
+                "type": "object"
+              }
+            },
+            "required": [
+              "mongoose",
+              "goat-it-docs"
+            ],
+            "type": "object"
+          },
+          "status": {
+            "description": "Overall health status of the application",
+            "enum": [
+              "ok",
+              "error",
+              "degraded",
+              "shutting_down"
+            ],
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "details"
+        ],
+        "type": "object"
+      },
+      "AppMetadataNestZodDto_Output": {
+        "additionalProperties": false,
+        "properties": {
+          "description": {
+            "description": "Application's description from package.json",
+            "example": "An AI-powered question and answer platform.",
+            "minLength": 1,
+            "type": "string"
+          },
+          "name": {
+            "description": "Application's name",
+            "example": "Goat It",
+            "minLength": 1,
+            "type": "string"
+          },
+          "packageName": {
+            "description": "Application's package name from package.json",
+            "example": "goat-it-api",
+            "maxLength": 50,
+            "minLength": 3,
+            "pattern": "^[\\da-z]+(?:-[\\da-z]+)*$",
+            "type": "string"
+          },
+          "version": {
+            "description": "Application's version from package.json",
+            "example": "1.8.0",
+            "minLength": 1,
+            "pattern": "^\\d+\\.\\d+\\.\\d+(?:-.+)?$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "version",
+          "description",
+          "packageName"
+        ],
+        "type": "object"
+      },
+      "FindRandomQuestionsBodyNestZodDto": {
+        "properties": {
+          "categories": {
+            "description": "List of categories to include (OR logic)",
+            "items": {
+              "enum": [
+                "trivia",
+                "lexicon",
+                "riddle",
+                "explanation"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "cognitiveDifficulties": {
+            "description": "List of cognitive difficulties to include (OR logic)",
+            "items": {
+              "enum": [
+                "easy",
+                "medium",
+                "hard"
+              ],
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          },
+          "excludedIds": {
+            "description": "List of question IDs to exclude from the random pool",
+            "items": {
+              "description": "Question ID to exclude",
+              "example": "60af924f4f1a2563f8e8b456",
+              "pattern": "^[\\da-f]{24}$",
+              "type": "string"
+            },
+            "maxItems": 5000,
+            "minItems": 1,
+            "type": "array"
+          },
+          "isAdultContent": {
+            "description": "Filters questions by adult content",
+            "type": "boolean"
+          },
+          "limit": {
+            "default": 20,
+            "description": "Number of random questions to return.",
+            "example": 20,
+            "maximum": 50,
+            "minimum": 1,
+            "type": "integer"
+          },
+          "themeIds": {
+            "description": "List of theme IDs to filter questions by (OR logic)",
+            "items": {
+              "description": "Theme ID to filter questions by",
+              "example": "60af924f4f1a2563f8e8b456",
+              "pattern": "^[\\da-f]{24}$",
+              "type": "string"
+            },
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "QuestionCreationNestZodDto": {
+        "properties": {
+          "applicableLocales": {
+            "description": "Subset of locales this question is relevant for; omit if relevant for all locales",
+            "items": {
+              "enum": [
+                "en",
+                "fr",
+                "es",
+                "de",
+                "it",
+                "pt"
+              ],
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 1,
+            "type": "array"
+          },
+          "author": {
+            "description": "Question's author",
+            "properties": {
+              "name": {
+                "description": "Question author's name",
+                "example": "TriviaMaster3000",
+                "maxLength": 30,
+                "minLength": 3,
+                "type": "string"
+              },
+              "role": {
+                "description": "Question's author role",
+                "enum": [
+                  "admin",
+                  "ai"
+                ],
+                "example": "admin",
+                "type": "string"
+              }
+            },
+            "required": [
+              "role",
+              "name"
+            ],
+            "type": "object"
+          },
+          "category": {
+            "description": "Question's category",
+            "enum": [
+              "trivia",
+              "lexicon",
+              "riddle",
+              "explanation"
+            ],
+            "type": "string"
+          },
+          "cognitiveDifficulty": {
+            "description": "Question's cognitive difficulty level",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "type": "string"
+          },
+          "content": {
+            "description": "Question's content",
+            "properties": {
+              "answer": {
+                "additionalProperties": false,
+                "description": "Question's answer",
+                "properties": {
+                  "de": {
+                    "description": "Text in German",
+                    "example": "Beispieltext auf Deutsch.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "en": {
+                    "description": "Text in English",
+                    "example": "Example text in English.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "es": {
+                    "description": "Text in Spanish",
+                    "example": "Texto de ejemplo en español.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "fr": {
+                    "description": "Text in French",
+                    "example": "Exemple de texte en français.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "it": {
+                    "description": "Text in Italian",
+                    "example": "Testo di esempio in italiano.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pt": {
+                    "description": "Text in Portuguese",
+                    "example": "Texto de exemplo em português.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "context": {
+                "additionalProperties": false,
+                "description": "Additional context for the question",
+                "properties": {
+                  "de": {
+                    "description": "Text in German",
+                    "example": "Beispieltext auf Deutsch.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "en": {
+                    "description": "Text in English",
+                    "example": "Example text in English.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "es": {
+                    "description": "Text in Spanish",
+                    "example": "Texto de ejemplo en español.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "fr": {
+                    "description": "Text in French",
+                    "example": "Exemple de texte en français.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "it": {
+                    "description": "Text in Italian",
+                    "example": "Testo di esempio in italiano.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pt": {
+                    "description": "Text in Portuguese",
+                    "example": "Texto de exemplo em português.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "statement": {
+                "additionalProperties": false,
+                "description": "Question's statement",
+                "properties": {
+                  "de": {
+                    "description": "Text in German",
+                    "example": "Beispieltext auf Deutsch.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "en": {
+                    "description": "Text in English",
+                    "example": "Example text in English.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "es": {
+                    "description": "Text in Spanish",
+                    "example": "Texto de ejemplo en español.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "fr": {
+                    "description": "Text in French",
+                    "example": "Exemple de texte en français.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "it": {
+                    "description": "Text in Italian",
+                    "example": "Testo di esempio in italiano.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pt": {
+                    "description": "Text in Portuguese",
+                    "example": "Texto de exemplo em português.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "trivia": {
+                "additionalProperties": false,
+                "description": "Interesting trivia related to the question",
+                "properties": {
+                  "de": {
+                    "description": "Texts in German",
+                    "example": [
+                      "Beispieltext auf Deutsch."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "en": {
+                    "description": "Texts in English",
+                    "example": [
+                      "Example text in English."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "es": {
+                    "description": "Texts in Spanish",
+                    "example": [
+                      "Texto de ejemplo en español."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "fr": {
+                    "description": "Texts in French",
+                    "example": [
+                      "Exemple de texte en français."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "it": {
+                    "description": "Texts in Italian",
+                    "example": [
+                      "Testo di esempio in italiano."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "pt": {
+                    "description": "Texts in Portuguese",
+                    "example": [
+                      "Texto de exemplo em português."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "required": [
+              "statement",
+              "answer"
+            ],
+            "type": "object"
+          },
+          "isAdultContent": {
+            "description": "Whether the question contains adult content",
+            "type": "boolean"
+          },
+          "sourceUrls": {
+            "description": "List of unique source URLs for the question",
+            "example": [
+              "https://example.com/source1",
+              "https://example.com/source2"
+            ],
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array"
+          },
+          "themes": {
+            "description": "Question's themes",
+            "items": {
+              "properties": {
+                "isHint": {
+                  "description": "Indicates if the assigned theme is a hint for the question's answer",
+                  "type": "boolean"
+                },
+                "isPrimary": {
+                  "description": "Indicates if the assigned theme is the primary theme for the question",
+                  "type": "boolean"
+                },
+                "themeId": {
+                  "description": "The ID of the theme to assign to the question",
+                  "example": "60af924f4f1a2563f8e8b456",
+                  "pattern": "^[\\da-f]{24}$",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "themeId",
+                "isPrimary",
+                "isHint"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "required": [
+          "category",
+          "themes",
+          "content",
+          "cognitiveDifficulty",
+          "isAdultContent",
+          "author",
+          "sourceUrls"
+        ],
+        "type": "object"
+      },
+      "QuestionModificationNestZodDto": {
+        "properties": {
+          "applicableLocales": {
+            "description": "Subset of locales this question is relevant for; submit an empty array to clear the restriction (all locales required again)",
+            "items": {
+              "enum": [
+                "en",
+                "fr",
+                "es",
+                "de",
+                "it",
+                "pt"
+              ],
+              "type": "string"
+            },
+            "maxItems": 6,
+            "minItems": 0,
+            "type": "array"
+          },
+          "category": {
+            "description": "Question's category",
+            "enum": [
+              "trivia",
+              "lexicon",
+              "riddle",
+              "explanation"
+            ],
+            "type": "string"
+          },
+          "cognitiveDifficulty": {
+            "description": "Question's cognitive difficulty level",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "type": "string"
+          },
+          "content": {
+            "description": "Question's content modification payload",
+            "properties": {
+              "answer": {
+                "additionalProperties": false,
+                "description": "Question's answer",
+                "properties": {
+                  "de": {
+                    "description": "Text in German",
+                    "example": "Beispieltext auf Deutsch.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "en": {
+                    "description": "Text in English",
+                    "example": "Example text in English.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "es": {
+                    "description": "Text in Spanish",
+                    "example": "Texto de ejemplo en español.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "fr": {
+                    "description": "Text in French",
+                    "example": "Exemple de texte en français.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "it": {
+                    "description": "Text in Italian",
+                    "example": "Testo di esempio in italiano.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pt": {
+                    "description": "Text in Portuguese",
+                    "example": "Texto de exemplo em português.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "context": {
+                "additionalProperties": false,
+                "description": "Additional context for the question",
+                "properties": {
+                  "de": {
+                    "description": "Text in German",
+                    "example": "Beispieltext auf Deutsch.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "en": {
+                    "description": "Text in English",
+                    "example": "Example text in English.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "es": {
+                    "description": "Text in Spanish",
+                    "example": "Texto de ejemplo en español.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "fr": {
+                    "description": "Text in French",
+                    "example": "Exemple de texte en français.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "it": {
+                    "description": "Text in Italian",
+                    "example": "Testo di esempio in italiano.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pt": {
+                    "description": "Text in Portuguese",
+                    "example": "Texto de exemplo em português.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "statement": {
+                "additionalProperties": false,
+                "description": "Question's statement",
+                "properties": {
+                  "de": {
+                    "description": "Text in German",
+                    "example": "Beispieltext auf Deutsch.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "en": {
+                    "description": "Text in English",
+                    "example": "Example text in English.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "es": {
+                    "description": "Text in Spanish",
+                    "example": "Texto de ejemplo en español.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "fr": {
+                    "description": "Text in French",
+                    "example": "Exemple de texte en français.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "it": {
+                    "description": "Text in Italian",
+                    "example": "Testo di esempio in italiano.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  },
+                  "pt": {
+                    "description": "Text in Portuguese",
+                    "example": "Texto de exemplo em português.",
+                    "maxLength": 500,
+                    "minLength": 1,
+                    "type": "string"
+                  }
+                },
+                "type": "object"
+              },
+              "trivia": {
+                "additionalProperties": false,
+                "description": "Interesting trivia related to the question",
+                "properties": {
+                  "de": {
+                    "description": "Texts in German",
+                    "example": [
+                      "Beispieltext auf Deutsch."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "en": {
+                    "description": "Texts in English",
+                    "example": [
+                      "Example text in English."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "es": {
+                    "description": "Texts in Spanish",
+                    "example": [
+                      "Texto de ejemplo en español."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "fr": {
+                    "description": "Texts in French",
+                    "example": [
+                      "Exemple de texte en français."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "it": {
+                    "description": "Texts in Italian",
+                    "example": [
+                      "Testo di esempio in italiano."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  },
+                  "pt": {
+                    "description": "Texts in Portuguese",
+                    "example": [
+                      "Texto de exemplo em português."
+                    ],
+                    "items": {
+                      "maxLength": 500,
+                      "minLength": 1,
+                      "type": "string"
+                    },
+                    "maxItems": 10,
+                    "minItems": 1,
+                    "type": "array"
+                  }
+                },
+                "type": "object"
+              }
+            },
+            "type": "object"
+          },
+          "isAdultContent": {
+            "description": "Whether the question contains adult content",
+            "type": "boolean"
+          },
+          "sourceUrls": {
+            "description": "List of unique source URLs for the question",
+            "example": [
+              "https://example.com/source1",
+              "https://example.com/source2"
+            ],
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array"
+          }
+        },
+        "type": "object"
+      },
+      "QuestionNestZodDto_Output": {
+        "additionalProperties": false,
+        "properties": {
+          "author": {
+            "additionalProperties": false,
+            "description": "Question's author",
+            "properties": {
+              "gameId": {
+                "description": "Game's unique identifier, if the author is a game",
+                "example": "60af924f4f1a2563f8e8b456",
+                "pattern": "^[\\da-f]{24}$",
+                "type": "string"
+              },
+              "name": {
+                "description": "Question author's name, if applicable",
+                "example": "TriviaMaster3000",
+                "type": "string"
+              },
+              "role": {
+                "description": "Question's author role",
+                "enum": [
+                  "admin",
+                  "game",
+                  "ai"
+                ],
+                "example": "admin",
+                "type": "string"
+              }
+            },
+            "required": [
+              "role"
+            ],
+            "type": "object"
+          },
+          "category": {
+            "description": "Question's category",
+            "enum": [
+              "trivia",
+              "lexicon",
+              "riddle",
+              "explanation"
+            ],
+            "type": "string"
+          },
+          "cognitiveDifficulty": {
+            "description": "Question's cognitive difficulty level",
+            "enum": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "type": "string"
+          },
+          "content": {
+            "additionalProperties": false,
+            "description": "Question's content",
+            "properties": {
+              "answer": {
+                "description": "Question's answer",
+                "example": "The capital of France is Paris.",
+                "type": "string"
+              },
+              "context": {
+                "description": "Additional context for the question",
+                "example": "France is a country in Western Europe.",
+                "type": "string"
+              },
+              "statement": {
+                "description": "Question's statement",
+                "example": "What is the capital of France?",
+                "type": "string"
+              },
+              "trivia": {
+                "description": "Interesting trivia related to the question",
+                "example": [
+                  "Paris is known as the 'City of Light'.",
+                  "The Eiffel Tower is located in Paris."
+                ],
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              }
+            },
+            "required": [
+              "statement",
+              "answer"
+            ],
+            "type": "object"
+          },
+          "createdAt": {
+            "description": "Question's creation date",
+            "example": "2026-04-14T00:00:00.000Z",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "id": {
+            "description": "Question's unique identifier",
+            "example": "60af924f4f1a2563f8e8b456",
+            "pattern": "^[\\da-f]{24}$",
+            "type": "string"
+          },
+          "isAdultContent": {
+            "description": "Whether the question contains adult content",
+            "type": "boolean"
+          },
+          "rejection": {
+            "additionalProperties": false,
+            "description": "Question's rejection details, if applicable",
+            "properties": {
+              "comment": {
+                "description": "Comment explaining the reason for rejection",
+                "example": "The question is too ambiguous.",
+                "type": "string"
+              },
+              "type": {
+                "description": "Question rejection's type",
+                "enum": [
+                  "inappropriate-content",
+                  "incorrect-information",
+                  "poor-quality",
+                  "duplicate-question",
+                  "other"
+                ],
+                "example": "inappropriate-content",
+                "type": "string"
+              }
+            },
+            "required": [
+              "type"
+            ],
+            "type": "object"
+          },
+          "sourceUrls": {
+            "description": "List of unique source URLs for the question",
+            "example": [
+              "https://example.com/source1",
+              "https://example.com/source2"
+            ],
+            "items": {
+              "format": "uri",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "minItems": 1,
+            "type": "array"
+          },
+          "status": {
+            "description": "Question's status",
+            "enum": [
+              "pending",
+              "active",
+              "archived",
+              "rejected"
+            ],
+            "type": "string"
+          },
+          "themes": {
+            "description": "Question's themes",
+            "items": {
+              "additionalProperties": false,
+              "description": "Question's theme assignment",
+              "properties": {
+                "isHint": {
+                  "description": "Indicates if the assigned theme is a hint for the question's answer",
+                  "type": "boolean"
+                },
+                "isPrimary": {
+                  "description": "Indicates if the assigned theme is the primary theme for the question",
+                  "type": "boolean"
+                },
+                "theme": {
+                  "additionalProperties": false,
+                  "description": "Question assigned theme",
+                  "properties": {
+                    "aliases": {
+                      "description": "Question Theme's aliases",
+                      "example": [
+                        "Historical Events",
+                        "Past",
+                        "Future"
+                      ],
+                      "items": {
+                        "type": "string"
+                      },
+                      "type": "array"
+                    },
+                    "color": {
+                      "description": "Question Theme's hex color",
+                      "example": "#FF5733",
+                      "pattern": "^#[\\dA-Fa-f]{6}$",
+                      "type": "string"
+                    },
+                    "createdAt": {
+                      "description": "Question Theme's creation date",
+                      "example": "2026-04-14T00:00:00.000Z",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    },
+                    "description": {
+                      "description": "Question Theme's description",
+                      "example": "Questions related to historical events and timelines.",
+                      "type": "string"
+                    },
+                    "id": {
+                      "description": "Question Theme's unique identifier",
+                      "example": "60af924f4f1a2563f8e8b456",
+                      "pattern": "^[\\da-f]{24}$",
+                      "type": "string"
+                    },
+                    "label": {
+                      "description": "Question Theme's label",
+                      "example": "History",
+                      "type": "string"
+                    },
+                    "slug": {
+                      "description": "Question Theme's unique slug in kebab-case",
+                      "example": "general-knowledge",
+                      "maxLength": 50,
+                      "minLength": 3,
+                      "pattern": "^[\\da-z]+(?:-[\\da-z]+)*$",
+                      "type": "string"
+                    },
+                    "status": {
+                      "description": "Question Theme's status",
+                      "enum": [
+                        "active",
+                        "archived"
+                      ],
+                      "example": "active",
+                      "type": "string"
+                    },
+                    "updatedAt": {
+                      "description": "Question Theme's last update date",
+                      "example": "2026-04-14T00:00:00.000Z",
+                      "format": "date-time",
+                      "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+                      "type": "string"
+                    }
+                  },
+                  "required": [
+                    "id",
+                    "slug",
+                    "label",
+                    "aliases",
+                    "description",
+                    "status",
+                    "createdAt",
+                    "updatedAt"
+                  ],
+                  "type": "object"
+                }
+              },
+              "required": [
+                "theme",
+                "isPrimary",
+                "isHint"
+              ],
+              "type": "object"
+            },
+            "maxItems": 3,
+            "minItems": 1,
+            "type": "array"
+          },
+          "updatedAt": {
+            "description": "Question's last update date",
+            "example": "2026-04-14T00:00:00.000Z",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "category",
+          "themes",
+          "content",
+          "cognitiveDifficulty",
+          "isAdultContent",
+          "author",
+          "status",
+          "sourceUrls",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "QuestionStatsNestZodDto_Output": {
+        "additionalProperties": false,
+        "properties": {
+          "byAuthorRole": {
+            "additionalProperties": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "description": "Number of questions per author role",
+            "required": [
+              "admin",
+              "game",
+              "ai"
+            ],
+            "type": "object"
+          },
+          "byCategory": {
+            "additionalProperties": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "description": "Number of questions per category",
+            "required": [
+              "trivia",
+              "lexicon",
+              "riddle",
+              "explanation"
+            ],
+            "type": "object"
+          },
+          "byCognitiveDifficulty": {
+            "additionalProperties": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "description": "Number of questions per cognitive difficulty",
+            "required": [
+              "easy",
+              "medium",
+              "hard"
+            ],
+            "type": "object"
+          },
+          "byRejectionType": {
+            "additionalProperties": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "description": "Number of rejected questions per rejection type",
+            "required": [
+              "inappropriate-content",
+              "incorrect-information",
+              "poor-quality",
+              "duplicate-question",
+              "other"
+            ],
+            "type": "object"
+          },
+          "byStatus": {
+            "additionalProperties": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "description": "Number of questions per status",
+            "required": [
+              "pending",
+              "active",
+              "archived",
+              "rejected"
+            ],
+            "type": "object"
+          },
+          "byTranslationCompleteness": {
+            "additionalProperties": false,
+            "description": "Translation completeness breakdown",
+            "properties": {
+              "fullyTranslated": {
+                "description": "Number of resources that are fully translated across all locales",
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "incomplete": {
+                "description": "Number of resources missing at least one locale in at least one field",
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "fullyTranslated",
+              "incomplete"
+            ],
+            "type": "object"
+          },
+          "total": {
+            "description": "Total number of questions",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "byStatus",
+          "byCategory",
+          "byCognitiveDifficulty",
+          "byAuthorRole",
+          "byRejectionType",
+          "byTranslationCompleteness"
+        ],
+        "type": "object"
+      },
+      "QuestionThemeAssignmentCreationNestZodDto": {
+        "properties": {
+          "isHint": {
+            "description": "Indicates if the assigned theme is a hint for the question's answer",
+            "type": "boolean"
+          },
+          "isPrimary": {
+            "description": "Indicates if the assigned theme is the primary theme for the question",
+            "type": "boolean"
+          },
+          "themeId": {
+            "description": "The ID of the theme to assign to the question",
+            "example": "60af924f4f1a2563f8e8b456",
+            "pattern": "^[\\da-f]{24}$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "themeId",
+          "isPrimary",
+          "isHint"
+        ],
+        "type": "object"
+      },
+      "QuestionThemeAssignmentModificationNestZodDto": {
+        "properties": {
+          "isHint": {
+            "description": "Indicates if the assigned theme is a hint for the question's answer",
+            "type": "boolean"
+          },
+          "isPrimary": {
+            "description": "Set this theme as the primary theme for the question. Only true is accepted. The current primary will be automatically demoted",
+            "enum": [
+              true
+            ],
+            "type": "boolean"
+          }
+        },
+        "type": "object"
+      },
+      "QuestionThemeCreationNestZodDto": {
+        "properties": {
+          "aliases": {
+            "additionalProperties": false,
+            "description": "Question Theme's aliases",
+            "properties": {
+              "de": {
+                "description": "Texts in German",
+                "example": [
+                  "Beispieltext auf Deutsch."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "en": {
+                "description": "Texts in English",
+                "example": [
+                  "Example text in English."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "es": {
+                "description": "Texts in Spanish",
+                "example": [
+                  "Texto de ejemplo en español."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "fr": {
+                "description": "Texts in French",
+                "example": [
+                  "Exemple de texte en français."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "it": {
+                "description": "Texts in Italian",
+                "example": [
+                  "Testo di esempio in italiano."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "pt": {
+                "description": "Texts in Portuguese",
+                "example": [
+                  "Texto de exemplo em português."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "color": {
+            "description": "Question Theme's hex color",
+            "example": "#FF5733",
+            "pattern": "^#[\\dA-Fa-f]{6}$",
+            "type": "string"
+          },
+          "description": {
+            "additionalProperties": false,
+            "description": "Question Theme's description",
+            "properties": {
+              "de": {
+                "description": "Text in German",
+                "example": "Beispieltext auf Deutsch.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "en": {
+                "description": "Text in English",
+                "example": "Example text in English.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "es": {
+                "description": "Text in Spanish",
+                "example": "Texto de ejemplo en español.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "fr": {
+                "description": "Text in French",
+                "example": "Exemple de texte en français.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "it": {
+                "description": "Text in Italian",
+                "example": "Testo di esempio in italiano.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "pt": {
+                "description": "Text in Portuguese",
+                "example": "Texto de exemplo em português.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "label": {
+            "additionalProperties": false,
+            "description": "Question Theme's label",
+            "properties": {
+              "de": {
+                "description": "Text in German",
+                "example": "Beispieltext auf Deutsch.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "en": {
+                "description": "Text in English",
+                "example": "Example text in English.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "es": {
+                "description": "Text in Spanish",
+                "example": "Texto de ejemplo en español.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "fr": {
+                "description": "Text in French",
+                "example": "Exemple de texte en français.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "it": {
+                "description": "Text in Italian",
+                "example": "Testo di esempio in italiano.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "pt": {
+                "description": "Text in Portuguese",
+                "example": "Texto de exemplo em português.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "slug": {
+            "description": "Question Theme's unique slug in kebab-case",
+            "example": "general-knowledge",
+            "maxLength": 50,
+            "minLength": 3,
+            "pattern": "^[\\da-z]+(?:-[\\da-z]+)*$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "label",
+          "aliases",
+          "description"
+        ],
+        "type": "object"
+      },
+      "QuestionThemeModificationNestZodDto": {
+        "properties": {
+          "aliases": {
+            "additionalProperties": false,
+            "description": "Question Theme's aliases",
+            "properties": {
+              "de": {
+                "description": "Texts in German",
+                "example": [
+                  "Beispieltext auf Deutsch."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "en": {
+                "description": "Texts in English",
+                "example": [
+                  "Example text in English."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "es": {
+                "description": "Texts in Spanish",
+                "example": [
+                  "Texto de ejemplo en español."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "fr": {
+                "description": "Texts in French",
+                "example": [
+                  "Exemple de texte en français."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "it": {
+                "description": "Texts in Italian",
+                "example": [
+                  "Testo di esempio in italiano."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              },
+              "pt": {
+                "description": "Texts in Portuguese",
+                "example": [
+                  "Texto de exemplo em português."
+                ],
+                "items": {
+                  "maxLength": 500,
+                  "minLength": 1,
+                  "type": "string"
+                },
+                "maxItems": 10,
+                "minItems": 1,
+                "type": "array"
+              }
+            },
+            "type": "object"
+          },
+          "color": {
+            "description": "Question Theme's hex color",
+            "example": "#FF5733",
+            "pattern": "^#[\\dA-Fa-f]{6}$",
+            "type": "string"
+          },
+          "description": {
+            "additionalProperties": false,
+            "description": "Question Theme's description",
+            "properties": {
+              "de": {
+                "description": "Text in German",
+                "example": "Beispieltext auf Deutsch.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "en": {
+                "description": "Text in English",
+                "example": "Example text in English.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "es": {
+                "description": "Text in Spanish",
+                "example": "Texto de ejemplo en español.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "fr": {
+                "description": "Text in French",
+                "example": "Exemple de texte en français.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "it": {
+                "description": "Text in Italian",
+                "example": "Testo di esempio in italiano.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "pt": {
+                "description": "Text in Portuguese",
+                "example": "Texto de exemplo em português.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "label": {
+            "additionalProperties": false,
+            "description": "Question Theme's label",
+            "properties": {
+              "de": {
+                "description": "Text in German",
+                "example": "Beispieltext auf Deutsch.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "en": {
+                "description": "Text in English",
+                "example": "Example text in English.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "es": {
+                "description": "Text in Spanish",
+                "example": "Texto de ejemplo en español.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "fr": {
+                "description": "Text in French",
+                "example": "Exemple de texte en français.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "it": {
+                "description": "Text in Italian",
+                "example": "Testo di esempio in italiano.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              },
+              "pt": {
+                "description": "Text in Portuguese",
+                "example": "Texto de exemplo em português.",
+                "maxLength": 500,
+                "minLength": 1,
+                "type": "string"
+              }
+            },
+            "type": "object"
+          },
+          "slug": {
+            "description": "Question Theme's unique slug in kebab-case",
+            "example": "general-knowledge",
+            "maxLength": 50,
+            "minLength": 3,
+            "pattern": "^[\\da-z]+(?:-[\\da-z]+)*$",
+            "type": "string"
+          }
+        },
+        "type": "object"
+      },
+      "QuestionThemeNestZodDto_Output": {
+        "additionalProperties": false,
+        "properties": {
+          "aliases": {
+            "description": "Question Theme's aliases",
+            "example": [
+              "Historical Events",
+              "Past",
+              "Future"
+            ],
+            "items": {
+              "type": "string"
+            },
+            "type": "array"
+          },
+          "color": {
+            "description": "Question Theme's hex color",
+            "example": "#FF5733",
+            "pattern": "^#[\\dA-Fa-f]{6}$",
+            "type": "string"
+          },
+          "createdAt": {
+            "description": "Question Theme's creation date",
+            "example": "2026-04-14T00:00:00.000Z",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          },
+          "description": {
+            "description": "Question Theme's description",
+            "example": "Questions related to historical events and timelines.",
+            "type": "string"
+          },
+          "id": {
+            "description": "Question Theme's unique identifier",
+            "example": "60af924f4f1a2563f8e8b456",
+            "pattern": "^[\\da-f]{24}$",
+            "type": "string"
+          },
+          "label": {
+            "description": "Question Theme's label",
+            "example": "History",
+            "type": "string"
+          },
+          "slug": {
+            "description": "Question Theme's unique slug in kebab-case",
+            "example": "general-knowledge",
+            "maxLength": 50,
+            "minLength": 3,
+            "pattern": "^[\\da-z]+(?:-[\\da-z]+)*$",
+            "type": "string"
+          },
+          "status": {
+            "description": "Question Theme's status",
+            "enum": [
+              "active",
+              "archived"
+            ],
+            "example": "active",
+            "type": "string"
+          },
+          "updatedAt": {
+            "description": "Question Theme's last update date",
+            "example": "2026-04-14T00:00:00.000Z",
+            "format": "date-time",
+            "pattern": "^(?:(?:\\d\\d[2468][048]|\\d\\d[13579][26]|\\d\\d0[48]|[02468][048]00|[13579][26]00)-02-29|\\d{4}-(?:(?:0[13578]|1[02])-(?:0[1-9]|[12]\\d|3[01])|(?:0[469]|11)-(?:0[1-9]|[12]\\d|30)|(?:02)-(?:0[1-9]|1\\d|2[0-8])))T(?:(?:[01]\\d|2[0-3]):[0-5]\\d:[0-5]\\d(?:\\.\\d+)?(?:Z))$",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "label",
+          "aliases",
+          "description",
+          "status",
+          "createdAt",
+          "updatedAt"
+        ],
+        "type": "object"
+      },
+      "QuestionThemeStatsNestZodDto_Output": {
+        "additionalProperties": false,
+        "properties": {
+          "byQuestionCount": {
+            "description": "Active question count per theme, sorted alphabetically by slug",
+            "items": {
+              "additionalProperties": false,
+              "properties": {
+                "activeQuestionCount": {
+                  "description": "Number of active questions referencing this theme (includes 0 for themes with no active questions)",
+                  "maximum": 9007199254740991,
+                  "minimum": 0,
+                  "type": "integer"
+                },
+                "themeId": {
+                  "description": "Theme's unique identifier",
+                  "type": "string"
+                },
+                "themeSlug": {
+                  "description": "Theme's slug",
+                  "type": "string"
+                }
+              },
+              "required": [
+                "themeId",
+                "themeSlug",
+                "activeQuestionCount"
+              ],
+              "type": "object"
+            },
+            "type": "array"
+          },
+          "byStatus": {
+            "additionalProperties": {
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            },
+            "description": "Number of question themes per status",
+            "required": [
+              "active",
+              "archived"
+            ],
+            "type": "object"
+          },
+          "byTranslationCompleteness": {
+            "additionalProperties": false,
+            "description": "Translation completeness breakdown",
+            "properties": {
+              "fullyTranslated": {
+                "description": "Number of resources that are fully translated across all locales",
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              },
+              "incomplete": {
+                "description": "Number of resources missing at least one locale in at least one field",
+                "maximum": 9007199254740991,
+                "minimum": 0,
+                "type": "integer"
+              }
+            },
+            "required": [
+              "fullyTranslated",
+              "incomplete"
+            ],
+            "type": "object"
+          },
+          "total": {
+            "description": "Total number of question themes",
+            "maximum": 9007199254740991,
+            "minimum": 0,
+            "type": "integer"
+          }
+        },
+        "required": [
+          "total",
+          "byStatus",
+          "byQuestionCount",
+          "byTranslationCompleteness"
+        ],
+        "type": "object"
+      }
+    },
+    "securitySchemes": {
+      "goat-it-api-key": {
+        "description": "Admin operations require the admin API key; game operations require the game API key. The documentation routes require no key.",
+        "in": "header",
+        "name": "goat-it-api-key",
+        "type": "apiKey"
+      }
+    }
+  },
+  "info": {
+    "contact": {},
+    "description": "🐐 Headless backend that stores and serves the Goat It quiz content (questions and question themes).",
+    "title": "Goat It API Reference Documentation"
+  },
+  "openapi": "3.0.0",
+  "paths": {
+    "/": {
+      "get": {
+        "description": "Get the metadata information of the application like name, version, and description.",
+        "operationId": "AppController_getApiMetadata",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppMetadataNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          }
+        },
+        "summary": "Get application metadata",
+        "tags": [
+          "🐐 App"
+        ]
+      }
+    },
+    "/admin/question-themes": {
+      "get": {
+        "description": "Get the list of all question themes available in the database with detailed structure for backend administration.",
+        "operationId": "AdminQuestionThemeController_findQuestionThemes",
+        "parameters": [
+          {
+            "description": "Field to sort question themes by",
+            "in": "query",
+            "name": "sort-by",
+            "required": false,
+            "schema": {
+              "default": "slug",
+              "enum": [
+                "createdAt",
+                "updatedAt",
+                "slug",
+                "status"
+              ],
+              "example": "slug",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sort order direction for question themes",
+            "in": "query",
+            "name": "sort-order",
+            "required": false,
+            "schema": {
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "example": "asc",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of results to return. Use 0 for unlimited results.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Question Theme's status",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "active",
+                "archived"
+              ],
+              "example": "active",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filters resources by translation completeness: 'true' returns only fully translated resources, 'false' returns only incomplete ones. A resource is fully translated when all mandatory LocalizedText/LocalizedTexts fields have a value in every applicable locale, and all optional LocalizedText/LocalizedTexts fields are either absent (never translated) or have a value in every applicable locale. Applicable locales come from the resource's applicableLocales field: if absent or empty, all 6 supported locales apply (en, fr, es, de, it, pt).",
+            "in": "query",
+            "name": "is-fully-translated",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminQuestionThemeNestZodDto_Output"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Get all question themes for backend administration",
+        "tags": [
+          "🛠️ Admin",
+          "🎨 Question Themes"
+        ]
+      },
+      "post": {
+        "description": "Create a new question theme with the provided details. Returns the created question theme with detailed structure for backend administration.",
+        "operationId": "AdminQuestionThemeController_createQuestionTheme",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionThemeCreationNestZodDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionThemeNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The request conflicts with the current state of the resource"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Create a new question theme",
+        "tags": [
+          "🛠️ Admin",
+          "🎨 Question Themes"
+        ]
+      }
+    },
+    "/admin/question-themes/stats": {
+      "get": {
+        "description": "Returns aggregated statistics about question themes including counts by status and active question counts per theme.",
+        "operationId": "AdminQuestionThemeController_getQuestionThemeStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionThemeStatsNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Get question theme statistics for dashboard",
+        "tags": [
+          "🛠️ Admin",
+          "🎨 Question Themes"
+        ]
+      }
+    },
+    "/admin/question-themes/{id}": {
+      "get": {
+        "description": "Get a specific question theme by its unique identifier with detailed structure for backend administration.",
+        "operationId": "AdminQuestionThemeController_findQuestionThemeById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionThemeNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Get question theme by ID for backend administration",
+        "tags": [
+          "🛠️ Admin",
+          "🎨 Question Themes"
+        ]
+      },
+      "patch": {
+        "description": "Update an existing question theme with the provided details. Returns the updated question theme with detailed structure for backend administration.",
+        "operationId": "AdminQuestionThemeController_modifyQuestionTheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionThemeModificationNestZodDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionThemeNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The request conflicts with the current state of the resource"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Update an existing question theme",
+        "tags": [
+          "🛠️ Admin",
+          "🎨 Question Themes"
+        ]
+      }
+    },
+    "/admin/question-themes/{id}/archive": {
+      "post": {
+        "description": "Archive a specific question theme by its unique identifier. Returns the archived question theme with detailed structure for backend administration. An already archived question theme cannot be archived again.",
+        "operationId": "AdminQuestionThemeController_archiveQuestionTheme",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionThemeNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The request conflicts with the current state of the resource"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Archive a question theme",
+        "tags": [
+          "🛠️ Admin",
+          "🎨 Question Themes"
+        ]
+      }
+    },
+    "/admin/questions": {
+      "get": {
+        "description": "Get the list of all questions available in the database with detailed structure for backend administration.",
+        "operationId": "AdminQuestionController_findQuestions",
+        "parameters": [
+          {
+            "description": "Field to sort questions by",
+            "in": "query",
+            "name": "sort-by",
+            "required": false,
+            "schema": {
+              "default": "createdAt",
+              "enum": [
+                "createdAt",
+                "updatedAt",
+                "category",
+                "cognitiveDifficulty",
+                "status"
+              ],
+              "example": "createdAt",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sort order direction",
+            "in": "query",
+            "name": "sort-order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of results to return. Use 0 for unlimited results.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Question's status",
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "enum": [
+                "pending",
+                "active",
+                "archived",
+                "rejected"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Question's category",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "enum": [
+                "trivia",
+                "lexicon",
+                "riddle",
+                "explanation"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Question's cognitive difficulty level",
+            "in": "query",
+            "name": "cognitive-difficulty",
+            "required": false,
+            "schema": {
+              "enum": [
+                "easy",
+                "medium",
+                "hard"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Question author's role",
+            "in": "query",
+            "name": "author-role",
+            "required": false,
+            "schema": {
+              "enum": [
+                "admin",
+                "game",
+                "ai"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "List of theme IDs to filter questions by (OR logic)",
+            "in": "query",
+            "name": "theme-ids",
+            "required": false,
+            "schema": {
+              "items": {
+                "description": "Theme ID to filter questions by",
+                "example": "60af924f4f1a2563f8e8b456",
+                "pattern": "^[\\da-f]{24}$",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          {
+            "description": "List of question IDs to filter by (OR logic)",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "items": {
+                "description": "Question ID to filter by",
+                "example": "60af924f4f1a2563f8e8b456",
+                "pattern": "^[\\da-f]{24}$",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          {
+            "description": "Filters questions by adult content",
+            "in": "query",
+            "name": "is-adult-content",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "description": "Filters resources by translation completeness: 'true' returns only fully translated resources, 'false' returns only incomplete ones. A resource is fully translated when all mandatory LocalizedText/LocalizedTexts fields have a value in every applicable locale, and all optional LocalizedText/LocalizedTexts fields are either absent (never translated) or have a value in every applicable locale. Applicable locales come from the resource's applicableLocales field: if absent or empty, all 6 supported locales apply (en, fr, es, de, it, pt).",
+            "in": "query",
+            "name": "is-fully-translated",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminQuestionNestZodDto_Output"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Get all questions for backend administration",
+        "tags": [
+          "🛠️ Admin",
+          "❓ Questions"
+        ]
+      },
+      "post": {
+        "description": "Create a new question in the database with the provided details for backend administration.",
+        "operationId": "AdminQuestionController_createQuestion",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionCreationNestZodDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Create a new question for backend administration",
+        "tags": [
+          "🛠️ Admin",
+          "❓ Questions"
+        ]
+      }
+    },
+    "/admin/questions/stats": {
+      "get": {
+        "description": "Returns aggregated statistics about questions including counts by status, category, cognitive difficulty, author role, and rejection type.",
+        "operationId": "AdminQuestionController_getQuestionStats",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionStatsNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Get question statistics for dashboard",
+        "tags": [
+          "🛠️ Admin",
+          "❓ Questions"
+        ]
+      }
+    },
+    "/admin/questions/{id}": {
+      "get": {
+        "description": "Get a specific question by its unique identifier with detailed structure for backend administration.",
+        "operationId": "AdminQuestionController_findQuestionById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Get question by ID for backend administration",
+        "tags": [
+          "🛠️ Admin",
+          "❓ Questions"
+        ]
+      },
+      "patch": {
+        "description": "Partially modify a question's fields. Only provided fields are updated. Content fields support deep merge at the locale level.",
+        "operationId": "AdminQuestionController_modifyQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionModificationNestZodDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Modify a question",
+        "tags": [
+          "🛠️ Admin",
+          "❓ Questions"
+        ]
+      }
+    },
+    "/admin/questions/{id}/archive": {
+      "post": {
+        "description": "Archive a specific question by its unique identifier. Returns the archived question with detailed structure for backend administration. An already archived question cannot be archived again.",
+        "operationId": "AdminQuestionController_archiveQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Archive a question",
+        "tags": [
+          "🛠️ Admin",
+          "❓ Questions"
+        ]
+      }
+    },
+    "/admin/questions/{id}/themes": {
+      "post": {
+        "description": "Assign a specific theme to a question by its unique identifier. Returns the updated question with detailed structure for backend administration.",
+        "operationId": "AdminQuestionController_assignThemeToQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionThemeAssignmentCreationNestZodDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "409": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The request conflicts with the current state of the resource"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Assign a theme to a question",
+        "tags": [
+          "🛠️ Admin",
+          "❓ Questions"
+        ]
+      }
+    },
+    "/admin/questions/{id}/themes/{themeId}": {
+      "delete": {
+        "description": "Remove a specific theme from a question by its unique identifier. Returns the updated question with detailed structure for backend administration.",
+        "operationId": "AdminQuestionController_removeThemeFromQuestion",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "themeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Remove a theme from a question",
+        "tags": [
+          "🛠️ Admin",
+          "❓ Questions"
+        ]
+      },
+      "patch": {
+        "description": "Modify a specific theme assignment on a question. Can change isPrimary and isHint flags. Setting isPrimary to true will automatically demote the current primary theme.",
+        "operationId": "AdminQuestionController_modifyQuestionThemeAssignment",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "themeId",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/QuestionThemeAssignmentModificationNestZodDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminQuestionNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Modify a theme assignment on a question",
+        "tags": [
+          "🛠️ Admin",
+          "❓ Questions"
+        ]
+      }
+    },
+    "/health": {
+      "get": {
+        "description": "Check the readiness of the application by pinging the database and the documentation endpoint.",
+        "operationId": "HealthController_check",
+        "parameters": [],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AppHealthNestZodDto_Output"
+                }
+              }
+            },
+            "description": "Application is healthy and ready to serve requests"
+          },
+          "503": {
+            "description": "Application is not ready yet"
+          }
+        },
+        "summary": "Check application health",
+        "tags": [
+          "🐐 App"
+        ]
+      }
+    },
+    "/question-themes": {
+      "get": {
+        "description": "Get the list of all question themes available in the database in the desired localization.",
+        "operationId": "QuestionThemeController_findQuestionThemes",
+        "parameters": [
+          {
+            "description": "Field to sort question themes by",
+            "in": "query",
+            "name": "sort-by",
+            "required": false,
+            "schema": {
+              "default": "slug",
+              "enum": [
+                "createdAt",
+                "updatedAt",
+                "slug"
+              ],
+              "example": "slug",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sort order direction for question themes",
+            "in": "query",
+            "name": "sort-order",
+            "required": false,
+            "schema": {
+              "default": "asc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "example": "asc",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of results to return. Use 0 for unlimited results.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QuestionThemeNestZodDto_Output"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Get all question themes",
+        "tags": [
+          "🎨 Question Themes"
+        ]
+      }
+    },
+    "/question-themes/{id}": {
+      "get": {
+        "description": "Get a specific question theme by its unique identifier in the desired localization.",
+        "operationId": "QuestionThemeController_findQuestionThemeById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionThemeNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Get question theme by ID",
+        "tags": [
+          "🎨 Question Themes"
+        ]
+      }
+    },
+    "/questions": {
+      "get": {
+        "description": "Get the list of all questions available in the database in the desired localization.",
+        "operationId": "QuestionController_findQuestions",
+        "parameters": [
+          {
+            "description": "Field to sort questions by",
+            "in": "query",
+            "name": "sort-by",
+            "required": false,
+            "schema": {
+              "default": "createdAt",
+              "enum": [
+                "createdAt",
+                "updatedAt",
+                "category",
+                "cognitiveDifficulty"
+              ],
+              "example": "createdAt",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Sort order direction",
+            "in": "query",
+            "name": "sort-order",
+            "required": false,
+            "schema": {
+              "default": "desc",
+              "enum": [
+                "asc",
+                "desc"
+              ],
+              "example": "desc",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Maximum number of results to return. Use 0 for unlimited results.",
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "example": 50,
+              "maximum": 9007199254740991,
+              "minimum": 0,
+              "type": "integer"
+            }
+          },
+          {
+            "description": "Question's category",
+            "in": "query",
+            "name": "category",
+            "required": false,
+            "schema": {
+              "enum": [
+                "trivia",
+                "lexicon",
+                "riddle",
+                "explanation"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Question's cognitive difficulty level",
+            "in": "query",
+            "name": "cognitive-difficulty",
+            "required": false,
+            "schema": {
+              "enum": [
+                "easy",
+                "medium",
+                "hard"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "Question author's role",
+            "in": "query",
+            "name": "author-role",
+            "required": false,
+            "schema": {
+              "enum": [
+                "admin",
+                "game",
+                "ai"
+              ],
+              "type": "string"
+            }
+          },
+          {
+            "description": "List of theme IDs to filter questions by (OR logic)",
+            "in": "query",
+            "name": "theme-ids",
+            "required": false,
+            "schema": {
+              "items": {
+                "description": "Theme ID to filter questions by",
+                "example": "60af924f4f1a2563f8e8b456",
+                "pattern": "^[\\da-f]{24}$",
+                "type": "string"
+              },
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          {
+            "description": "List of question IDs to filter by (OR logic)",
+            "in": "query",
+            "name": "ids",
+            "required": false,
+            "schema": {
+              "items": {
+                "description": "Question ID to filter by",
+                "example": "60af924f4f1a2563f8e8b456",
+                "pattern": "^[\\da-f]{24}$",
+                "type": "string"
+              },
+              "maxItems": 100,
+              "minItems": 1,
+              "type": "array"
+            }
+          },
+          {
+            "description": "Filters questions by adult content",
+            "in": "query",
+            "name": "is-adult-content",
+            "required": false,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QuestionNestZodDto_Output"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Get all questions",
+        "tags": [
+          "❓ Questions"
+        ]
+      }
+    },
+    "/questions/search/random": {
+      "post": {
+        "description": "Get a random set of active questions for the game in the desired localization.",
+        "operationId": "QuestionController_findRandomQuestions",
+        "parameters": [],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FindRandomQuestionsBodyNestZodDto"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/QuestionNestZodDto_Output"
+                  },
+                  "type": "array"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Get random questions",
+        "tags": [
+          "❓ Questions"
+        ]
+      }
+    },
+    "/questions/{id}": {
+      "get": {
+        "description": "Get a specific question by its unique identifier in the desired localization.",
+        "operationId": "QuestionController_findQuestionById",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "id",
+            "required": true,
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/QuestionNestZodDto_Output"
+                }
+              }
+            },
+            "description": ""
+          },
+          "400": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Invalid request payload, query or path parameter"
+          },
+          "401": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Missing or invalid API key"
+          },
+          "404": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "The requested resource was not found"
+          },
+          "429": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Rate limit exceeded",
+            "headers": {
+              "Retry-After": {
+                "description": "Seconds until the rate-limit window resets, after which the client can retry",
+                "schema": {
+                  "minimum": 1,
+                  "type": "integer"
+                }
+              }
+            }
+          },
+          "500": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApiResponseExceptionNestZodDto"
+                }
+              }
+            },
+            "description": "Unexpected server error"
+          }
+        },
+        "security": [
+          {
+            "goat-it-api-key": []
+          }
+        ],
+        "summary": "Get question by ID",
+        "tags": [
+          "❓ Questions"
+        ]
+      }
+    }
+  },
+  "servers": [],
+  "tags": []
+}

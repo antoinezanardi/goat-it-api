@@ -133,7 +133,7 @@ There is no `SECURITY.md` in the repository yet (recorded under Known limitation
 
 ## Swagger documentation exposure
 
-Swagger is enabled unconditionally: `setupSwaggerModule(app)` runs at bootstrap with no environment gate (`file:src/infrastructure/api/server/server.ts`), serving the OpenAPI UI at `/docs` (`file:src/infrastructure/api/server/swagger/constants/swagger.constants.ts`, `file:src/infrastructure/api/server/swagger/helpers/swagger.helpers.ts`). The docs route requires no API key and lists every endpoint — admin routes included — in every environment.
+Swagger is enabled unconditionally: `setupSwaggerModule(app)` runs at bootstrap with no environment gate (`file:src/infrastructure/api/server/server.ts`), serving the OpenAPI UI at `/docs` (`file:src/infrastructure/api/server/swagger/constants/swagger.constants.ts`, `file:src/infrastructure/api/server/swagger/helpers/swagger.helpers.ts`). The docs route requires no API key and lists every endpoint — admin routes included — in every environment. The document itself declares the `goat-it-api-key` scheme, whose description names which audience each key serves, and the guarded operations' error responses, so a reader can authenticate against the documented contract; declaring the scheme does not protect the documentation route.
 
 ## Logging
 

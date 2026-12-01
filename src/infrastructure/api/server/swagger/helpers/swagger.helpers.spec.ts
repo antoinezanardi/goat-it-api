@@ -3,6 +3,8 @@ import { cleanupOpenApiDoc } from "nestjs-zod";
 
 import packageJson from "@package-json" with { type: "json" };
 
+import { API_KEY_HEADER } from "@src/infrastructure/api/auth/constants/auth.constants";
+import { SWAGGER_API_KEY_SCHEME_DESCRIPTION, SWAGGER_API_KEY_SCHEME_NAME } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
 import { createSwaggerDocument, getSwaggerConfig, getSwaggerUrl, setupSwaggerModule } from "@src/infrastructure/api/server/swagger/helpers/swagger.helpers";
 
 import type { OpenAPIObject, SwaggerCustomOptions } from "@nestjs/swagger";
@@ -29,6 +31,7 @@ describe(getSwaggerConfig, () => {
       setTitle: MockInstance;
       setDescription: MockInstance;
       setVersion: MockInstance;
+      addApiKey: MockInstance;
       build: MockInstance;
     };
   };
@@ -39,6 +42,7 @@ describe(getSwaggerConfig, () => {
         setTitle: vi.spyOn(DocumentBuilder.prototype, "setTitle").mockReturnThis(),
         setDescription: vi.spyOn(DocumentBuilder.prototype, "setDescription").mockReturnThis(),
         setVersion: vi.spyOn(DocumentBuilder.prototype, "setVersion").mockReturnThis(),
+        addApiKey: vi.spyOn(DocumentBuilder.prototype, "addApiKey").mockReturnThis(),
         build: vi.spyOn(DocumentBuilder.prototype, "build").mockReturnValue({} as Omit<OpenAPIObject, "paths">),
       },
     };
@@ -62,6 +66,15 @@ describe(getSwaggerConfig, () => {
     expect(mocks.DocumentBuilder.setVersion).toHaveBeenCalledExactlyOnceWith(packageJson.version);
   });
 
+  it("should declare the API key security scheme when called.", () => {
+    getSwaggerConfig();
+
+    expect(mocks.DocumentBuilder.addApiKey).toHaveBeenCalledExactlyOnceWith(
+      { type: "apiKey", in: "header", name: API_KEY_HEADER, description: SWAGGER_API_KEY_SCHEME_DESCRIPTION },
+      SWAGGER_API_KEY_SCHEME_NAME,
+    );
+  });
+
   it("should build document when called.", () => {
     getSwaggerConfig();
 
@@ -75,6 +88,7 @@ describe(createSwaggerDocument, () => {
       setTitle: MockInstance;
       setDescription: MockInstance;
       setVersion: MockInstance;
+      addApiKey: MockInstance;
       build: MockInstance;
     };
     SwaggerModule: {
@@ -88,6 +102,7 @@ describe(createSwaggerDocument, () => {
         setTitle: vi.spyOn(DocumentBuilder.prototype, "setTitle").mockReturnThis(),
         setDescription: vi.spyOn(DocumentBuilder.prototype, "setDescription").mockReturnThis(),
         setVersion: vi.spyOn(DocumentBuilder.prototype, "setVersion").mockReturnThis(),
+        addApiKey: vi.spyOn(DocumentBuilder.prototype, "addApiKey").mockReturnThis(),
         build: vi.spyOn(DocumentBuilder.prototype, "build").mockReturnValue({} as Omit<OpenAPIObject, "paths">),
       },
       SwaggerModule: {
@@ -119,6 +134,7 @@ describe(setupSwaggerModule, () => {
       setTitle: MockInstance;
       setDescription: MockInstance;
       setVersion: MockInstance;
+      addApiKey: MockInstance;
       build: MockInstance;
     };
     SwaggerModule: {
@@ -134,6 +150,7 @@ describe(setupSwaggerModule, () => {
         setTitle: vi.spyOn(DocumentBuilder.prototype, "setTitle").mockReturnThis(),
         setDescription: vi.spyOn(DocumentBuilder.prototype, "setDescription").mockReturnThis(),
         setVersion: vi.spyOn(DocumentBuilder.prototype, "setVersion").mockReturnThis(),
+        addApiKey: vi.spyOn(DocumentBuilder.prototype, "addApiKey").mockReturnThis(),
         build: vi.spyOn(DocumentBuilder.prototype, "build").mockReturnValue({} as Omit<OpenAPIObject, "paths">),
       },
       SwaggerModule: {
