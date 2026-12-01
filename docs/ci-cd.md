@@ -203,8 +203,8 @@ with `cancel-in-progress: false`, so two runs cannot interleave their branch pus
    the first search result; it does not require a `Release` prefix) and create or update the PR titled
    `Release v<version>` with the latest changelog, the `🏷️ release` label and the maintainer as assignee. The
    PR stays open between releases so its body always reflects the current `develop`; the label and assignee are
-   not reapplied when it already exists. The PR is created and edited with the PAT so the required
-   `pull_request` workflows run.
+   not reapplied when it already exists. CodeRabbit auto-review skips pull requests carrying the `🏷️ release`
+   label. The PR is created and edited with the PAT so the required `pull_request` workflows run.
 4. On `workflow_dispatch` with `mode: prepare-release` ("Prepare release"), run the workflow from `develop`
    (Actions → `🔃️ Upsert PR Release Workflow` → Run workflow → mode `prepare-release`, or
    `gh workflow run upsert-pr-release.yml --ref develop -f mode=prepare-release`); a dispatch with the
