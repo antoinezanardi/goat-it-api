@@ -108,7 +108,7 @@
     "docker:acceptance-tests:reset": "docker compose -f docker/goat-it-api-acceptance-tests/docker-compose.yml down --volumes && pnpm run docker:acceptance-tests:start"
   },
   "devDependencies": {
-    "@commitlint/config-conventional": "21.2.4",
+    "@commitlint/config-conventional": "21.3.0",
     "@cucumber/cucumber": "13.3.0",
     "@eslint/config-inspector": "3.5.0",
     "@faker-js/faker": "10.6.0",
@@ -128,7 +128,7 @@
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/eslint-plugin": "1.6.28",
-    "commitlint": "21.2.4",
+    "commitlint": "21.3.0",
     "conventional-changelog-conventionalcommits": "10.4.1",
     "dotenv": "18.0.10",
     "eslint": "10.16.0",
