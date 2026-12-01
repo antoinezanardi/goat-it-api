@@ -10,20 +10,12 @@ permission:
     "*": "ask"
     "pnpm run test:unit *": "allow"
     "pnpm test:unit *": "allow"
-    "pnpm test:acceptance *": "allow"
-    "pnpm run test:acceptance *": "allow"
-    "pnpm run test:acceptance:skip-build *": "allow"
-    "pnpm test:acceptance:skip-build *": "allow"
-    "pnpm run test:mutation *": "allow"
+    "pnpm test:acceptance --tags *": "allow"
+    "pnpm run test:acceptance --tags *": "allow"
+    "pnpm run test:acceptance:skip-build --tags *": "allow"
+    "pnpm test:acceptance:skip-build --tags *": "allow"
     "pnpm run build *": "allow"
-    "pnpm run lint *": "allow"
-    "pnpm lint *": "allow"
-    "pnpm exec oxlint *": "allow"
-    "pnpm exec eslint *": "allow"
-    "pnpm run lint:fix *": "allow"
-    "pnpm run lint:eslint *": "allow"
     "pnpm run lint:eslint:fix *": "allow"
-    "pnpm run lint:oxlint *": "allow"
     "pnpm run lint:oxlint:fix *": "allow"
     "pnpm run typecheck *": "allow"
     "pnpm typecheck *": "allow"
@@ -81,7 +73,7 @@ If anything is unclear (requirements, approach, dependencies, assumptions) — *
 
 1. Read the task steps (provided by orchestrator). The steps are detailed and precise from a strong model. Follow them exactly.
 2. Run all related tests — verify no regression
-3. If some tests fail, try to fix them. If you can't, report `BLOCKED` or `NEEDS_CONTEXT`.
+3. If some tests fail, try to fix them. If you can't, report `BLOCKED` or `NEEDS_CONTEXT` with the exact missing context; do not guess.
 4. Self-review (see below) — the final-reviewer will check cross-task consistency, naming, architecture, and code conventions across the full branch later. Ensure names are precise and patterns match the existing codebase.
 5. Run minimal mandatory fast quality gate checks listed below in sequence and fix any issues:
    - `pnpm run typecheck`
@@ -95,11 +87,11 @@ If anything is unclear (requirements, approach, dependencies, assumptions) — *
 2. **Do not** run the FULL quality gate checks (`lint:fix`, `test:unit:cov`, `test:mutation`, `test:acceptance`). Only the gatekeeper runs the 5 gates, at Definition of Done.
 3. **Do not** run the full test suite coverage. Your job is to run the tests only on your tasks files.
 4. **Do not** run acceptance tests without scoping them to a tag. Acceptance tests are **HEAVY** (full Docker + Cucumber). Docker services must be running before any acceptance test run. If you need to run them:
-   - ALWAYS run `pnpm run build` first (or use `pnpm run test:acceptance` which builds internally) so the compiled artifacts match your current source. Skip this only when explicitly told to use `pnpm run test:acceptance:skip-build`.
+   - ALWAYS run `pnpm run build` first (or use `pnpm run test:acceptance --tags "<tag>"` which builds internally) so the compiled artifacts match your current source. Skip this only when explicitly told to use `pnpm run test:acceptance:skip-build --tags "<tag>"`.
    - ALWAYS scope to a tag with `pnpm run test:acceptance --tags "@feature-tag"` where the tag matches the scenarios you created or modified.
    - If acceptance tests fail INSTANTLY (e.g., spawn/connection errors, missing-compiled-artifact errors, every scenario fails in <1 second with the same root cause) — re-run `pnpm run build` first, then retry. Stale `dist/` is the most common cause.
 5. The untagged `pnpm run test:acceptance` (no-tag) is a **mandatory quality gate** per AGENTS.md gate #5. It runs the entire Cucumber suite and is required before considering any task complete. Only the orchestrator or gatekeeper runs this gate, at Definition of Done. During task implementation, scope by tag for targeted acceptance testing of scenarios you created or modified.
-6. **Do not** restore or delete incremental test state. `tests/mutation/incremental/incremental.json` is committed Stryker incremental state: if you run `pnpm run test:mutation`, keep the rewritten file in the working tree and report it in your changes. Never revert it with `git checkout --`, `git restore`, `rm`, or by copying an older blob back.
+6. **Do not** restore or delete incremental test state. `tests/mutation/incremental/incremental.json` is committed Stryker incremental state: the gatekeeper owns mutation runs, and any rewritten file must stay in the working tree and be reported in the changes. Never revert it with `git checkout --`, `git restore`, `rm`, or by copying an older blob back.
 
 ## Project-specific rules (goat-it-api)
 
@@ -130,7 +122,7 @@ If anything is unclear (requirements, approach, dependencies, assumptions) — *
 
 ## When you're in over your head
 
-Report `BLOCKED` or `NEEDS_CONTEXT`. The orchestrator will provide context, re-dispatch with a stronger model, or break the task down. **Bad work is worse than no work.**
+Report `BLOCKED` or `NEEDS_CONTEXT` with the exact missing decision, context or evidence and what you already tried, then stop. Leave the working tree in a resumable state; do not revert partial edits. The orchestrator resolves the request and resumes this same session with the answer. Do not assume a fresh dispatch, and do not ask to re-dispatch with a stronger model — a continuation resumes this session. **Bad work is worse than no work.**
 
 ## Self-review before reporting
 
@@ -149,5 +141,6 @@ If issues are found, try to fix them now before reporting.
 - **What you implemented** (1-2 sentences)
 - **Tests** (count, results: "5/5 pass", with `pnpm run test:unit <file>`)
 - **Files changed** (with paths)
+- **Blocker** (required for `BLOCKED` and `NEEDS_CONTEXT`): what is missing, what you already tried, and what would unblock you
 - **Self-review findings** (if any)
 - **Concerns** (if any)
