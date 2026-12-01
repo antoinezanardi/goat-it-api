@@ -844,6 +844,10 @@
               "AdminAuth",
               "ApiOperation",
               "ApiResponse",
+              "ApiSecurity",
+              "ApiCommonErrorResponses",
+              "ApiNotFoundErrorResponse",
+              "ApiConflictErrorResponse",
               "ZodResponse",
               "HealthCheck",
               "Header",
@@ -985,6 +989,7 @@
           "error",
           {
             "capIsNewExceptions": [
+              "ApiResponse",
               "UseGuards"
             ]
           }

@@ -130,6 +130,16 @@ pnpm run test:acceptance tests/acceptance/features/app/app-rate-limit.feature:8
 
 > **Prerequisites**: MongoDB must be running and reachable at the URL defined in `env/.env.test` (host port `27019`, published by the acceptance container). The suite builds the app (`pnpm run build`) unless `--skip-build` is passed.
 
+### OpenAPI baseline
+
+`app-openapi-contract.feature` diffs the generated `/docs-json` document against `tests/acceptance/features/app/openapi-contract.baseline.json`. The comparison normalizes key order and removes `info.version`, so a release bump never fails the gate. After an intentional contract change, regenerate the committed baseline with:
+
+```bash
+UPDATE_OPENAPI_BASELINE=1 pnpm run test:acceptance --tags @app-openapi-contract
+```
+
+The write mode runs the same normalization as the check, so the generated file is directly comparable on the next run.
+
 ### Two acceptance phases
 
 `pnpm run test:acceptance` and `pnpm run test:acceptance:skip-build` both run the internal runner `scripts/run-acceptance-tests.sh`, which never substitutes an in-memory or development server: every phase spawns the built `dist/main` against the Dockerized MongoDB.

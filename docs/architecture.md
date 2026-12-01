@@ -299,7 +299,7 @@ function ensureQuestionThemeIsNotArchivedForCreation(theme: QuestionTheme): void
 - `domain/`: `constants/`, `rules/`, `types/`, `value-objects/`.
 - `types/`: generic type-only utilities (`enum.types.ts`, `tuple.types.ts`) usable by any layer.
 - `application/`: `dto/zod/` (preprocessors, refinements, validators), `mappers/` (find-all, localization, sort), `helpers/` (stats).
-- `infrastructure/http/`: constants, decorators, errors, middlewares, pipes, types.
+- `infrastructure/http/`: constants, decorators, dto, errors, middlewares, pipes, types.
 - `infrastructure/helpers/`: framework-agnostic reusable helpers (type-only framework imports are allowed), such as `response-headers/` for the no-store/`Vary` header merge.
 - `infrastructure/persistence/mongoose/`: constants, helpers, schemas, types.
 - `infrastructure/nest/helpers/`: NestJS provider helpers such as `createUseCaseProvider`.
@@ -517,11 +517,11 @@ Nested shapes that are only composed by a parent may stay shape-only. Wrappers a
 
 - Response shapes use `z.strictObject`. Add `.describe()` and `.meta({ example })` to public fields.
 - Reuse shared validators and nested shapes instead of redefining fields.
-- All request shapes use a non-strict `z.object` deliberately: the API performs permissive parsing, and Zod strips unknown properties, so extra fields are not retained or persisted. Response shapes remain `z.strictObject`.
+- All request shapes use a non-strict `z.object` deliberately: the API performs permissive parsing, and Zod strips unknown properties, so extra fields are not retained or persisted. Response shapes remain `z.strictObject`. The nested localized maps (`zLocalizedText`, `zLocalizedTexts`) are the deliberate exception: they are `z.strictObject` over the six supported locales, so an unknown locale key is rejected with a 400 `unrecognized_keys` instead of being stripped.
 - A wrapper may import a shape; a shape MUST NOT import a wrapper.
 - A mapper or use case MUST NOT import a wrapper.
 - The wrapper class MUST remain a value import in controllers (`@Body()`, `@Query()`); `import type` breaks `ZodValidationPipe`.
-- The shared API exception shape is pure and lives in `shared/application/dto/`; it has no HTTP wrapper.
+- The shared API exception shape is pure and lives in `shared/application/dto/`; its Nest wrapper lives in `shared/infrastructure/http/dto/` and is referenced only by Swagger decorators. It is never re-exported by `@goat-it/schemas`.
 
 ### 7.2 DTO families
 
@@ -530,10 +530,10 @@ Nested shapes that are only composed by a parent may stay shape-only. Wrappers a
 | Context shapes              | `src/contexts/*/application/dto/`                    | `src/contexts/*/infrastructure/http/dto/`                       |
 | Published context contracts | `src/contexts/*/contracts/dto/`                      | `src/contexts/*/infrastructure/http/dto/`                       |
 | App metadata                | `src/app/dto/app-metadata/`                          | `src/app/dto/app-metadata/` (app-shell exception)               |
-| API exception               | `src/shared/application/dto/api-response-exception/` | no wrapper                                                      |
+| API exception               | `src/shared/application/dto/api-response-exception/` | `src/shared/infrastructure/http/dto/api-response-exception/` (Swagger-only) |
 | Health                      | `src/infrastructure/api/health/dto/`                 | `src/infrastructure/api/health/dto/` (health-adapter exception) |
 
-Only pure shapes, constants, value objects, pure helpers and faketories may be re-exported by `@goat-it/schemas`. The shared API exception shape is pure, has no HTTP wrapper, and lives in `shared/application/dto`. A wrapper only affects generated documentation when a controller or Swagger decorator references it.
+Only pure shapes, constants, value objects, pure helpers and faketories may be re-exported by `@goat-it/schemas`. The shared API exception shape is pure and lives in `shared/application/dto`; its Nest wrapper stays in `shared/infrastructure/http/dto/` and is not re-exported. A wrapper only affects generated documentation when a controller or Swagger decorator references it.
 
 ### 7.3 Validator homes
 
@@ -574,6 +574,7 @@ Each validator's constants live in a `constants/` folder beside it, and its spec
 | Use case                                 | `application/use-cases/<verb>-<aggregate>/` or `<feature-group>/<verb>-<aggregate>/`                | `<verb>-<aggregate>.use-case.ts`                                                                                                  | `.spec.ts`, module provider; secondary artifacts in `constants/`, `types/`, `helpers/`             |
 | DTO shape                                | `application/dto/<feature>/`                                                                        | `<feature>.dto.shape.ts`                                                                                                          | `.spec.ts`                                                                                         |
 | DTO wrapper                              | `infrastructure/http/dto/<feature>/`                                                                | `<feature>.dto.ts`                                                                                                                | Required only when NestJS binds the DTO or Swagger must reference it as a named component          |
+| Shared DTO wrapper                       | `shared/infrastructure/http/dto/<feature>/`                                                         | `<feature>.dto.ts`                                                                                                                | Swagger-only wrapper; never re-exported by `@goat-it/schemas`                                      |
 | Mapper                                   | `application/mappers/`                                                                              | `<aggregate>.mappers.ts` at the root; `<unit>/<unit>.mappers.ts` in subfolders                                                    | `.spec.ts`                                                                                         |
 | Published contract shape                 | `contracts/dto/<feature>/`                                                                          | `<feature>.dto.shape.ts`                                                                                                          | `.spec.ts` when it owns logic                                                                      |
 | Published contract mapper                | `contracts/dto/`                                                                                    | `<feature>.dto.mappers.ts`                                                                                                        | `.spec.ts`                                                                                         |
@@ -694,7 +695,7 @@ Context `contracts/` are for **inter-context runtime** imports. `packages/schema
 Rules:
 
 - Only pure, framework-free modules may be re-exported: DTO shapes from `application/dto` or `contracts/dto`, constants, value objects, pure helpers and faketories.
-- The shared API exception shape lives in `shared/application/dto`; it is pure and has no HTTP wrapper.
+- The shared API exception shape lives in `shared/application/dto`; it is pure. Its Nest wrapper stays in `shared/infrastructure/http/dto` and is never re-exported.
 - Never export DTO wrappers, controllers, Nest modules, Mongoose schemas/repositories, application use cases or internal mappers.
 - When a shape moves from `application/dto` to `contracts/dto`, the entrypoint source path updates but the exported symbol stays stable. That is not a breaking API change.
 - Entrypoint `index.ts` files are the only allowed barrels. Use explicit named exports; no `export *`.
