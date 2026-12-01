@@ -186,7 +186,7 @@ const ESLINT_GLOBAL_FLAT_CONFIG: Linter.Config = {
     "no-restricted-globals": "off",
     "no-restricted-imports": "off",
     "no-restricted-properties": "off",
-    "no-restricted-syntax": ["error", "SwitchStatement", "SwitchCase", "DoWhileStatement"],
+    "no-restricted-syntax": ["error", "SwitchStatement", "SwitchCase", "DoWhileStatement", "TSEnumDeclaration"],
     "no-return-assign": "error",
     "no-script-url": "error",
     "no-sequences": "error",

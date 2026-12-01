@@ -619,7 +619,7 @@ Companion test mechanics, test naming, mock and faketory conventions live in [un
 - No default exports, barrel files, re-export-only files, or relative `./` / `../` imports in `src/`, `tests/` and `packages/schemas/src/`. `configs/` and `scripts/` may use relative imports. `packages/schemas` entrypoints are the only allowed barrels.
 - One primary class per file. Functions and constants are declared first and exported at the end; DTO wrappers and Mongoose schemas declare their class then export it in an `export {}` block. Grouped infrastructure error files may contain closely related error classes.
 - Context and domain directory names are never pluralized, even when the exported symbols name a collection.
-- `CONTROLLER_PREFIX_ADMIN` and `CONTROLLER_PREFIX_HEALTH` (`shared/infrastructure/http/constants/controller-prefixes.constants.ts`) hold only truly shared route segments; context-specific route prefixes live in the owning context's controller constants. The repository has no `enum`: closed sets are `as const` literals, objects or constant arrays.
+- `CONTROLLER_PREFIX_ADMIN` and `CONTROLLER_PREFIX_HEALTH` (`shared/infrastructure/http/constants/controller-prefixes.constants.ts`) hold only truly shared route segments; context-specific route prefixes live in the owning context's controller constants. Enums are prohibited.
 - Mongoose schemas always use the plural `schemas/` directory.
 - Pipeline groups use `pipelines/<feature>/` without a `-pipeline` suffix.
 - Context-internal Zod lives under `application/dto/zod/`; published contract Zod lives under `contracts/dto/zod/`.
