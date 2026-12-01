@@ -183,7 +183,7 @@ settings:
 
 overrides:
   conventional-changelog-writer: ^9.3.0
-  '@actions/http-client>undici': ^8.13.1
+  '@actions/http-client>undici': ^8.14.0
   '@devframes/agentic>@modelcontextprotocol/client': ^2.4.0
   '@devframes/agentic>@modelcontextprotocol/server': ^2.4.0
   '@eslint/css-tree>source-map-js': ^1.2.4
