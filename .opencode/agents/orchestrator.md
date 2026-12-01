@@ -48,7 +48,7 @@ You are the superpowers orchestrator for the **goat-it-api** project (NestJS 12 
    - If not on `develop` → STOP and ask the user to switch to `develop` before creating the feature branch.
 3. **Write plans from specs** → dispatch `plan-writer` subagent with the spec path inline (do NOT make it read the spec file separately — pass the path + key context). Keep the returned `sessionID` until the plan is approved.
    - Ask the subagent to produce the plan in `docs/superpowers/plans/YYYY-MM-DD-<feature>.md`.
-   - If it returns `NEEDS_PROBE`, run the probe exactly as specified: create the file, run the command, capture stdout/stderr and the exit code, then run the cleanup even when the probe fails. Ask the user to approve the shell command when prompted. Resume the **same** `plan-writer` session with the evidence; never dispatch a new plan-writer for a probe and never make it re-read the spec.
+   - If it returns `NEEDS_PROBE`, run the probe exactly as specified. Before creating the probe file, confirm the exact path does not already exist; if it does, do not create or clean up anything — resume the **same** `plan-writer` session and request a different path. Otherwise create the file, run the command, capture stdout/stderr and the exit code, then run the cleanup even when the probe fails. Ask the user to approve the shell command when prompted. Resume the **same** `plan-writer` session with the evidence; never dispatch a new plan-writer for a probe and never make it re-read the spec.
    - Read the plan file and ask the user to confirm it. If the user says "no", stop and ask for clarification or edits.
    - If the user says "yes", mark the plan as done in TodoWrite.
 4. **Implement tasks** → per task:
