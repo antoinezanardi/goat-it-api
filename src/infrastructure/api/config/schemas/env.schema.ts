@@ -1,8 +1,8 @@
 import { z } from "zod";
 
 import { API_KEY_HMAC_SECRET_MINIMAL_LENGTH, API_KEY_MINIMAL_LENGTH } from "@src/infrastructure/api/auth/constants/auth.constants";
-import { isCorsOriginValid } from "@src/infrastructure/api/config/validators/cors.validator";
-import { isSentryDsnValid } from "@src/infrastructure/api/config/validators/sentry-dsn.validator";
+import { isCorsOriginValid } from "@src/infrastructure/api/config/validators/cors/cors.validator";
+import { isSentryDsnValid } from "@src/infrastructure/api/config/validators/sentry-dsn/sentry-dsn.validator";
 import { DEFAULT_ENV_SERVER_HOST, DEFAULT_ENV_SERVER_PORT, DEFAULT_ENV_CORS_ORIGIN, DEFAULT_ENV_MONGODB_DATABASE, DEFAULT_ENV_MONGODB_HOST, DEFAULT_ENV_MONGODB_PORT, MIN_PORT_NUMBER, MAX_PORT_NUMBER, MONGODB_DATABASE_REGEX, DEFAULT_ENV_FALLBACK_LOCALE, DEFAULT_ENV_THROTTLER_DEFAULT_TTL_SECONDS, DEFAULT_ENV_THROTTLER_DEFAULT_LIMIT, DEFAULT_ENV_THROTTLER_SUSTAINED_TTL_SECONDS, DEFAULT_ENV_THROTTLER_SUSTAINED_LIMIT, MIN_THROTTLER_VALUE, IS_PROXY_TRUSTED_DEFAULT_ENV, IS_SWAGGER_ENABLED_DEFAULT_ENV, SENTRY_ENVIRONMENTS, DEPLOYMENT_SENTRY_ENVIRONMENTS, IS_SENTRY_DISABLED_DEFAULT_ENV, DEFAULT_ENV_SENTRY_DSN, DEFAULT_ENV_SENTRY_ENVIRONMENT, DEPLOYMENT_NODE_ENV, SENTRY_DSN_REQUIRED_IN_DEPLOYMENT_MESSAGE, SENTRY_ENVIRONMENT_NOT_DEPLOYMENT_MESSAGE, SENTRY_DISABLED_IN_DEPLOYMENT_MESSAGE } from "@src/infrastructure/api/config/constants/env.constants";
 
 import { LOCALES } from "@shared/domain/value-objects/locale/locale.constants";

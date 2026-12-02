@@ -27,7 +27,7 @@ Question documents (`file:src/contexts/question/infrastructure/persistence/mongo
 
 Theme documents (`file:src/contexts/question-theme/infrastructure/persistence/mongoose/schemas/question-theme.mongoose.schema.ts`): `slug`, localized `label`/`aliases`/`description`, optional `color`, `status`, timestamps.
 
-Localized fields hold quiz translations per supported locale (`file:src/shared/infrastructure/persistence/mongoose/schemas/localization/localized-text.mongoose.schema.ts`); they are content, not personal data.
+Localized fields hold quiz translations per supported locale (`file:src/shared/infrastructure/persistence/mongoose/schemas/localized-text/localized-text.mongoose.schema.ts`); they are content, not personal data.
 
 The only author-related data is the `author` sub-document (`file:src/contexts/question/infrastructure/persistence/mongoose/schemas/question-author/question-author.mongoose.schema.ts`):
 
@@ -71,7 +71,7 @@ Error tracking is wired (`@sentry/nestjs`) and reports only the generic 500 path
 | Region, DPA and retention | Chosen and reviewed by the Sentry project administration; recorded here once provisioned, never assumed |
 | Disabled state | `SENTRY_DISABLED=true` or an empty `SENTRY_DSN`: no client, no transport, no event |
 
-The allow-list lives in `file:src/infrastructure/api/observability/sentry/helpers/sentry.helpers.ts` and `file:src/infrastructure/api/observability/sentry/constants/sentry.constants.ts`. The reported value is always `[REDACTED]`; the full stack message header is dropped and frames are dropped for a multiline-message exception before the event leaves the process. SDK debug output is pinned off (`debug: false`), so an inherited `SENTRY_DEBUG` cannot print an event payload to stdout. The route tag is the registered Fastify route template, never the request URL; an unmatched or middleware request sends the literal `unknown`.
+The allow-list lives in `file:src/infrastructure/api/observability/sentry/helpers/sentry/sentry.helpers.ts` and `file:src/infrastructure/api/observability/sentry/constants/sentry.constants.ts`. The reported value is always `[REDACTED]`; the full stack message header is dropped and frames are dropped for a multiline-message exception before the event leaves the process. SDK debug output is pinned off (`debug: false`), so an inherited `SENTRY_DEBUG` cannot print an event payload to stdout. The route tag is the registered Fastify route template, never the request URL; an unmatched or middleware request sends the literal `unknown`.
 
 During the SDK's two-second shutdown window, a second uncaught exception is printed raw to stderr by `logAndExitProcess`; this is the only raw-error path in the tracker integration and is an accepted risk.
 

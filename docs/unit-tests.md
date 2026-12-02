@@ -572,7 +572,7 @@ describe(formatDate, () => {
 });
 ```
 
-- Reference: `src/shared/infrastructure/persistence/mongoose/helpers/mongoose.helpers.spec.ts`
+- Reference: `src/shared/infrastructure/persistence/mongoose/helpers/mongoose/mongoose.helpers.spec.ts`
 
 ### Errors (domain & infra)
 

@@ -3,7 +3,7 @@ import { Reflector } from "@nestjs/core";
 import { Test } from "@nestjs/testing";
 
 import { AppConfigModule } from "@src/infrastructure/api/config/config.module";
-import { getAppEnv } from "@src/infrastructure/api/config/helpers/config-module.helpers";
+import { getAppEnv } from "@src/infrastructure/api/config/helpers/config-module/config-module.helpers";
 import { AppConfigService } from "@src/infrastructure/api/config/providers/services/app-config.service";
 
 import type { TestingModule } from "@nestjs/testing";

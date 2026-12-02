@@ -2,7 +2,7 @@ import { faker } from "@faker-js/faker";
 
 import { SENTRY_ENVIRONMENTS } from "@src/infrastructure/api/config/constants/env.constants";
 
-import type { SentryErrorEvent, SentryExceptionValue, SentryStackFrame, SentryTags } from "@src/infrastructure/api/observability/sentry/helpers/sentry.helpers.types";
+import type { SentryErrorEvent, SentryExceptionValue, SentryStackFrame, SentryTags } from "@src/infrastructure/api/observability/sentry/helpers/sentry/sentry.helpers.types";
 
 function createFakeSentrySdk(): NonNullable<SentryErrorEvent["sdk"]> {
   return {
