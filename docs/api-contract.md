@@ -1,6 +1,10 @@
 # API contract
 
+**Audience:** contributors, reviewers and API consumers.
+
 This document is the verified inventory of the actual HTTP surface of `goat-it-api` (NestJS 12 + Fastify 5, Zod validation): every route with its exact prefix taken from the controller decorators, the DTO/validation conventions, the unified error shape produced by `GlobalExceptionFilter`, the query-string conventions (limit, sort, filters), Swagger at `/docs`, and the published `@goat-it/schemas` package. Every claim cites a repository path that exists. Gaps found during verification are recorded as Known limitations at the end.
+
+Related guides: [architecture.md](architecture.md) for placement and boundaries, [security.md](security.md) for the security posture, [operations.md](operations.md) for runtime behaviour, and [packages/schemas/README.md](../packages/schemas/README.md) for the published package.
 
 ## Framework and bootstrap
 

@@ -1,5 +1,7 @@
 # Acceptance Tests — Guidelines
 
+This guide is for contributors writing or reviewing Cucumber acceptance tests. It owns the acceptance stack, directory layout, world, fixtures, payloads and step conventions. It does not own unit tests (see [unit-tests.md](unit-tests.md)), mocks or faketories (see [mocks.md](mocks.md) and [faketories.md](faketories.md)), the Bruno collection (see [bruno.md](bruno.md)) or file placement (see [architecture.md](architecture.md)).
+
 ## Table of Contents
 
 - [Purpose & Location](#purpose--location)

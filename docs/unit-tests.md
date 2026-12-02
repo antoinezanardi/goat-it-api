@@ -1,5 +1,7 @@
 # Unit Tests — Guidelines
 
+This guide is for contributors writing or reviewing unit and mutation tests. It owns the Vitest structure, per-file-type templates, assertion style and mutation expectations. It does not own mock factories (see [mocks.md](mocks.md)), faketories (see [faketories.md](faketories.md)), acceptance tests (see [acceptance-tests.md](acceptance-tests.md)) or file placement (see [architecture.md](architecture.md)).
+
 ## Table of Contents
 
 - [Purpose & Location](#purpose--location)

@@ -1,6 +1,10 @@
 # Domain logic
 
+**Audience:** contributors and reviewers of the domain rules.
+
 This document is the audit's reference for the domain rules the Goat It API (`goat-it-api`) enforces. It covers the pure domain of the two bounded contexts — `question` (`file:src/contexts/question/domain/`) and `question-theme` (`file:src/contexts/question-theme/domain/`) — plus the shared kernel rules both depend on (`file:src/shared/domain/`): entity and value-object shapes, invariant policies, deduplication logic, repository contracts and domain error classes. Values are quoted from the constants and rules files they are defined in. Domain code is pure and deterministic by rule (`file:docs/architecture.md` §3.4, §4.1): validation happens at the Zod boundary, while the domain policies (`ensure*` predicates) enforce invariants. Every claim cites the repository file it is based on.
+
+Related guides: [architecture.md](architecture.md) for the layer rules, [api-contract.md](api-contract.md) for the HTTP surface, and [unit-tests.md](unit-tests.md) for the repository and use-case specs.
 
 ## Question invariants
 

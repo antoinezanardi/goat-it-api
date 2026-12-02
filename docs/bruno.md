@@ -1,6 +1,6 @@
 # Bruno Collection
 
-Quick guide to the Bruno collection shipped in `configs/bruno/Goat It` and how developers can set it up and use it.
+This guide is for developers who exercise the API manually with the Bruno collection. It owns the collection setup, environments and request conventions. It does not own the HTTP contract (see [api-contract.md](api-contract.md)), acceptance tests (see [acceptance-tests.md](acceptance-tests.md)) or operations (see [operations.md](operations.md)).
 
 ## Table of Contents
 

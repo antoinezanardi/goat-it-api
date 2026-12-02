@@ -1,6 +1,10 @@
 # Performance
 
+**Audience:** contributors and reviewers of query performance.
+
 This document records the performance posture of the Goat It API (`goat-it-api`): the indexing policy, the query and aggregation patterns used by the persistence adapters, pagination and page-size limits, payload size guidance, and the performance-relevant decisions already present in `file:docs/architecture.md`. It is based on the Mongoose schemas (`file:src/contexts/question/infrastructure/persistence/mongoose/`, `file:src/contexts/question-theme/infrastructure/persistence/mongoose/`), the repository implementations, the find DTOs (`file:src/contexts/question/application/dto/`, `file:src/contexts/question-theme/application/dto/`, `file:src/shared/application/dto/`) and the aggregation pipelines. Every claim cites the repository file it is based on.
+
+Related guides: [architecture.md](architecture.md) for persistence boundaries, [data-model.md](data-model.md) for the schema and indexes, and [operations.md](operations.md) for runtime bounds.
 
 ## Indexing policy and current indexes
 

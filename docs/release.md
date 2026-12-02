@@ -1,9 +1,13 @@
 # Release a Version
 
+**Audience:** maintainers preparing a release.
+
 Maintainer procedure for publishing a version of the Goat It API. The automation internals live in
 [ci-cd.md](ci-cd.md); the ruleset posture and the break-glass procedure live in
 [ci-cd.md § Repository rulesets](ci-cd.md#repository-rulesets). Branching, commits and CI are also owned by
-[ci-cd.md](ci-cd.md).
+[ci-cd.md](ci-cd.md). The host runtime, deployment and rollback procedure are owned by the private
+`goat-it-infra` repository (maintainer access only) and summarized in
+[operations.md § Release and rollback](operations.md#release-and-rollback).
 
 ## Who can release
 
@@ -70,6 +74,7 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
 `deploy-to-production.yml` builds and deploys the images. Check that:
 
 - the GitHub release exists with the expected notes;
+- the production image is published with the release tag and `latest`, and the staging image with `develop`;
 - the production deployment and its liveness health check are green;
 - the root endpoint reports the released version in its metadata;
 - the `chore: sync release v<version> from main` pull request into `develop` was created and merged
@@ -77,7 +82,11 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
   starting the next release. If you merge it manually, use **Create a merge commit**, never squash: the merge
   commit is what keeps the release tag reachable from `develop`.
 
-### 5. If `develop` moves before the release pull request is merged
+### 5. Keep the release tag as the rollback target
+
+The release tag is the immutable rollback reference. Until the infra cutover, the release pipeline deploys through the legacy SSH update path; the target `goat-it-infra` runtime uses the tag with `scripts/deploy-service.sh production api <release-tag>` and verifies it with `scripts/health-check.sh production api`. After either path, verify `GET /` and `GET /health`. The full command set, the previous-tag lookup and the legacy transitional workaround are in [operations.md § Release and rollback](operations.md#release-and-rollback). Do not use a mutable `latest` or `develop` tag as the rollback target.
+
+### 6. If `develop` moves before the release pull request is merged
 
 Re-run step 2 for the same version. The regenerated notes refresh the changelog, the version pull request
 merges again, and the guard turns green for the new `develop` tip.

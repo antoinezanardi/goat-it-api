@@ -1,5 +1,7 @@
 # CI/CD, Branching and Release Workflow
 
+**Audience:** contributors, maintainers and release operators.
+
 This document owns the repository's branch, commit, hook, pull-request, CI, release and deployment rules.
 
 File placement, naming and dependency rules belong to [architecture.md](architecture.md). Test mechanics belong to [unit-tests.md](unit-tests.md) and [acceptance-tests.md](acceptance-tests.md).
@@ -28,6 +30,7 @@ File placement, naming and dependency rules belong to [architecture.md](architec
 - [Schemas package publication](#schemas-package-publication)
 - [Repository hygiene workflows](#repository-hygiene-workflows)
 - [Local CI reproduction](#local-ci-reproduction)
+- [GitHub environments](#github-environments)
 - [Secrets and environments](#secrets-and-environments)
 - [GOAT audit decisions](#goat-audit-decisions)
 
@@ -286,10 +289,12 @@ A commit with `!` after its type, or with a `BREAKING CHANGE:` footer, analyzes 
 
 ## Deployment
 
+The application workflows publish images and run the post-deploy gate. The host runtime, Compose stacks, env files, deploy scripts and rollback procedure are owned by the private `goat-it-infra` repository (maintainer access only); the SSH update path described below is the legacy transitional path until the infra cutover completes.
+
 ### Staging
 
 - Trigger: push to `develop`.
-- Docker images are published with the `develop` tag for `linux/amd64` and `linux/arm64` in the `Docker Image Staging` environment.
+- Docker images are published with the `develop` tag for `linux/amd64` and `linux/arm64` in the `Docker Image Staging` environment, which allows only the `develop` branch.
 - After publication, the `deploy-to-preproduction` job connects to the preproduction server over SSH and runs the remote update script. It uses the `PREPRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PREPRODUCTION_SERVER_SSH_USER`, `PREPRODUCTION_SERVER_SSH_ADDRESS`, `PREPRODUCTION_SERVER_KNOWN_HOSTS` and `PREPRODUCTION_UPDATE_SCRIPT_FULL_PATH` secrets.
 - After the deploy, it probes `PREPRODUCTION_API_URL` with the post-deploy health check.
 - The workflow is named "Deploy To Staging"; the target server is the preproduction one.
@@ -297,7 +302,7 @@ A commit with `!` after its type, or with a `BREAKING CHANGE:` footer, analyzes 
 ### Production
 
 - Trigger: GitHub `release: created` event (a release is created by semantic-release when `main` is updated).
-- Docker images are published with the release tag and `latest` for `linux/amd64` and `linux/arm64` in the `Docker Image Production` environment.
+- Docker images are published with the release tag and `latest` for `linux/amd64` and `linux/arm64` in the `Docker Image Production` environment, which allows the `main` branch and release tags matching `v*`.
 - After publication, the `deploy-to-production` job connects to the production server over SSH and runs the remote update script using the `PRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PRODUCTION_SERVER_SSH_USER`, `PRODUCTION_SERVER_SSH_ADDRESS`, `PRODUCTION_SERVER_KNOWN_HOSTS` and `PRODUCTION_UPDATE_SCRIPT_FULL_PATH` secrets.
 - After the deploy, it probes `PRODUCTION_API_URL` with the post-deploy health check.
 
@@ -311,7 +316,7 @@ The shared `deploy` composite action validates that `strict-host-key-checking` i
 - Buildx builds each image and pushes it by digest.
 - Digests are uploaded as artifacts.
 - A second job merges the per-platform digests into a multi-architecture manifest list per tag and inspects the result.
-- Authentication uses `DOCKER_HUB_USERNAME` / `DOCKER_HUB_PASSWORD`; the image name comes from the `DOCKER_REGISTRY_IMAGE` variable.
+- Authentication uses `DOCKER_HUB_USERNAME` / `DOCKER_HUB_PASSWORD`; the image name comes from the `DOCKER_REGISTRY_IMAGE` variable. The upload job does not declare an environment, so the Docker Hub credentials remain repository-level; [#1321](https://github.com/antoinezanardi/goat-it-api/issues/1321) tracks scoping them.
 - Base images are digest-pinned and the production `tini` package is version-pinned before any layer is built, so the published image is reproducible from a commit.
 
 ### Post-deploy verification
@@ -322,7 +327,7 @@ After the SSH deploy step, staging and production run `.github/actions/health-ch
 - only HTTP `200` passes; other statuses, timeouts and connection errors retry;
 - the step fails the deployment job after the last failed attempt.
 
-The probe targets the root liveness URL (`GET /`). It proves the deployed process answers; it does not prove MongoDB readiness, verify a build SHA or roll back. See [operations.md](operations.md#post-deploy-smoke-verification) for the operational contract.
+The probe targets the root liveness URL (`GET /`). It proves the deployed process answers; it does not prove MongoDB readiness, verify a build SHA or roll back automatically. The manual rollback procedure is in [operations.md § Release and rollback](operations.md#release-and-rollback); automatic rollback is [#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408). See [operations.md § Post-deploy smoke verification](operations.md#post-deploy-smoke-verification) for the operational contract.
 
 ## Schemas package publication
 
@@ -360,6 +365,20 @@ Bump the patch version in `packages/schemas/package.json` when an existing expor
 - License allowlist: `pnpm run check:licenses` (builds the production SBOM from the installed tree).
 - Workflow run-body expressions: `pnpm run check:workflows:expressions`.
 
+## GitHub environments
+
+A job that declares `environment:` reads that environment's secrets and variables and must pass its protection rules before it starts. The repository has three environments:
+
+| Environment | Used by | Protection rules |
+|---|---|---|
+| `Stryker Dashboard` | Mutation dashboard | None |
+| `Docker Image Staging` | Staging image publication and preproduction deploy | Custom deployment branch policy: `develop` only |
+| `Docker Image Production` | Production image publication and deploy | Custom deployment branch policies: `main` branch and `v*` tags |
+
+No required reviewers or wait timers are configured. The repository has a single maintainer, and GitHub does not let a user approve their own deployment; a reviewer rule would block every release. The branch/tag policy is the active environment gate, consistent with the `[CICD-14]` solo-maintainer exception.
+
+The staging and production environments also scope the server SSH secrets and the API URL variables. Docker Hub credentials remain repository-level because the reusable Docker build's upload job does not declare an environment; [#1321](https://github.com/antoinezanardi/goat-it-api/issues/1321) tracks scoping them. The branch policies are repository settings, not workflow YAML.
+
 ## Secrets and environments
 
 | Name                                                                                                                                                 | Type      | Used by                             |
@@ -368,14 +387,14 @@ Bump the patch version in `packages/schemas/package.json` when an existing expor
 | `STRYKER_DASHBOARD_API_KEY`                                                                                                                          | secret    | Mutation tests dashboard            |
 | `SONARCLOUD_TOKEN`                                                                                                                                   | secret    | SonarCloud analysis                 |
 | `BYOB_TOKEN`                                                                                                                                         | secret    | Badge generation (`badges` action)  |
-| `DOCKER_HUB_USERNAME`, `DOCKER_HUB_PASSWORD`                                                                                                         | secrets   | Docker image publication            |
-| `PREPRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PREPRODUCTION_SERVER_SSH_USER`, `PREPRODUCTION_SERVER_SSH_ADDRESS`, `PREPRODUCTION_SERVER_KNOWN_HOSTS`, `PREPRODUCTION_UPDATE_SCRIPT_FULL_PATH` | secrets   | Staging/preproduction deployment    |
-| `PRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PRODUCTION_SERVER_SSH_USER`, `PRODUCTION_SERVER_SSH_ADDRESS`, `PRODUCTION_SERVER_KNOWN_HOSTS`, `PRODUCTION_UPDATE_SCRIPT_FULL_PATH`             | secrets   | Production deployment               |
+| `DOCKER_HUB_USERNAME`, `DOCKER_HUB_PASSWORD`                                                                                                         | secrets   | Docker image publication (repository-level; the upload job does not declare an environment) |
+| `PREPRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PREPRODUCTION_SERVER_SSH_USER`, `PREPRODUCTION_SERVER_SSH_ADDRESS`, `PREPRODUCTION_SERVER_KNOWN_HOSTS`, `PREPRODUCTION_UPDATE_SCRIPT_FULL_PATH` | secrets   | Staging/preproduction deployment (environment-scoped to `Docker Image Staging`)    |
+| `PRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PRODUCTION_SERVER_SSH_USER`, `PRODUCTION_SERVER_SSH_ADDRESS`, `PRODUCTION_SERVER_KNOWN_HOSTS`, `PRODUCTION_UPDATE_SCRIPT_FULL_PATH`             | secrets   | Production deployment (environment-scoped to `Docker Image Production`)               |
 | `DOCKER_REGISTRY_IMAGE`                                                                                                                              | variable  | Docker image name                   |
 | `DOCKER_HUB_STAGING_IMAGE_URL`, `DOCKER_HUB_PRODUCTION_IMAGE_URL`                                                                                    | variables | Environment URLs                    |
-| `PREPRODUCTION_API_URL`, `PRODUCTION_API_URL`                                                                                                         | variables | Post-deploy liveness probe base URLs |
+| `PREPRODUCTION_API_URL`, `PRODUCTION_API_URL`                                                                                                         | variables | Post-deploy liveness probe base URLs (environment-scoped) |
 
-GitHub environments: `Stryker Dashboard` (mutation dashboard), `Docker Image Staging` (staging image publication and preproduction deploy) and `Docker Image Production` (production image publication and deploy). The deploy jobs declare their environment, so the `*_SERVER_*` secrets and the `PREPRODUCTION_API_URL`/`PRODUCTION_API_URL` variables can be scoped to it and take precedence over repository-level values. Environment protection rules (a `develop`-only staging deployment, and a reviewer plus a `main`/tag restriction on production) are repository settings, not workflow configuration.
+The `*_SERVER_*` secrets and the `PREPRODUCTION_API_URL`/`PRODUCTION_API_URL` variables are environment-scoped to the matching environment. Docker Hub credentials remain repository-level because the upload job does not declare an environment; [#1321](https://github.com/antoinezanardi/goat-it-api/issues/1321) tracks scoping them. See [GitHub environments](#github-environments) for the active protection rules.
 
 ## GOAT audit decisions
 

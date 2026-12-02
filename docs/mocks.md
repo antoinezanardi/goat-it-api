@@ -1,5 +1,7 @@
 # Mock Factories (Unit Test Mocks)
 
+This guide is for contributors writing unit tests. It owns the shared mock-factory location, naming and injection conventions. It does not own faketories (see [faketories.md](faketories.md)), unit-test structure and assertions (see [unit-tests.md](unit-tests.md)) or acceptance fixtures (see [acceptance-tests.md](acceptance-tests.md)).
+
 ## Location
 
 All shared mock factories used by unit tests live under:

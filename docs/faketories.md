@@ -1,5 +1,7 @@
 # Faketories (Test Data Factories)
 
+This guide is for contributors who need realistic, randomized test data. It owns the shared faketory location, naming and conventions. It does not own mock factories (see [mocks.md](mocks.md)), unit-test style (see [unit-tests.md](unit-tests.md)) or acceptance payloads and fixtures (see [acceptance-tests.md](acceptance-tests.md)).
+
 ## Location and path alias
 
 All faketories live under:

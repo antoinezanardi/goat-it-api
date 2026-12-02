@@ -1,5 +1,7 @@
 # Architecture and File-Placement Conventions
 
+**Audience:** contributors, reviewers and agents.
+
 This guide is the canonical reference for **where a repository file belongs, how it is named, what may depend on it, and which companion files belong with it**.
 
 It answers placement questions for every first-party file class in `goat-it-api` (NestJS 12 + Fastify 5 + Mongoose + Zod, ESM, hexagonal architecture). Detailed mechanics live in their own guides:

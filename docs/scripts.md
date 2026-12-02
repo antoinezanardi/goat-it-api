@@ -1,5 +1,7 @@
 # Package scripts
 
+**Audience:** contributors adding or changing package scripts.
+
 Reference for every `pnpm run` script declared in `package.json`, grouped by purpose. Entries marked **internal** are invoked only by Git hooks, CI or other scripts rather than as a contributor workflow.
 
 Related guides: [CI/CD, branching and release workflow](ci-cd.md) for the hook and CI orchestration, and [acceptance tests](acceptance-tests.md) for the dedicated MongoDB setup.
