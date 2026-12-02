@@ -1,12 +1,42 @@
 # Security
 
-**Audience:** contributors, reviewers and security reviewers.
+The application security posture: authentication, validation, CORS, secrets, disclosure and known limitations. It records what the API enforces file by file, and every missing control is recorded under Known limitations.
 
-This document describes the application security of the Goat It API (`goat-it-api`): the NestJS 12 + Fastify 5 backend that serves quiz content (questions and question themes) to the Goat It web game. It records what the API enforces today, file by file, and where a control is missing, it is recorded under Known limitations.
+## Table of Contents
 
-Related guides: [architecture.md](architecture.md) for placement and boundaries, [operations.md](operations.md) for the runtime and failure modes, [dependencies.md](dependencies.md) for the supply chain, and [privacy.md](privacy.md) for the data posture.
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Authentication](#authentication)
+- [Cross-origin resource sharing (CORS)](#cross-origin-resource-sharing-cors)
+- [Input validation](#input-validation)
+- [Error handling and information leakage](#error-handling-and-information-leakage)
+- [Secrets and configuration](#secrets-and-configuration)
+- [HTTP security headers](#http-security-headers)
+- [Response caching](#response-caching)
+- [Rate limiting](#rate-limiting)
+- [Request correlation](#request-correlation)
+- [Request body guard](#request-body-guard)
+- [Vulnerability disclosure](#vulnerability-disclosure)
+- [Dependency supply chain](#dependency-supply-chain)
+- [Swagger documentation exposure](#swagger-documentation-exposure)
+- [Logging](#logging)
+- [Error tracking](#error-tracking)
+- [Known limitations](#known-limitations)
+- [GOAT audit decisions](#goat-audit-decisions)
+
+## Audience
+
+Contributors, reviewers and security reviewers.
 
 Last reviewed: 2026-12-02.
+
+## Related guides
+
+- [architecture.md](architecture.md) — placement and boundaries.
+- [operations.md](operations.md) — runtime and failure modes.
+- [dependencies.md](dependencies.md) — supply chain.
+- [privacy.md](privacy.md) — data posture.
+- [SECURITY.md](../SECURITY.md) — disclosure policy and supported versions.
 
 ## Authentication
 
@@ -55,7 +85,7 @@ Every request DTO is validated by the global `ZodValidationPipe` (`file:src/app/
 
 - Configuration is validated against the Zod `APP_ENV_SCHEMA` at boot (`file:src/infrastructure/api/config/schemas/env.schema.ts`, `file:src/infrastructure/api/config/helpers/env/env.helpers.ts`) and loaded through `@nestjs/config` (`file:src/infrastructure/api/config/config.module.ts`). The three secret variables — `API_KEY_HMAC_SECRET`, `ADMIN_API_KEY`, `GAME_API_KEY` — have no default, so a missing or too-short value aborts startup; an identical `ADMIN_API_KEY`/`GAME_API_KEY` pair is rejected at boot with a validation error on the `GAME_API_KEY` field. `SERVER_HOST`, `SERVER_PORT`, `CORS_ORIGIN`, `MONGODB_HOST`, `MONGODB_PORT`, `MONGODB_DATABASE` and `FALLBACK_LOCALE` are validated and fall back to their documented defaults (`file:src/infrastructure/api/config/constants/env.constants.ts`); in particular a missing `CORS_ORIGIN` defaults to `*`. `SWAGGER_ENABLED` is a non-secret deployment knob that defaults to `false` and gates the Swagger UI and `/docs-json` (see [Swagger documentation exposure](#swagger-documentation-exposure)). The four `THROTTLER_*` rate-limiting values are non-secret deployment knobs: they are validated as positive integers with documented defaults and have no hard upper bound (`file:src/infrastructure/api/config/constants/env.constants.ts`). `NODE_ENV` is read directly outside `@nestjs/config` for log transport and env-file selection (`file:src/app/helpers/logger.helpers.ts`, `file:src/infrastructure/api/config/helpers/env/env.helpers.ts`), the deployment refinement in the env schema (`file:src/infrastructure/api/config/schemas/env.schema.ts`) and the production Swagger warning (`file:src/infrastructure/api/server/swagger/helpers/swagger.helpers.ts`); in production no env file is loaded at all (`ignoreEnvFile` in `file:src/infrastructure/api/config/helpers/config-module/config-module.helpers.ts`), so the process environment is the only configuration source.
 - The tracked env files hold no real secrets: `env/.env.example` is a template and `env/.env.test` carries test-only values. Every other `.env*` path at any depth — including the `env/.env.<NODE_ENV>` file selected at boot — is local-only and git-ignored by a single `.env*` rule that re-includes only those two files (`.gitignore`). The Dockerfile copies no env files into the image, and `.dockerignore` removes every `.env*` and credential pattern from the build context; secrets are supplied by the deployment environment (`Dockerfile`, `.dockerignore`).
-- Host deployment secret storage and rotation are owned by the private `goat-it-infra` repository. The target host runtime injects the values with `docker compose --env-file` from 600-mode host files, not baked into the image; the legacy transitional host files are being retired. This repository stores only the CI secrets listed in [ci-cd.md](ci-cd.md#secrets-and-environments).
+- Host deployment secret storage and rotation are owned by the private `goat-it-infra` repository. The target host runtime injects the values from host environment files at deploy time; they are not baked into the image, and the legacy host files are being retired. This repository stores only the CI secrets listed in [ci-cd.md](ci-cd.md#secrets-and-environments).
 - API key material is removed from `process.env` and from the validated environment once the boot-time validators are built; only the HMAC secret survives inside the validator closures (`file:src/infrastructure/api/config/helpers/config-module/config-module.helpers.ts`, `file:src/infrastructure/api/auth/helpers/authentication-config/authentication-config.helpers.ts`, `file:src/infrastructure/api/config/providers/services/app-config.service.ts`), and the production image build fails if secrets end up in the compiled output: `pnpm run check:secrets-in-built-output` (`Dockerfile`, `package.json`, `scripts/check-secrets-in-built-output.sh`).
 - The production image runs under `tini` as PID 1 and as the non-root `node` user (`Dockerfile`).
 

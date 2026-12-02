@@ -1,8 +1,25 @@
 # Dependencies and supply chain
 
-This document owns the repository's dependency-resolution decisions: the scoped `pnpm` overrides that pin vulnerable transitive packages to patched versions, the duplicate-major inventory of the installed graph, and the audit policy that enforces both.
+The dependency-resolution decisions: scoped `pnpm` overrides that pin vulnerable transitive packages to patched versions, the duplicate-major inventory of the installed graph, and the audit policy that enforces both.
 
-**Audience:** maintainers who update dependencies or triage an advisory. The CI job wiring is owned by [ci-cd.md](ci-cd.md); the security posture is owned by [security.md](security.md); release versioning is owned by [ci-cd.md § Versioning rules](ci-cd.md#versioning-rules).
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Audit policy](#audit-policy)
+- [Scoped overrides](#scoped-overrides)
+- [Duplicate majors](#duplicate-majors)
+- [Re-check procedure](#re-check-procedure)
+
+## Audience
+
+Maintainers who update dependencies or triage an advisory.
+
+## Related guides
+
+- [ci-cd.md](ci-cd.md) — CI audit jobs and versioning rules.
+- [security.md](security.md) — disclosure posture and the production dependency policy.
+- [operations.md](operations.md) — release verification.
 
 ## Audit policy
 
@@ -25,7 +42,7 @@ The remaining full-tree findings at the last full review (2026-11-25) are all de
 
 ## Scoped overrides
 
-`overrides` are declared in `pnpm-workspace.yaml`. The scoped entries are security pins: a `parent>child` selector that stays inside the parent's declared semver range and pins the same major. A pin is kept only while the parent's declared range lower bound is below the patched version; once the parent's own range can no longer select a vulnerable copy, the pin is removed (see the exit condition below). `esbuild` is a global patch pin shared by several build consumers. `conventional-changelog-writer` is the one deliberate exception: it is global and crosses `@semantic-release/release-notes-generator@14`'s `^8` range because the conventionalcommits@10 preset needs writer 9 (recorded in `CHANGELOG.md`); it only affects release tooling.
+`overrides` are declared in `pnpm-workspace.yaml`. The scoped entries are security pins: a `parent>child` selector that normally stays inside the parent's declared semver range and pins the same major. A pin is kept only while the parent's declared range lower bound is below the patched version; once the parent's own range can no longer select a vulnerable copy, the pin is removed (see the exit condition below). `esbuild` is a global patch pin shared by several build consumers. Three entries are deliberate exceptions: `conventional-changelog-writer` is global and crosses `@semantic-release/release-notes-generator@14`'s `^8` range because the conventionalcommits@10 preset needs writer 9 (recorded in `CHANGELOG.md`); the `cosmiconfig@8>js-yaml` and `cosmiconfig@9>js-yaml` pins sit at `^5.5.0` although both parents declare `^4.1.0`, because cosmiconfig 8 and 9 only call `js-yaml.load`, which 5.x provides, and 5.5.0 deduplicates with cosmiconfig 10. All three exceptions only affect tooling.
 
 Renovate updates the values when a newer satisfying version exists (the `npm` manager extracts `pnpm-workspace.overrides`, introduced in Renovate 43.110.0), but it never removes an override and `osvVulnerabilityAlerts` only covers direct dependencies, so an override entry does not receive an OSV pull request. The full-tree audit is the safety net, and the exit condition below is the manual retirement trigger. The pin may be newer than the exit threshold: the exit is about the parent's declared lower bound, not the pin.
 
@@ -47,7 +64,7 @@ Renovate updates the values when a newer satisfying version exists (the `npm` ma
 
 ## Duplicate majors
 
-A duplicate major is a package name resolved to more than one major in `pnpm-lock.yaml`. Duplicate copies are only merged when the parents' ranges are semver-compatible; a security override is never used to force a major jump. The production rows were derived with `pnpm list --prod --depth Infinity --json` and exclude optional peer edges (webpack, `debug`'s optional `supports-color`); the development inventory is the remainder of `pnpm-lock.yaml`. The inventory below was checked on 2026-12-02.
+A duplicate major is a package name resolved to more than one major in `pnpm-lock.yaml`, or a `0.x` package resolved to more than one incompatible minor line (the minor is the breaking axis before 1.0). The `0.x` entries are counted so `@jridgewell/gen-mapping` 0.3/0.4, `@oxc-project/types` 0.152/0.160, `@tokenizer/inflate` 0.4/0.6, `source-map` 0.6/0.7/0.8, `string-argv` 0.3/0.4 and `unicorn-magic` 0.1/0.3/0.4 stay visible. Duplicate copies are only merged when the parents' ranges are semver-compatible; a security override is never used to force a major jump outside the documented exceptions above. The production rows were derived with `pnpm list --prod --depth Infinity --json` and exclude optional peer edges (webpack, `debug`'s optional `supports-color`); the development inventory is the remainder of `pnpm-lock.yaml`. The inventory below was checked on 2026-12-02.
 
 ### Production closure
 
@@ -59,15 +76,15 @@ A duplicate major is a package name resolved to more than one major in `pnpm-loc
 
 These three are not overridden: the parents' ranges are not semver-compatible, and forcing one side would break a production dependency. They are re-checked when `@sentry`, `@nestjs/config`, `ajv`, `fastify` or the Nest/Fastify adapters change a major.
 
-### Development tree
+### Remaining tree
 
-The 92 development-only duplicates are grouped by owning toolchain. None of these development copies ships in the production image; each group states the reason and the condition that removes the old major.
+The 92 remaining duplicates are grouped by owning toolchain. Most do not ship in the production image; groups that mix a production copy with a development copy (notably `file-type`, `@tokenizer/inflate` and `@oxc-project/types`) state which copy ships. Each group states the reason and the condition that removes the old major.
 
 #### Nest CLI, SWC and webpack build chain
 
 `@babel/code-frame` (7/8), `@babel/helper-string-parser` (7/8), `@babel/helper-validator-identifier` (7/8), `@babel/parser` (7/8), `@babel/types` (7/8), `@jridgewell/gen-mapping` (0.3/0.4), `@oxc-project/types` (0.152/0.160), `@tokenizer/inflate` (0.4/0.6), `ajv` (6/8), `chokidar` (3/5), `file-type` (21/22), `glob-parent` (5/6), `js-tokens` (4/10), `json-schema-traverse` (0.4/1), `readdirp` (3/5), `source-map` (0.6/0.7/0.8).
 
-Reason: Babel 8, ajv 8 and their parser/source-map utilities are pulled by the newer webpack/fork-ts-checker/Stryker line, while older Nest CLI and webpack plugins still pin Babel 7 and ajv 6. `file-type` and `@tokenizer/inflate` come from the `@swc/cli`/`@xhmikosr/downloader` archive pipeline; `@oxc-project/types` comes from the Sentry bundler plugin's `oxc-parser` and rolldown/tsdown. Exit when `@nestjs/cli`, `fork-ts-checker-webpack-plugin`, `webpack`, `terser-webpack-plugin` and `@stryker-mutator/instrumenter` all accept the newer majors.
+Reason: Babel 8, ajv 8 and their parser/source-map utilities are pulled by the newer webpack/fork-ts-checker/Stryker line, while older Nest CLI and webpack plugins still pin Babel 7 and ajv 6. `file-type` 21 and `@tokenizer/inflate` 0.4 come from the `@xhmikosr/*` archive pipeline; `file-type` 22 and `@tokenizer/inflate` 0.6 come from `@nestjs/common`. `@oxc-project/types` 0.152 comes from the Sentry bundler plugin's `oxc-parser`, and 0.160 from `rolldown`/`tsdown`. Exit when `@nestjs/cli`, `fork-ts-checker-webpack-plugin`, `webpack`, `terser-webpack-plugin`, `@stryker-mutator/instrumenter`, `@nestjs/common`, the `@xhmikosr/*` downloader, `@sentry/bundler-plugins` and `rolldown`/`tsdown` all accept the newer majors.
 
 #### semantic-release and commitlint release chain
 
@@ -113,5 +130,3 @@ Before a dependency-review PR:
 2. Run `pnpm dedupe --check`; it must exit 0.
 3. For an override whose parent lower bound has reached its exit threshold, remove the override, run `pnpm install`, then repeat both audit commands from step 1; both must still exit 0 before committing the removal and deleting its row above.
 4. For a new duplicate major, add it to the matching group or create a group with a reason and exit condition. Do not add a dedupe override unless the parent ranges are semver-compatible.
-
-Related guides: [ci-cd.md](ci-cd.md) for the audit jobs and versioning rules, [security.md](security.md) for the disclosure posture and the production dependency policy, [operations.md](operations.md) for release verification.

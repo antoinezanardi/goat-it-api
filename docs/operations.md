@@ -1,9 +1,41 @@
 # Operations
 
-**Audience:** maintainers and on-call operators.
+The operational contract for health checking, deployment runtime, release and rollback, container shutdown, error tracking, failure modes and uptime monitoring.
 
-Operational contract for health checking, deployment runtime, release and rollback, container shutdown, error tracking, failure modes and uptime monitoring of the Goat It API.
-Architecture and file placement are owned by [Architecture](architecture.md); CI, deployment jobs and repository variables are owned by [CI/CD](ci-cd.md). The host runtime, secret storage and the full deployment runbook are owned by the private `goat-it-infra` repository (maintainer access only).
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Health endpoint](#health-endpoint)
+- [Response headers and caching](#response-headers-and-caching)
+- [Rate limiting](#rate-limiting)
+- [Proxy trust and client identity](#proxy-trust-and-client-identity)
+- [Container health check](#container-health-check)
+- [Graceful shutdown](#graceful-shutdown)
+- [Request, response and database time bounds](#request-response-and-database-time-bounds)
+- [Database index builds](#database-index-builds)
+- [Deployment runtime](#deployment-runtime)
+- [Post-deploy smoke verification](#post-deploy-smoke-verification)
+- [Release and rollback](#release-and-rollback)
+- [External uptime monitoring](#external-uptime-monitoring)
+- [Error tracking](#error-tracking)
+- [Failure-mode and detection matrix](#failure-mode-and-detection-matrix)
+- [Out of scope](#out-of-scope)
+- [GOAT audit decisions](#goat-audit-decisions)
+
+## Audience
+
+Maintainers and on-call operators.
+
+## Related guides
+
+- [architecture.md](architecture.md) — placement and layer rules.
+- [ci-cd.md](ci-cd.md) — CI jobs, environments and repository variables.
+- [security.md](security.md) — application controls and headers.
+- [data-model.md](data-model.md) — MongoDB topology and bounds.
+- [privacy.md](privacy.md) — external processors and retention.
+
+The host runtime, secret storage and the full deployment runbook are owned by the private `goat-it-infra` repository (maintainer access only).
 
 ## Health endpoint
 
@@ -86,7 +118,7 @@ The limiter keys on Fastify's resolved client address, so any reverse proxy in f
 - The schema accepts exactly one address or CIDR block; comma-separated lists, `true`/`false`, hop counts and malformed values abort startup (`file:src/infrastructure/api/config/schemas/env.schema.ts`). Configure the **observed** peer, never the shared Docker subnet: a trusted subnet lets any container on it choose its own bucket.
 - Overwriting `X-Forwarded-For` discards a client-supplied prefix before Fastify reads the chain. `X-Forwarded-Proto` keeps describing the TLS-facing scheme; no application code consumes `request.protocol` today.
 - The peer address changes when the external Docker network is recreated. Re-observe it and update the remote variable before blaming the limiter for merged buckets.
-- `web-game` and `web-admin` use Docker service-name networking and therefore share one bucket per container IP. Measure their aggregate request rate and set a deliberate budget: raising the global limits also raises the external-client ceiling.
+- The internal web services use Docker service-name networking and therefore share one bucket per container IP. Measure their aggregate request rate and set a deliberate budget: raising the global limits also raises the external-client ceiling.
 Bucket separation is asserted by the `@rate-limit-429` acceptance scenario, which forwards two distinct client addresses through the trusted loopback peer. The published port must stay bound to loopback, so it must not answer from a remote host.
 
 ## Container health check
@@ -107,7 +139,7 @@ If dependency-based restarts are preferred over keeping a healthy process alive 
 
 `src/infrastructure/api/server/server.ts` calls `app.enableShutdownHooks()`. On `SIGTERM`/`SIGINT`, Nest runs application-shutdown hooks; `@nestjs/mongoose` closes the MongoDB connection as part of that lifecycle.
 
-Docker sends `SIGTERM` and waits for the container to exit before sending `SIGKILL`. The Linux default stop grace period is 10 seconds. The deployment sets `stop_grace_period: 30s` for the API and `35s` for the web-game service in the private `goat-it-infra` Compose stack; `HEALTHCHECK` and `STOPSIGNAL` do not configure the stop grace period.
+Docker sends `SIGTERM` and waits for the container to exit before sending `SIGKILL`. The Linux default stop grace period is 10 seconds. The deployment sets `stop_grace_period: 30s` for the API in the private `goat-it-infra` Compose stack; `HEALTHCHECK` and `STOPSIGNAL` do not configure the stop grace period.
 
 The production image carries its own init: `ENTRYPOINT [ "/sbin/tini", "--" ]` makes `tini` PID 1 and runs `node` as its child, so `SIGTERM` is forwarded to Node and any process re-parented to PID 1 (healthcheck probes, `docker exec` shells, a future child process) is reaped instead of accumulating as a zombie. Do **not** add `docker run --init` or `init: true` in front of this image: Docker's `docker-init` is itself tini, so both together nest two inits and make the inner one log a reaper warning on every start. `STOPSIGNAL` is the Docker default `SIGTERM`, declared explicitly in the `Dockerfile`. The image pins `tini` to the Alpine package version (`tini=0.19.0-r3`); Renovate keeps that pin current.
 
@@ -142,28 +174,16 @@ Both context schemas enable `autoIndex` through `DEFAULT_MONGOOSE_SCHEMA_OPTIONS
 
 ## Deployment runtime
 
-The host runtime is owned by the private `goat-it-infra` repository (maintainer access only). This public guide documents the operational contract; the private repository holds the Compose files, the host env files, the deploy scripts and the full runbook.
+The host runtime is owned by the private `goat-it-infra` repository (maintainer access only). This public guide documents the contract the API depends on; the private repository holds the Compose files, host environment files, deploy scripts and full runbook.
 
-### Target runtime (`goat-it-infra`)
+- Production and preproduction each run the API, MongoDB, the web-admin and the web-game in separate Compose stacks.
+- The API image is `antoinezanardi/goat-it-api:<tag>`: production deploys a release tag and `latest`, preproduction deploys `develop`.
+- Every service uses `restart: unless-stopped`, so Docker starts the stacks after a host reboot. The API allows 30 seconds to stop; `HEALTHCHECK` and `STOPSIGNAL` do not configure that period.
+- Secrets are injected at deploy time from host environment files and are never baked into the image or stored in this repository.
+- MongoDB is a single node with no published port, reachable only on the Compose network; [data-model.md § Connection and bootstrap](data-model.md#connection-and-bootstrap) records the failover posture.
+- The private repository also owns MongoDB backups and restores and the deploy history.
 
-- Two Compose stacks: `compose/production/docker-compose.yml` and `compose/preproduction/docker-compose.yml`; each runs `api`, `mongodb`, `web-admin` and `web-game` on its own bridge network.
-- `api` runs `antoinezanardi/goat-it-api:${API_TAG:-latest}` in production and `:${API_TAG:-develop}` in preproduction. `scripts/deploy-service.sh <production|preproduction> api <tag>` pulls only that image, recreates only the service with `--no-deps`, runs the readiness health check and records the tag in `~/goat-it-state/<environment>.images.env`.
-- Every service uses `restart: unless-stopped`; the API sets `stop_grace_period: 30s` and the web-game service `35s`. Docker starts at boot, so a host reboot restarts the stacks; there is no systemd unit.
-- `mongodb` is a single `mongo:8` container with no published port and is reachable only on the Compose network. [data-model.md § Connection and bootstrap](data-model.md#connection-and-bootstrap) records the failover posture.
-- Secrets are injected with `docker compose --env-file` from `~/goat-it-secrets/<environment>.env` (file `600`, directory `700`). They are not baked into the image and are not stored in this repository. The deploy scripts refuse a wrong owner or mode, or a remaining placeholder value.
-- `scripts/deploy-stack.sh <environment>` validates the Compose model, takes a lock, runs `docker compose up -d --remove-orphans`, checks the stack and appends to `~/goat-it-state/deploy-history.log`. It does not pull by default and never runs `docker compose down`, so a configuration deploy recreates only changed containers.
-- `scripts/health-check.sh <environment>` probes the API `/health` readiness endpoint, the web-admin `/` and the web-game `/healthz` on loopback. The API container healthcheck deliberately probes liveness `GET /`.
-- MongoDB backups and restores are owned by the same repository through `scripts/backup-mongodb.sh` and `scripts/restore-mongodb.sh`, with an optional off-site hook and dead-man's-switch URL.
-
-### Legacy transitional runtime
-
-The VPS still carries the pre-infra hand-managed files while the cutover is in progress:
-
-- `~/goat-it/production/docker-compose.yml` and `~/goat-it/preproduction/docker-compose.yml`;
-- `~/goat-it/update-{production,preproduction}-containers.sh` and the matching `update-containers.sh` scripts;
-- the deployment env values are inline in those host files.
-
-The legacy update script runs `docker image prune -a --force`, pulls the three application images, then `docker compose down --remove-orphans` and `up -d`. It recreates the whole stack, including MongoDB (the volume persists), and has no image-tag argument. Do not add new secrets or configuration there; the private `goat-it-infra` repository is the target and replaces this path.
+The legacy hand-managed stack is being retired. Do not add new secrets or configuration to it; the private repository is the target runtime.
 
 ## Post-deploy smoke verification
 
@@ -177,43 +197,20 @@ The probe targets the root liveness URL (`GET /`). It proves that the deployed p
 
 ## Release and rollback
 
-The release workflow publishes the API image; the host deployment and rollback are owned by the private `goat-it-infra` repository. Prefer an immutable release tag; a rollback to the mutable `latest` or `develop` tag cannot restore what ran before.
+The release workflow publishes the API image; the host deployment and rollback are owned by the private `goat-it-infra` repository. Prefer a release tag over the mutable `latest` or `develop` tag: a rollback to a mutable tag cannot restore what ran before.
 
 ### Release path
 
 1. Merge the release pull request; semantic-release creates the Git tag and GitHub release.
 2. The production workflow publishes `antoinezanardi/goat-it-api:<release-tag>` and `:latest`; the staging workflow publishes `:develop`.
-3. The target infrastructure runtime deploys the chosen tag with `scripts/deploy-service.sh` and probes `/health`. Until the cutover, the legacy workflow deploys the mutable `develop`/`latest` tags and its post-deploy gate probes only liveness `GET /`.
-4. Verify `GET /` (liveness), `GET /health` (readiness and MongoDB), the root metadata version and the deploy-history entry.
+3. The target infrastructure runtime deploys the chosen tag and probes `/health`. Until the cutover, the legacy workflow deploys the mutable `develop`/`latest` tags and its post-deploy gate probes only liveness `GET /`.
+4. Verify `GET /` (liveness), `GET /health` (readiness and MongoDB), the root metadata version and the deploy-history entry recorded by the private runbook (maintainer-visible).
 
-### Manual rollback (target runtime)
+### Manual rollback
 
-On the VPS as the deploy user:
+Use the private `goat-it-infra` runbook to redeploy the previous release tag. Find the previous tag in the GitHub releases or the Docker Hub tags; the legacy update path does not record the deployed tag. Do not run the workflow that deploys `latest` until a fixed release exists.
 
-```bash
-cd ~/goat-it-infra
-grep 'service=api' ~/goat-it-state/deploy-history.log | tail   # last deploy-service entries
-./scripts/deploy-service.sh production api <previous-tag>
-./scripts/health-check.sh production api
-```
-
-`deploy-service.sh` records the tag in `~/goat-it-state/production.images.env`; later `deploy-stack.sh` loads that file, so a rollback is not undone by the next configuration deploy. Do not run the workflow that deploys `latest` until a fixed release exists.
-
-### Manual rollback (legacy transitional runtime)
-
-Until the infra cutover completes, the production stack is the legacy `~/goat-it/production` Compose stack. Find the previous release tag in the GitHub releases or the Docker Hub tags; the legacy update script does not record the deployed tag.
-
-```bash
-cd ~/goat-it
-docker pull antoinezanardi/goat-it-api:<previous-tag>
-docker tag antoinezanardi/goat-it-api:<previous-tag> antoinezanardi/goat-it-api:latest
-cd ~/goat-it/production
-docker compose -p goat-it-production up -d --no-deps --force-recreate api
-```
-
-Verify `GET http://127.0.0.1:9696/` and `GET http://127.0.0.1:9696/health`. Do not run `update-containers.sh` during the rollback: it pulls `latest` from Docker Hub and recreates the whole stack. The next legacy deploy also pulls `latest`, so coordinate the fix; the target infrastructure procedure supersedes this workaround.
-
-### Verification after either rollback
+### Verification after rollback
 
 - `GET /` answers `200` with the expected metadata version.
 - `GET /health` answers `200` with `"status":"ok"` and `mongoose` up; a `503` means readiness is still failing.
@@ -267,15 +264,15 @@ The matrix covers the dependency and runtime failures that change the API's obse
 
 | Failure mode | API behaviour | Container health | Detection signal |
 |---|---|---|---|
-| MongoDB unavailable | `/health` answers `503` (mongoose down); data routes answer the sanitized `500` after the 5-second server-selection window | Healthy: the container probe targets liveness `GET /` | UptimeRobot email alert on `/health`; the `503` is not sent to Sentry |
+| MongoDB unavailable | `/health` answers `503` (mongoose down). When no server is selectable, a data route answers the sanitized `500` within the 5-second server-selection window; when the driver still holds an established socket, the operation waits up to the 10-second socket timeout and may answer the 15-second response deadline `503` first. | Healthy: the container probe targets liveness `GET /` | UptimeRobot email alert on `/health`; the `503` is not sent to Sentry |
 | MongoDB slow or degraded | `/health` may stay `200` while the ping succeeds; data routes can fail on `socketTimeoutMS` or the 15-second response deadline | Healthy | Sentry 500 events; no latency alert today (numeric SLOs out of scope, [#1407](https://github.com/antoinezanardi/goat-it-api/issues/1407)) |
 | Swagger documentation probe stalled (only when `SWAGGER_ENABLED=true`) | `/health` answers `503` after the 1-second documentation timeout; production leaves the flag unset | Healthy | UptimeRobot email alert on `/health`; the probe is absent when Swagger is disabled |
-| Process crash or kill | The in-flight request fails; Docker restarts the API because the restart policy is `unless-stopped` | Briefly unhealthy, then healthy | Sentry uncaught-exception event; UptimeRobot alert; `docker inspect` restart count |
+| Process crash or kill | The in-flight request fails; Docker restarts the API because the restart policy is `unless-stopped` | Briefly unhealthy, then healthy | An uncaught exception produces a Sentry event. A `SIGKILL` produces none, and a restart between two UptimeRobot checks can go unnoticed; the `docker inspect` restart count is available for manual inspection only, not as an alert. |
 | Host failure or reboot | Every endpoint is unreachable until Docker and the stacks restart; `unless-stopped` brings the containers back after boot | None while the host is down | UptimeRobot email alert; no API-side signal |
 | Bad release passes the post-deploy gate | The version stays live; the deployment job's gate passes | Healthy | No automatic detector today: deploy history and release tag, plus user reports; manual rollback per this guide; automatic rollback out of scope ([#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408)) |
 | Error tracker unreachable | Responses are unaffected; tracker events are dropped | Healthy | A missing event for a known incident; the production 5xx alert stays silent (see [Sentry failure modes](#sentry-failure-modes)) |
-| Configuration deploy (`deploy-stack.sh`) | Only changed containers are recreated; the stack health check gates the run | Healthy after the check | Deploy history and health-check output |
-| Legacy full-stack update | The whole stack is recreated, including MongoDB; a short full outage occurs | Recreated | Deploy history; the post-deploy probe; the legacy path is being retired |
+| Configuration deploy | Only changed containers are recreated; the stack health check gates the run | Healthy after the check | Deploy history and health-check output |
+| Full-stack update | The whole stack is recreated, including MongoDB; a short full outage occurs | Recreated | Deploy history; the post-deploy probe; the legacy path is being retired |
 
 ## Out of scope
 
@@ -302,4 +299,13 @@ Recorded GOAT audit decisions. /goat-audit, final-reviewer and plan-writer honor
 - **Revisit when:** the log record or tracker event carries request or content data beyond the error class, route pattern, method, status and stack frame location, or the tracker is disabled or replaced.
 - **Checklist change:** OPS-18 rewritten to "Every server-side error log carries a non-request-derived error identity (class or fixed code) and the route pattern, and the frame location only when the error carries a stack; a non-Error throw logs only the fixed error class and the route pattern, with no frame location; never the raw message, so failures can be counted and attributed per type when logs are aggregated."; IDs, counts, Core and Reach marks unchanged. Original criterion, restored if the revisit condition is met: "Every server-side error log carries enough structure — the error message and the source context — to count and attribute failures per type when logs are aggregated."
 - **Recorded by:** /goat-audit (GOAT-AUDIT-2026-11-30)
+
+### [OPS-22] Copy-pasteable rollback commands live in the private infrastructure runbook — Accepted risk (2026-12-02)
+
+- **Finding:** `docs/operations.md` documents the release path, the previous-tag lookup, the rollback contract and the post-rollback verification, but the copy-pasteable rollback commands stay in the private `goat-it-infra` runbook; the public repository does not ship the production Compose file, host environment files or deploy scripts.
+- **Decision:** Keep the public guide at the contract level and let the private runbook own the commands. The guide names the private repository as the owner and keeps the tag lookup and verification steps.
+- **Rationale:** Publishing host paths, Compose project names and deploy script names would expose maintainer-only mechanics and drift with the private repository; the operator still has the previous-tag lookup and the verification contract.
+- **Revisit when:** the production Compose file and deploy scripts move into this repository, or the private runbook becomes public.
+- **Checklist change:** OPS-22 rewritten to "The operations guide documents how a release reaches staging and production, how to find the previous release tag, the manual rollback contract and the expected verification; when the public repository does not ship the deployment files, the copy-pasteable rollback commands may live in the private infrastructure runbook, and the guide names that owner."; IDs, counts, Core and Reach marks unchanged. Original criterion, restored if the revisit condition is met: "The operations guide documents how a release reaches staging and production and the manual rollback procedure with copy-pasteable commands and the expected verification."
+- **Recorded by:** orchestrator final review (docs/align-infra-operations-security)
 

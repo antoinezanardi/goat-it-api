@@ -1,13 +1,29 @@
 # Release a Version
 
-**Audience:** maintainers preparing a release.
+The maintainer procedure for publishing a version of the Goat It API.
 
-Maintainer procedure for publishing a version of the Goat It API. The automation internals live in
-[ci-cd.md](ci-cd.md); the ruleset posture and the break-glass procedure live in
-[ci-cd.md § Repository rulesets](ci-cd.md#repository-rulesets). Branching, commits and CI are also owned by
-[ci-cd.md](ci-cd.md). The host runtime, deployment and rollback procedure are owned by the private
-`goat-it-infra` repository (maintainer access only) and summarized in
-[operations.md § Release and rollback](operations.md#release-and-rollback).
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Who can release](#who-can-release)
+- [How the version is chosen](#how-the-version-is-chosen)
+- [Release checklist](#release-checklist)
+- [Why the release pull request check can be yellow](#why-the-release-pull-request-check-can-be-yellow)
+- [Troubleshooting](#troubleshooting)
+- [Emergency merge (break-glass)](#emergency-merge-break-glass)
+
+## Audience
+
+Maintainers preparing a release.
+
+## Related guides
+
+- [ci-cd.md](ci-cd.md) — release automation, rulesets and break-glass procedure.
+- [operations.md](operations.md) — release and rollback contract.
+- [scripts.md](scripts.md) — release scripts.
+
+The host runtime, deployment and rollback procedure are owned by the private `goat-it-infra` repository (maintainer access only).
 
 ## Who can release
 
@@ -84,7 +100,9 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
 
 ### 5. Keep the release tag as the rollback target
 
-The release tag is the immutable rollback reference. Until the infra cutover, the release pipeline deploys through the legacy SSH update path; the target `goat-it-infra` runtime uses the tag with `scripts/deploy-service.sh production api <release-tag>` and verifies it with `scripts/health-check.sh production api`. After either path, verify `GET /` and `GET /health`. The full command set, the previous-tag lookup and the legacy transitional workaround are in [operations.md § Release and rollback](operations.md#release-and-rollback). Do not use a mutable `latest` or `develop` tag as the rollback target.
+The release tag is the rollback reference. Until the infra cutover, the release pipeline deploys through the legacy SSH update path; the target `goat-it-infra` runtime deploys the tag from its private runbook and verifies `/health`. After either path, verify `GET /` and `GET /health`. The previous-tag lookup and the rollback contract are in [operations.md § Release and rollback](operations.md#release-and-rollback). Do not use a mutable `latest` or `develop` tag as the rollback target.
+
+The registry does not enforce tag immutability: re-running the release-triggered workflow rebuilds the image and can repoint the release tag. Do not re-run a published release; create a new patch release instead.
 
 ### 6. If `develop` moves before the release pull request is merged
 

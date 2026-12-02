@@ -1,24 +1,26 @@
 # Unit Tests — Guidelines
 
-This guide is for contributors writing or reviewing unit and mutation tests. It owns the Vitest structure, per-file-type templates, assertion style and mutation expectations. It does not own mock factories (see [mocks.md](mocks.md)), faketories (see [faketories.md](faketories.md)), acceptance tests (see [acceptance-tests.md](acceptance-tests.md)) or file placement (see [architecture.md](architecture.md)).
+The Vitest structure, per-file-type templates, assertion style and mutation expectations.
 
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [Purpose & Location](#purpose--location)
 - [Test config](#test-config)
 - [Mutation tests](#mutation-tests)
 - [How To: write tests per file type](#how-to-write-tests-per-file-type)
-  - [General rules](#general-rules)
-  - [Controller tests](#controller-tests)
-  - [Use-case tests (application layer) or Services](#use-case-tests-application-layer-or-services)
-  - [Repository tests (persistence adapters)](#repository-tests-persistence-adapters)
-  - [Module wiring tests](#module-wiring-tests)
-  - [DTOs and Zod validators](#dtos-and-zod-validators)
-  - [Helpers and utilities (pure functions)](#helpers-and-utilities-pure-functions)
-  - [Errors (domain & infra)](#errors-domain--infra)
-  - [Mocks & Faketories (where and how)](#mocks--faketories-where-and-how)
-  - [Mocking modules vs instances](#mocking-modules-vs-instances)
-  - [Assertion style and helpers](#assertion-style-and-helpers)
+
+## Audience
+
+Contributors writing or reviewing unit and mutation tests.
+
+## Related guides
+
+- [mocks.md](mocks.md) — mock factory conventions.
+- [faketories.md](faketories.md) — randomized test-data factories.
+- [acceptance-tests.md](acceptance-tests.md) — Cucumber acceptance tests.
+- [architecture.md](architecture.md) — file placement, naming and dependency direction.
 
 ## Purpose & Location
 

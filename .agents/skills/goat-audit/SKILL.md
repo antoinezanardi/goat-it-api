@@ -249,11 +249,11 @@ Boundaries worth repeating: query and response performance → PERF; input-valid
 **Platinum gap** (inside the category section and the Platinum backlog):
 
 ```markdown
-#### [OPS-17] Error tracking — GAP (high)
+#### [OPS-21] Numeric SLOs — GAP (medium)
 
-- **Evidence:** `docs/security.md:85` — the tracker is documented as absent (#1262)
-- **Missing capability:** an error-tracking service with 5xx spike alerts and PII scrubbing
-- **Target:** wire the tracker with the privacy allow-list, then re-run OPS-17 and PRIV-10
+- **Evidence:** `docs/operations.md` — numeric SLOs are out of scope (#1407)
+- **Missing capability:** numeric SLIs/SLOs with an owner, an error budget and burn-rate alerts
+- **Target:** state the targets and owner, derive alert thresholds, then re-run OPS-21
 ```
 
 **Diff mode** (`final-reviewer`): `` `[SEC-01]` `file:line` — expected pattern (severity) ``. For `Diff: ✗` checks whose `Look` matches a changed file, or whose category is triggered and the check carries no `Look`: `` ⚠️ `[SUP-01]` `package.json` — verify in next /goat-audit (requires command) ``. A reach check that matches reports `` GAP `[OPS-17]` — <capability> `` and never blocks.

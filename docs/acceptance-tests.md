@@ -1,9 +1,11 @@
 # Acceptance Tests — Guidelines
 
-This guide is for contributors writing or reviewing Cucumber acceptance tests. It owns the acceptance stack, directory layout, world, fixtures, payloads and step conventions. It does not own unit tests (see [unit-tests.md](unit-tests.md)), mocks or faketories (see [mocks.md](mocks.md) and [faketories.md](faketories.md)), the Bruno collection (see [bruno.md](bruno.md)) or file placement (see [architecture.md](architecture.md)).
+How to write, run and review the Cucumber acceptance suite: stack, directory layout, world, fixtures, payloads and step conventions.
 
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [Purpose & Location](#purpose--location)
 - [Stack & Config](#stack--config)
 - [Directory Layout](#directory-layout)
@@ -13,11 +15,6 @@ This guide is for contributors writing or reviewing Cucumber acceptance tests. I
 - [Fixtures](#fixtures)
 - [Payloads](#payloads)
 - [Step Definitions](#step-definitions)
-  - [General Rules](#general-rules)
-  - [Given Steps](#given-steps)
-  - [When Steps](#when-steps)
-  - [Then Steps](#then-steps)
-  - [Shared Steps](#shared-steps)
 - [DataTable Helpers](#datatable-helpers)
 - [Locale Helpers](#locale-helpers)
 - [Request Helpers](#request-helpers)
@@ -25,9 +22,18 @@ This guide is for contributors writing or reviewing Cucumber acceptance tests. I
 - [Logging & Debugging](#logging--debugging)
 - [Path Aliases](#path-aliases)
 - [How To: Add a New Acceptance Test](#how-to-add-a-new-acceptance-test)
-- [Contacts & References](#contacts--references)
 
----
+## Audience
+
+Contributors writing or reviewing acceptance tests.
+
+## Related guides
+
+- [unit-tests.md](unit-tests.md) — Vitest structure, assertions and mutation expectations.
+- [mocks.md](mocks.md) — mock factory conventions.
+- [faketories.md](faketories.md) — faketory conventions.
+- [bruno.md](bruno.md) — manual API collection.
+- [architecture.md](architecture.md) — file placement, naming and dependency direction.
 
 ## Purpose & Location
 
@@ -740,13 +746,3 @@ pnpm run test:acceptance
 ```
 
 Fix any failures before merging. Acceptance tests must pass in CI alongside lint, typecheck, and unit tests.
-
----
-
-## Contacts & References
-
-- `../AGENTS.md` — repository-wide conventions and stack overview.
-- [architecture.md](architecture.md) — file placement, naming and dependency direction.
-- [unit-tests.md](unit-tests.md) — unit test guidelines.
-- [faketories.md](faketories.md) — faketory conventions.
-- [mocks.md](mocks.md) — mock factory conventions.

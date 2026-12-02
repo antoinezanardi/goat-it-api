@@ -1,9 +1,11 @@
 # Bruno Collection
 
-This guide is for developers who exercise the API manually with the Bruno collection. It owns the collection setup, environments and request conventions. It does not own the HTTP contract (see [api-contract.md](api-contract.md)), acceptance tests (see [acceptance-tests.md](acceptance-tests.md)) or operations (see [operations.md](operations.md)).
+How to set up and use the Bruno collection to exercise the API manually.
 
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [What is included](#what-is-included)
 - [Goals](#goals)
 - [Important environment variables](#important-environment-variables)
@@ -11,6 +13,16 @@ This guide is for developers who exercise the API manually with the Bruno collec
 - [Best practices used in this repo](#best-practices-used-in-this-repo)
 - [Recommendations](#recommendations)
 - [Where to find things](#where-to-find-things)
+
+## Audience
+
+Developers exercising the API manually.
+
+## Related guides
+
+- [api-contract.md](api-contract.md) — HTTP routes, DTOs and error shapes.
+- [acceptance-tests.md](acceptance-tests.md) — automated API scenarios.
+- [operations.md](operations.md) — runtime behaviour and health endpoints.
 
 ## What is included
 

@@ -1,10 +1,29 @@
 # Performance
 
-**Audience:** contributors and reviewers of query performance.
+The indexing policy, query and aggregation patterns, pagination and page-size limits, payload guidance and response caching. Every claim cites the repository file it is based on.
 
-This document records the performance posture of the Goat It API (`goat-it-api`): the indexing policy, the query and aggregation patterns used by the persistence adapters, pagination and page-size limits, payload size guidance, and the performance-relevant decisions already present in `file:docs/architecture.md`. It is based on the Mongoose schemas (`file:src/contexts/question/infrastructure/persistence/mongoose/`, `file:src/contexts/question-theme/infrastructure/persistence/mongoose/`), the repository implementations, the find DTOs (`file:src/contexts/question/application/dto/`, `file:src/contexts/question-theme/application/dto/`, `file:src/shared/application/dto/`) and the aggregation pipelines. Every claim cites the repository file it is based on.
+## Table of Contents
 
-Related guides: [architecture.md](architecture.md) for persistence boundaries, [data-model.md](data-model.md) for the schema and indexes, and [operations.md](operations.md) for runtime bounds.
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Indexing policy and current indexes](#indexing-policy-and-current-indexes)
+- [Query patterns](#query-patterns)
+- [Pagination and limits](#pagination-and-limits)
+- [Payload size guidance](#payload-size-guidance)
+- [Performance decisions in docs/architecture.md](#performance-decisions-in-docsarchitecturemd)
+- [Response caching](#response-caching)
+- [Known limitations](#known-limitations)
+- [GOAT audit decisions](#goat-audit-decisions)
+
+## Audience
+
+Contributors and reviewers of query performance.
+
+## Related guides
+
+- [architecture.md](architecture.md) — persistence boundaries.
+- [data-model.md](data-model.md) — schemas and indexes.
+- [operations.md](operations.md) — runtime bounds and failure behaviour.
 
 ## Indexing policy and current indexes
 

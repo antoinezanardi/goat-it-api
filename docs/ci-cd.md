@@ -1,38 +1,38 @@
 # CI/CD, Branching and Release Workflow
 
-**Audience:** contributors, maintainers and release operators.
-
-This document owns the repository's branch, commit, hook, pull-request, CI, release and deployment rules.
-
-File placement, naming and dependency rules belong to [architecture.md](architecture.md). Test mechanics belong to [unit-tests.md](unit-tests.md) and [acceptance-tests.md](acceptance-tests.md).
+The repository's branch, commit, hook, pull-request, CI, release, environment and deployment rules.
 
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [Branching](#branching)
 - [Commits](#commits)
 - [Pre-commit and commit-msg hooks](#pre-commit-and-commit-msg-hooks)
 - [Pull requests](#pull-requests)
 - [Repository rulesets](#repository-rulesets)
 - [Continuous integration](#continuous-integration)
-  - [Trigger and concurrency](#trigger-and-concurrency)
-  - [Job graph](#job-graph)
-  - [Acceptance test job](#acceptance-test-job)
-  - [Supply-chain security](#supply-chain-security)
 - [Release workflow](#release-workflow)
-  - [Release PR (develop → main)](#release-pr-develop--main)
-  - [Release creation (main)](#release-creation-main)
-  - [Versioning rules](#versioning-rules)
 - [Deployment](#deployment)
-  - [Staging](#staging)
-  - [Production](#production)
-  - [Docker image publication](#docker-image-publication)
-  - [Post-deploy verification](#post-deploy-verification)
 - [Schemas package publication](#schemas-package-publication)
 - [Repository hygiene workflows](#repository-hygiene-workflows)
 - [Local CI reproduction](#local-ci-reproduction)
 - [GitHub environments](#github-environments)
 - [Secrets and environments](#secrets-and-environments)
 - [GOAT audit decisions](#goat-audit-decisions)
+
+## Audience
+
+Contributors, maintainers and release operators.
+
+## Related guides
+
+- [architecture.md](architecture.md) — file placement, naming and dependency direction.
+- [unit-tests.md](unit-tests.md) — unit and mutation test mechanics.
+- [acceptance-tests.md](acceptance-tests.md) — Cucumber acceptance mechanics.
+- [release.md](release.md) — maintainer release checklist.
+- [scripts.md](scripts.md) — every `pnpm run` script.
+- [operations.md](operations.md) — runtime, health and rollback contract.
 
 ## Branching
 
@@ -316,7 +316,7 @@ The shared `deploy` composite action validates that `strict-host-key-checking` i
 - Buildx builds each image and pushes it by digest.
 - Digests are uploaded as artifacts.
 - A second job merges the per-platform digests into a multi-architecture manifest list per tag and inspects the result.
-- Authentication uses `DOCKER_HUB_USERNAME` / `DOCKER_HUB_PASSWORD`; the image name comes from the `DOCKER_REGISTRY_IMAGE` variable. The upload job does not declare an environment, so the Docker Hub credentials remain repository-level; [#1321](https://github.com/antoinezanardi/goat-it-api/issues/1321) tracks scoping them.
+- Authentication uses `DOCKER_HUB_USERNAME` / `DOCKER_HUB_PASSWORD`; the image name comes from the `DOCKER_REGISTRY_IMAGE` variable. The upload job does not declare an environment, so the Docker Hub credentials remain repository-level.
 - Base images are digest-pinned and the production `tini` package is version-pinned before any layer is built, so the published image is reproducible from a commit.
 
 ### Post-deploy verification
@@ -377,7 +377,7 @@ A job that declares `environment:` reads that environment's secrets and variable
 
 No required reviewers or wait timers are configured. The repository has a single maintainer, and GitHub does not let a user approve their own deployment; a reviewer rule would block every release. The branch/tag policy is the active environment gate, consistent with the `[CICD-14]` solo-maintainer exception.
 
-The staging and production environments also scope the server SSH secrets and the API URL variables. Docker Hub credentials remain repository-level because the reusable Docker build's upload job does not declare an environment; [#1321](https://github.com/antoinezanardi/goat-it-api/issues/1321) tracks scoping them. The branch policies are repository settings, not workflow YAML.
+The staging and production environments also scope the server SSH secrets and the API URL variables. Docker Hub credentials remain repository-level because the reusable Docker build's upload job does not declare an environment. The branch policies are repository settings, not workflow YAML.
 
 ## Secrets and environments
 
@@ -394,7 +394,7 @@ The staging and production environments also scope the server SSH secrets and th
 | `DOCKER_HUB_STAGING_IMAGE_URL`, `DOCKER_HUB_PRODUCTION_IMAGE_URL`                                                                                    | variables | Environment URLs                    |
 | `PREPRODUCTION_API_URL`, `PRODUCTION_API_URL`                                                                                                         | variables | Post-deploy liveness probe base URLs (environment-scoped) |
 
-The `*_SERVER_*` secrets and the `PREPRODUCTION_API_URL`/`PRODUCTION_API_URL` variables are environment-scoped to the matching environment. Docker Hub credentials remain repository-level because the upload job does not declare an environment; [#1321](https://github.com/antoinezanardi/goat-it-api/issues/1321) tracks scoping them. See [GitHub environments](#github-environments) for the active protection rules.
+The `*_SERVER_*` secrets and the `PREPRODUCTION_API_URL`/`PRODUCTION_API_URL` variables are environment-scoped to the matching environment. Docker Hub credentials remain repository-level because the upload job does not declare an environment. See [GitHub environments](#github-environments) for the active protection rules.
 
 ## GOAT audit decisions
 
@@ -403,7 +403,7 @@ Recorded GOAT audit decisions. /goat-audit, final-reviewer and plan-writer honor
 ### [CICD-14] Solo-maintainer review exception — Accepted risk (2026-11-26)
 
 - **Finding:** `main`, `develop` and `protected` require zero approving reviews; `.github/CODEOWNERS` is inert for merging, and the repository has a single maintainer after the dormant write collaborators are removed.
-- **Decision:** Keep `required_approving_review_count: 0` and record the solo-maintainer exception. Stale-approval dismissal and review-thread resolution stay enabled. `require_last_push_approval` stays off while the required count is 0: GitHub enforces it independently of the count, so with no other eligible approver it blocks every maintainer-authored PR (observed on release PR #1216). It turns on together with a positive required count; `require_code_owner_review` stays off.
+- **Decision:** Keep `required_approving_review_count: 0` and record the solo-maintainer exception. Stale-approval dismissal and review-thread resolution stay enabled. `require_last_push_approval` stays off while the required count is 0: GitHub enforces it independently of the count, so with no other eligible approver it blocks every maintainer-authored PR (observed on a release pull request). It turns on together with a positive required count; `require_code_owner_review` stays off.
 - **Rationale:** GitHub forbids a pull-request author from approving their own pull request; requiring one approval would block every maintainer-authored PR, and a bot approval is not a human review. The rulesets still require a pull request, green required checks and a resolved review thread. With no standing bypass, every PR must be mergeable with zero approvals and no last-push approver.
 - **Revisit when:** a second human with write or admin access is added, or `.github/CODEOWNERS` gains a second owner. Then set `required_approving_review_count: 1` on `main`, `develop` and `protected`, enable `require_last_push_approval`, keep the other flags and enable `require_code_owner_review`. At that point the default `require_extra_approval_for_unattributed_changes` setting — currently on and inert at zero approvals — makes an unattributed Copilot pull request need one more approval; keep or clear it deliberately.
 - **Checklist change:** original criterion: `[CICD-14] Required review enforced — The rulesets require at least one approving review, dismissal of stale approvals on push and approval of the last push; a single-maintainer exception is recorded as a decision.` Rewritten: `[CICD-14] Required review enforced or solo-maintainer exception recorded — The rulesets either require at least one approving review with stale-approval dismissal and last-push approval, or the decision doc records a solo-maintainer exception with a revisit trigger; stale-approval dismissal and review-thread resolution stay enabled under the exception, and last-push approval is enabled only alongside a positive required approval count.`

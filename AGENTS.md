@@ -251,18 +251,18 @@ The GOAT audit ("Greatest Of All Time" × Goat It) is the repository-wide, evide
 
 - `docs/superpowers/`        – Agent workflow artifacts: `specs/` (design specs from brainstormer), `plans/` (implementation plans from writing-plans).
 - `docs/architecture.md`     – **Canonical** file placement, naming, dependency direction and companion rules. Read before any file change.
-- `docs/ci-cd.md`            – Branching, commits, hooks, pull requests, CI and deployment.
+- `docs/ci-cd.md`            – Branching, commits, hooks, pull requests, CI, environments and deployment.
 - `docs/scripts.md`          – Every `pnpm run` script, grouped by purpose, with internal entries marked.
 - `docs/release.md`          – Step-by-step maintainer release checklist.
-- `docs/operations.md`       – Health/readiness contract, container health check, graceful shutdown and post-deploy verification.
-- `docs/security.md`         – Security posture: authentication, validation, CORS, secrets, disclosure and known limitations.
+- `docs/operations.md`       – Health/readiness contract, deployment runtime, release and rollback, failure modes and uptime monitoring.
+- `docs/security.md`         – Security posture: authentication, validation, CORS, secrets, disclosure policy and known limitations.
 - `docs/dependencies.md`     – Scoped overrides, duplicate-major inventory and dependency-audit policy.
-- `docs/privacy.md`          – Data inventory, logging/telemetry PII policy, retention and legal posture.
+- `docs/privacy.md`          – Data inventory, logging/telemetry PII policy, external processors, retention and legal posture.
 - `docs/domain-logic.md`     – Question and question-theme domain rules, invariants and error contracts.
 - `docs/performance.md`      – Indexing, query patterns, pagination and payload bounds.
 - `docs/i18n.md`             – `Accept-Language` pipeline, locales, fallback and translation completeness.
 - `docs/api-contract.md`     – HTTP surface, DTO/error conventions, Swagger, versioning and the published schemas package.
-- `docs/data-model.md`       – MongoDB collections, fields, indexes, references and migration posture.
+- `docs/data-model.md`       – MongoDB collections, fields, indexes, references, topology and migration posture.
 - `docs/audits/`             – Gitignored GOAT audit reports and run directories. Never committed.
 - `docs/bruno.md`            – Bruno API collection setup.
 - `docs/jsdoc.md`            – JSDoc scope, concise-TSDoc style, examples and enforcement.

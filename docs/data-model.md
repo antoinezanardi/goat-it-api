@@ -1,10 +1,30 @@
 # Data model
 
-**Audience:** contributors, reviewers and operators.
+The persisted MongoDB data model: collections, fields, indexes, references, aggregation pipelines, connection setup, topology and migration posture. Every claim cites a repository path that exists; known gaps are recorded under Migration posture.
 
-This document is the verified inventory of the persisted data model of `goat-it-api` (MongoDB via Mongoose, NestJS 12): the exact collections, every field with type and bounds, the indexes declared in the schemas, the references between documents and how integrity is enforced, the aggregation pipelines used for reads and statistics, the connection/bootstrap setup, and the migration posture. It was written against the code on branch `feat/goat-audit`; every claim cites a repository path that exists. Gaps found during verification are recorded at the end.
+## Table of Contents
 
-Related guides: [architecture.md](architecture.md) for boundaries and placement, [performance.md](performance.md) for query plans and indexes, and [operations.md](operations.md) for the runtime and backups.
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Connection and bootstrap](#connection-and-bootstrap)
+- [Collections](#collections)
+- [`questions` collection](#questions-collection)
+- [`question_themes` collection](#question_themes-collection)
+- [Indexes](#indexes)
+- [References and integrity](#references-and-integrity)
+- [Aggregation pipelines](#aggregation-pipelines)
+- [Document types and insert payloads](#document-types-and-insert-payloads)
+- [Migration posture](#migration-posture)
+
+## Audience
+
+Contributors, reviewers and operators.
+
+## Related guides
+
+- [architecture.md](architecture.md) — placement and persistence boundaries.
+- [performance.md](performance.md) — query plans and indexes.
+- [operations.md](operations.md) — runtime, release and backups.
 
 ## Connection and bootstrap
 
@@ -13,9 +33,9 @@ Related guides: [architecture.md](architecture.md) for boundaries and placement,
 - Environment variables `MONGODB_HOST`, `MONGODB_PORT`, `MONGODB_DATABASE` are validated by `APP_ENV_SCHEMA` in `src/infrastructure/api/config/schemas/env.schema.ts` (port 1-65535, database name regex `^[\w-]+(?<!-)$`), mirrored in `env/.env.example`.
 - Per-context persistence modules register exactly one Mongoose schema each: `QuestionPersistenceModule` (`src/contexts/question/infrastructure/persistence/question-persistence.module.ts`) and `QuestionThemePersistenceModule` (`src/contexts/question-theme/infrastructure/persistence/question-theme-persistence.module.ts`), both exporting their repository token.
 - Acceptance tests run against a throwaway MongoDB: `docker/goat-it-api-acceptance-tests/docker-compose.yml` pins the `mongo` image tag (kept current by automated dependency updates), container `mongo-acceptance-tests`, container port 27017 published on host port 27019, `MONGO_INITDB_DATABASE: goat-it-api-acceptance-tests`, a named volume `mongodb_data_container:/data/db`, and a `mongosh` ping healthcheck; started by the `docker:acceptance-tests:*` scripts in `package.json`. The host port is not the default 27017 so a developer's local MongoDB never conflicts with the acceptance container. The volume survives `docker:acceptance-tests:stop` and is discarded by `docker:acceptance-tests:reset` (`down --volumes`). No production compose file exists in this repository; the private `goat-it-infra` repository owns the production and preproduction Compose stacks, and production MongoDB is external to the API container, configured by env.
-- In the target `goat-it-infra` runtime, production and preproduction each run a single `mongo:8` container on the same host, attached only to the Compose network and publishing no port. There is no replica set, read preference or automatic failover: MongoDB is a single point of failure.
+- The target `goat-it-infra` runtime runs a single MongoDB node per environment on the same host, reachable only from the Compose network and publishing no port. There is no replica set, read preference or automatic failover: MongoDB is a single point of failure.
 - A MongoDB restart or a host failure is a full API outage. The driver's 5-second `serverSelectionTimeoutMS` bounds the fast failure, while an established-socket operation keeps its 10-second `socketTimeoutMS`. Standalone MongoDB provides no retryable writes and no multi-document transactions.
-- The target Compose stacks, host env files and the backup/restore procedure are owned by the private `goat-it-infra` repository; this repository ships neither the production Compose file nor the host secrets, and the legacy hand-managed stack is being retired.
+- The private `goat-it-infra` repository owns the Compose stacks, host environment files and the backup/restore procedure; this repository ships neither the production Compose file nor the host secrets.
 
 ## Collections
 
