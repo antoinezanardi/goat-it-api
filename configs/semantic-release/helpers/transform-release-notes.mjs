@@ -61,8 +61,12 @@ function compareDependencies(left, right) {
   return 0;
 }
 
+function escapeTableCell(value) {
+  return String(value).replaceAll("|", String.raw`\|`);
+}
+
 function formatDependencyChange(change) {
-  return `\`${change.oldVersion}\` ${CHANGE_ARROW} \`${change.updatedVersion}\``;
+  return `\`${escapeTableCell(change.oldVersion)}\` ${CHANGE_ARROW} \`${escapeTableCell(change.updatedVersion)}\``;
 }
 
 function buildDependencyTable(changes, baseReference) {
@@ -81,7 +85,7 @@ function buildDependencyTable(changes, baseReference) {
   ];
 
   for (const change of sortedChanges) {
-    lines.push(`| \`${change.name}\` | ${formatDependencyChange(change)} | ${change.category} | ${change.type} |`);
+    lines.push(`| \`${escapeTableCell(change.name)}\` | ${formatDependencyChange(change)} | ${change.category} | ${change.type} |`);
   }
   return lines.join("\n");
 }

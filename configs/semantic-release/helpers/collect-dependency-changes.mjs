@@ -48,9 +48,29 @@ const ACTION_USE_PATTERN = /^\s*(?:-\s*)?uses:\s*(?<uses>\S+)(?:\s+#\s*(?<versio
 const DOCKER_FROM_PATTERN = /^FROM\s+(?:--\S+\s+)*(?<image>\S+)/u;
 const APK_ADD_PATTERN = /\bapk\s+add\b(?<packages>.*)$/u;
 const COMPOSE_IMAGE_PATTERN = /^\s*image:\s*(?<image>\S+)\s*$/u;
+const QUOTED_SCALAR_PATTERN = /^(?<quote>["'])(?<quotedValue>.*)\k<quote>$/u;
+const MISSING_GIT_PATH_PATTERNS = [
+  /does not exist in/u,
+  /exists on disk, but not in/u,
+];
 
 function isRecord(value) {
   return typeof value === "object" && Boolean(value) && !Array.isArray(value);
+}
+
+function isMissingGitPathError(error) {
+  const stderr = error?.stderr;
+
+  return typeof stderr === "string" && MISSING_GIT_PATH_PATTERNS.some(pattern => pattern.test(stderr));
+}
+
+function unquoteScalar(value) {
+  if (typeof value !== "string") {
+    return "";
+  }
+  const match = value.match(QUOTED_SCALAR_PATTERN);
+
+  return match ? match.groups.quotedValue : value;
 }
 
 async function readGitFile(reference, path, cwd) {
@@ -58,19 +78,18 @@ async function readGitFile(reference, path, cwd) {
     const { stdout } = await execFileAsync("git", ["show", `${reference}:${path}`], { cwd, encoding: "utf8" });
 
     return stdout;
-  } catch {
-    return "";
+  } catch(error) {
+    if (isMissingGitPathError(error)) {
+      return "";
+    }
+    throw error;
   }
 }
 
 async function listGitFiles(reference, roots, cwd) {
-  try {
-    const { stdout } = await execFileAsync("git", ["ls-tree", "-r", "--name-only", reference, "--", ...roots], { cwd, encoding: "utf8" });
+  const { stdout } = await execFileAsync("git", ["ls-tree", "-r", "--name-only", reference, "--", ...roots], { cwd, encoding: "utf8" });
 
-    return stdout.split("\n").filter(Boolean);
-  } catch {
-    return [];
-  }
+  return stdout.split("\n").filter(Boolean);
 }
 
 function addOccurrence(snapshot, occurrence) {
@@ -81,11 +100,11 @@ function addOccurrence(snapshot, occurrence) {
 }
 
 function extractActionTag(reference, versionComment) {
-  if (versionComment && VERSION_TAG_PATTERN.test(versionComment)) {
-    return versionComment;
-  }
   if (VERSION_TAG_PATTERN.test(reference)) {
     return reference;
+  }
+  if (versionComment && VERSION_TAG_PATTERN.test(versionComment)) {
+    return versionComment;
   }
   return "";
 }
@@ -337,11 +356,12 @@ function collectActionLines(snapshot, content, source) {
     const match = line.match(ACTION_USE_PATTERN);
 
     if (match) {
-      const [actionPath, reference] = match.groups.uses.split("@", ACTION_REFERENCE_PART_COUNT);
+      const uses = unquoteScalar(match.groups.uses);
+      const [actionPath, reference] = uses.split("@", ACTION_REFERENCE_PART_COUNT);
       const name = getActionName(actionPath);
 
       if (name && reference) {
-        addOccurrence(snapshot, createActionOccurrence(name, source, reference, match.groups.versionComment));
+        addOccurrence(snapshot, createActionOccurrence(name, source, reference, unquoteScalar(match.groups.versionComment)));
       }
     }
   }
@@ -507,19 +527,55 @@ function compareOccurrences(base, head) {
   return comparePackageOccurrences(base, head);
 }
 
+function groupOccurrencesBySource(occurrences) {
+  const groups = Map.groupBy(occurrences, occurrence => occurrence.source);
+
+  return groups;
+}
+
+function removeUnchangedOccurrences(baseGroup, headGroup) {
+  const unmatchedBase = [];
+
+  for (const base of baseGroup) {
+    const unchangedIndex = headGroup.findIndex(head => !compareOccurrences(base, head));
+
+    if (unchangedIndex === -1) {
+      unmatchedBase.push(base);
+    } else {
+      headGroup.splice(unchangedIndex, 1);
+    }
+  }
+  return unmatchedBase;
+}
+
+function collectChangedOccurrences(baseGroup, headGroup) {
+  const unmatchedBase = removeUnchangedOccurrences(baseGroup, headGroup);
+  const changedOccurrences = [];
+
+  for (const [index, base] of unmatchedBase.entries()) {
+    const head = headGroup[index];
+
+    if (!head) {
+      break;
+    }
+    const comparison = compareOccurrences(base, head);
+
+    if (comparison) {
+      changedOccurrences.push({ base, comparison });
+    }
+  }
+  return changedOccurrences;
+}
+
 function findChangedOccurrence(baseOccurrences, headOccurrences) {
-  const headBySource = new Map(headOccurrences.map(occurrence => [occurrence.source, occurrence]));
+  const headGroups = groupOccurrencesBySource(headOccurrences);
   const candidates = [];
 
-  for (const base of baseOccurrences) {
-    const head = headBySource.get(base.source);
+  for (const [source, baseGroup] of groupOccurrencesBySource(baseOccurrences)) {
+    const headGroup = headGroups.get(source);
 
-    if (head) {
-      const comparison = compareOccurrences(base, head);
-
-      if (comparison) {
-        candidates.push({ base, comparison });
-      }
+    if (headGroup) {
+      candidates.push(...collectChangedOccurrences(baseGroup, headGroup));
     }
   }
   candidates.sort((left, right) => left.base.rank - right.base.rank);
