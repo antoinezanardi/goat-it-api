@@ -6,29 +6,28 @@ import { z } from "zod";
 import { API_RESPONSE_EXCEPTION_DTO } from "@shared/application/dto/api-response-exception/api-response-exception.dto.shape";
 
 import { REQUEST_ERROR_ROW_SCHEMA, REQUEST_VALIDATION_DETAILS_ROW_SCHEMA } from "@acceptance-features/step-definitions/shared/request/datatables/request.datatables";
-import { mapDataTableRowToValidationDetails } from "@acceptance-features/step-definitions/shared/request/helpers/request.steps.helpers";
+import { getExpectedFailureStatusCode, getExpectedSuccessStatusCode, mapDataTableRowToValidationDetails } from "@acceptance-features/step-definitions/shared/request/helpers/request.steps.helpers";
 
 import { validateDataTableAndGetFirstRow, validateDataTableAndGetRows } from "@acceptance-support/helpers/datatable.helpers";
-import { SUCCESS_HTTP_STATUSES } from "@acceptance-support/constants/http.constants";
 
 import type { ApiResponseExceptionDto } from "@shared/application/dto/api-response-exception/api-response-exception.dto.shape";
 import type { DataTable } from "@cucumber/cucumber";
 import type { GoatItWorld } from "@acceptance-support/types/world.types";
 
 Then(/^the request should have succeeded with status code (?<statusCode>\d{3})$/u, function(this: GoatItWorld, statusCode: string): void {
-  const expectedStatus = Math.trunc(Number(statusCode));
-  if (!SUCCESS_HTTP_STATUSES.includes(expectedStatus)) {
-    throw new Error(`The expected status code ${expectedStatus} is not a success status code.`);
-  }
+  const expectedStatus = getExpectedSuccessStatusCode(statusCode);
+  this.expectLastResponseJson(z.any());
+  expect(this.lastFetchResponse?.status).toBe(expectedStatus);
+});
+
+Then(/^the request should have failed with status code (?<statusCode>\d{3})$/u, function(this: GoatItWorld, statusCode: string): void {
+  const expectedStatus = getExpectedFailureStatusCode(statusCode);
   this.expectLastResponseJson(z.any());
   expect(this.lastFetchResponse?.status).toBe(expectedStatus);
 });
 
 Then(/^the request should have failed with status code (?<statusCode>\d{3}) and the response should contain the following error:$/u, function(this: GoatItWorld, statusCode: string, errorDataTable: DataTable): void {
-  const expectedStatus = Math.trunc(Number(statusCode));
-  if (SUCCESS_HTTP_STATUSES.includes(expectedStatus)) {
-    throw new Error(`The expected status code ${expectedStatus} is a success status code.`);
-  }
+  const expectedStatus = getExpectedFailureStatusCode(statusCode);
   const requestError = validateDataTableAndGetFirstRow(errorDataTable, REQUEST_ERROR_ROW_SCHEMA);
   const errorResponse = this.expectLastResponseJson<ApiResponseExceptionDto>(API_RESPONSE_EXCEPTION_DTO);
   const expectedError: Omit<ApiResponseExceptionDto, "validationDetails"> & { validationDetails?: ReturnType<typeof expect.any> } = {

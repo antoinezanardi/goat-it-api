@@ -4,7 +4,7 @@ import { FULLY_TRANSLATED_QUERY_KEY } from "@shared/application/dto/constants/tr
 import { LIMIT_QUERY_KEY } from "@shared/application/dto/constants/limit-query.dto.constants";
 import { SORT_BY_QUERY_KEY, SORT_ORDER_QUERY_KEY } from "@shared/application/dto/constants/sort-query.dto.constants";
 import { zIsFullyTranslated } from "@shared/application/dto/zod/validators/translation-completeness/translation-completeness.zod.validators";
-import { zLimit } from "@shared/application/dto/zod/validators/limit/limit.zod.validators";
+import { zUnboundedZeroLimit } from "@shared/application/dto/zod/validators/limit/limit.zod.validators";
 import { zSortOrder } from "@shared/application/dto/zod/validators/sort/sort.zod.validators";
 
 import { ADMIN_QUESTION_SORTABLE_FIELDS } from "@question/domain/constants/question.constants";
@@ -22,7 +22,7 @@ const ADMIN_FIND_QUESTIONS_QUERY_DTO = z.object({
     .describe(QUESTION_SORT_BY_DESCRIPTION)
     .meta({ example: QUESTION_SORT_BY_DEFAULT }),
   [SORT_ORDER_QUERY_KEY]: zSortOrder(),
-  [LIMIT_QUERY_KEY]: zLimit(),
+  [LIMIT_QUERY_KEY]: zUnboundedZeroLimit(),
   [QUESTION_STATUS_QUERY_KEY]: zQuestionStatus().optional(),
   [QUESTION_CATEGORY_QUERY_KEY]: zQuestionCategory().optional(),
   [QUESTION_COGNITIVE_DIFFICULTY_QUERY_KEY]: zQuestionCognitiveDifficulty().optional(),

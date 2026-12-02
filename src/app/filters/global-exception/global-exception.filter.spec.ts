@@ -7,7 +7,6 @@ import {
   HttpStatus,
   NotFoundException,
   PayloadTooLargeException,
-  ServiceUnavailableException,
   UnsupportedMediaTypeException,
 } from "@nestjs/common";
 import { ZodSerializationException, ZodValidationException } from "nestjs-zod";
@@ -558,16 +557,6 @@ describe(GlobalExceptionFilter, () => {
           }),
         }),
         expectedSentException: new UnsupportedMediaTypeException("Unsupported Media Type"),
-      },
-      {
-        test: "should map a Fastify handler timeout to the sanitized service unavailable envelope when called.",
-        exception: Object.assign(Object.create(Error.prototype) as Error, {
-          code: "FST_ERR_HANDLER_TIMEOUT",
-          name: "FastifyError",
-          statusCode: HttpStatus.SERVICE_UNAVAILABLE,
-          message: "Request timed out after 15000 ms on route '/questions/search/random'",
-        }),
-        expectedSentException: new ServiceUnavailableException("Request timed out"),
       },
       {
         test: "should send unknown exception as internal server error when called with an Error carrying an unmapped error code.",

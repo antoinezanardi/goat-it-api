@@ -6,6 +6,7 @@ import * as cacheHelpers from "@src/infrastructure/api/server/cache/helpers/cach
 import { AppConfigService } from "@src/infrastructure/api/config/providers/services/app-config.service";
 import * as corsHelpers from "@src/infrastructure/api/server/cors/helpers/cors.helpers";
 import * as fastifyHelpers from "@src/infrastructure/api/server/fastify/helpers/fastify.helpers";
+import * as responseDeadlineHelpers from "@src/infrastructure/api/server/fastify/helpers/response-deadline.helpers";
 import * as requestIdHelpers from "@src/infrastructure/api/server/request-id/helpers/request-id.helpers";
 import * as securityHeadersHelpers from "@src/infrastructure/api/server/security-headers/helpers/security-headers.helpers";
 import * as sentryHelpers from "@src/infrastructure/api/observability/sentry/helpers/sentry.helpers";
@@ -60,6 +61,7 @@ describe(bootstrap, () => {
     vi.spyOn(securityHeadersHelpers, "setupSecurityHeaders").mockReturnValue(undefined);
     vi.spyOn(securityHeadersHelpers, "setupSecurityHeadersRequestHook").mockReturnValue(undefined);
     vi.spyOn(requestIdHelpers, "setupRequestIdHooks").mockReturnValue(undefined);
+    vi.spyOn(responseDeadlineHelpers, "setupResponseDeadline").mockReturnValue(undefined);
     vi.spyOn(swaggerHelpers, "getSwaggerUrl");
     vi.spyOn(swaggerHelpers, "setupSwaggerModule").mockReturnValue(undefined);
 
@@ -154,6 +156,21 @@ describe(bootstrap, () => {
     await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
 
     expect(vi.mocked(requestIdHelpers.setupRequestIdHooks).mock.invocationCallOrder[0])
+      .toBeLessThan(vi.mocked(NestCore.NestFactory.create).mock.invocationCallOrder[0]);
+  });
+
+  it("should setup the response deadline with the fastify adapter instance when called.", async() => {
+    const fastifyAdapter = new Fastify.FastifyAdapter();
+    vi.mocked(fastifyHelpers.createFastifyAdapter).mockReturnValue(fastifyAdapter);
+    await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
+
+    expect(responseDeadlineHelpers.setupResponseDeadline).toHaveBeenCalledExactlyOnceWith(fastifyAdapter.getInstance());
+  });
+
+  it("should setup the response deadline before creating the application when called.", async() => {
+    await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
+
+    expect(vi.mocked(responseDeadlineHelpers.setupResponseDeadline).mock.invocationCallOrder[0])
       .toBeLessThan(vi.mocked(NestCore.NestFactory.create).mock.invocationCallOrder[0]);
   });
 

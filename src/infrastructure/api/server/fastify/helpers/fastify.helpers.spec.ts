@@ -26,8 +26,8 @@ describe(createFastifyAdapter, () => {
     expect(createFastifyAdapter(false).getHttpServer()).toMatchObject({ connectionsCheckingInterval: 5000 });
   });
 
-  it("should set the handler timeout to 15 seconds when called.", () => {
-    expect(createFastifyAdapter(false).getInstance().initialConfig).toMatchObject({ handlerTimeout: 15_000 });
+  it("should disable the Fastify handler timeout when called.", () => {
+    expect(createFastifyAdapter(false).getInstance().initialConfig).toMatchObject({ handlerTimeout: 0 });
   });
 
   it("should keep the application/json content type parser when called.", () => {
@@ -36,6 +36,24 @@ describe(createFastifyAdapter, () => {
 
   it("should remove the text/plain content type parser when called.", () => {
     expect(createFastifyAdapter(false).getInstance().hasContentTypeParser("text/plain")).toBeFalsy();
+  });
+
+  it("should answer a router-level 414 with the baseline security headers when called.", async() => {
+    const fastifyInstance = createFastifyAdapter(false).getInstance();
+    fastifyInstance.get("/questions/:id", () => ({ id: "question-id" }));
+
+    const response = await fastifyInstance.inject({ method: "GET", url: `/questions/${"a".repeat(101)}` });
+
+    expect(response.headers["permissions-policy"]).toBe("camera=(), microphone=(), geolocation=(), payment=(), usb=()");
+  });
+
+  it("should answer a router-level 414 with the no-store cache header when called.", async() => {
+    const fastifyInstance = createFastifyAdapter(false).getInstance();
+    fastifyInstance.get("/questions/:id", () => ({ id: "question-id" }));
+
+    const response = await fastifyInstance.inject({ method: "GET", url: `/questions/${"a".repeat(101)}` });
+
+    expect(response.headers["cache-control"]).toBe("no-store");
   });
 
   describe("client identity", () => {

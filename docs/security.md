@@ -56,7 +56,7 @@ Every request DTO is validated by the global `ZodValidationPipe` (`file:src/app/
 
 ## HTTP security headers
 
-Security headers are written by the native NestJS security hook, enabled once at bootstrap with `app.useSecurityHeaders()` (`file:src/infrastructure/api/server/security-headers/helpers/security-headers.helpers.ts`), so ordinary responses, handler and filter errors, `404`s and the router-level `400`/`414` framework errors carry its headers. Values live in `file:src/infrastructure/api/server/security-headers/constants/security-headers.constants.ts`:
+Security headers are written by the native NestJS security hook, enabled once at bootstrap with `app.useSecurityHeaders()` (`file:src/infrastructure/api/server/security-headers/helpers/security-headers.helpers.ts`), so ordinary responses, handler and filter errors and `404`s carry its headers. The root `onRequest` hook adds `Permissions-Policy` early, and two Fastify error paths are covered explicitly: a custom `clientErrorHandler` writes the baseline headers on raw `400`/`408`/`431` responses, and `frameworkErrors` applies them to router-level `400`/`414` replies (`file:src/infrastructure/api/server/fastify/helpers/fastify-error-response.helpers.ts`). Values live in `file:src/infrastructure/api/server/security-headers/constants/security-headers.constants.ts`:
 
 | Header | Value and rationale |
 |---|---|
@@ -107,7 +107,7 @@ Every request receives one server-generated identifier. `createFastifyAdapter` r
 - Two root hooks registered before `NestFactory.create()` return the value in `X-Request-Id` (`file:src/infrastructure/api/server/request-id/helpers/request-id.helpers.ts`, wired by `file:src/infrastructure/api/server/server.ts`): an `onRequest` hook that writes it on the Fastify reply and on the raw Node response before Nest middleware, so a middleware rejection answered through `writeHead` keeps it, and an `onSend` hook that covers normal replies, CORS preflight and application error replies, including `404` and the throttler `429`.
 - The header changes no status code, no body and no `Retry-After` value; no JSON shape carries the identifier, so every documented success and error contract is unchanged.
 - It is a correlation value only: never an authentication credential, never a rate-limit identity, and never derived from client input.
-- The documented transport exceptions still apply: a low-level `408` and a router-level `400`/`414` bypass the request hooks and may lack the header. The contract covers application-managed responses.
+- The documented transport exceptions still apply: a low-level `400`/`408`/`431` and a router-level `400`/`414` bypass the request hooks and may lack the header. The contract covers application-managed responses.
 
 ## Request body guard
 
@@ -118,7 +118,7 @@ Request bodies are bounded at the HTTP boundary by `createFastifyAdapter` (`file
 - `bodyParser: false` in `NEST_APPLICATION_OPTIONS` keeps Nest from registering its own parsers, and a bodyless request without `Content-Type` reaches route validation instead of being refused by a parser;
 - malformed or explicitly empty JSON returns 400, and a syntactically valid body that fails its Zod DTO keeps the existing `Invalid request payload` 400.
 
-`GlobalExceptionFilter` normalizes only the Fastify error codes it recognizes (`FST_ERR_CTP_*` and `FST_ERR_HANDLER_TIMEOUT`) and never echoes parser text, route paths or Fastify codes; the documented envelopes live in `docs/api-contract.md`. The lifecycle bounds around this guard are in `docs/operations.md`.
+`GlobalExceptionFilter` normalizes only the Fastify error codes it recognizes (`FST_ERR_CTP_*`) and never echoes parser text, route paths or Fastify codes; the documented envelopes live in `docs/api-contract.md`. The lifecycle bounds around this guard are in `docs/operations.md`.
 
 ## Vulnerability disclosure
 
@@ -159,7 +159,7 @@ The application emits four allow-listed events. Each record also carries the pin
 - `route` is the matched Fastify route template, for example `/questions/:id`, or the literal `unknown` when the request did not match a route. It never contains a path-parameter value or a query string.
 - The allow-listed event fields never carry the API key, a header, the request body, a query value, a path-parameter value, a client address or a user-agent. The pino request binding described above is separate from those fields, and its `req.url` can contain a path-parameter value on a parameterized route.
 - `request.throttled` is tier-agnostic: the library does not expose the tier name at the rejection point, and its storage key and tracker are never logged.
-- Explicit 5xx `HttpException`s, the `503` handler timeout, `404`/`409` responses and Fastify body-parser `400`s do not emit a security event; only the generic unknown-error branch emits `request.error`.
+- Explicit 5xx `HttpException`s, the `503` response deadline, `404`/`409` responses and Fastify body-parser `400`s do not emit a security event; only the generic unknown-error branch emits `request.error`.
 
 ## Error tracking
 
@@ -173,8 +173,7 @@ Unexpected server errors and process crashes are reported to a Sentry SaaS proje
 
 ## Known limitations
 
-- **Fastify's 15-second handler timeout does not bound body-bearing requests (POST/PATCH).** Those handlers have no routed-handler deadline; the mechanism is in `docs/operations.md`.
-- **Some transport-level responses bypass the application headers.** Fastify's low-level `408` is written over the raw socket before the request hooks and before `GlobalExceptionFilter` (`docs/operations.md`), so it carries no security header, no `Cache-Control` and no `Permissions-Policy`. A router-level `400`/`414` answer also skips the request hooks: the adapter writes the Nest security headers on that path, but the response carries no `Permissions-Policy`, no `Cache-Control` and no `Vary`. An edge-owned policy is the only remaining way to cover the rest.
+- **Transport-level responses carry the baseline security and cache headers, but not `X-Request-Id`.** A low-level `400`/`408`/`431` is written by the custom `clientErrorHandler` and a router-level `400`/`414` by `frameworkErrors`, so both carry the security matrix and the cache policy; the request identifier stays application-managed only (`docs/operations.md`).
 - **`Strict-Transport-Security` (HSTS) is emitted statically, including on direct plain-HTTP responses.** The proxy peer is trusted for client-address resolution, but the security-header hook still writes a static and `includeSubDomains`/`preload`-free `max-age=31536000` value and does not gate it on `request.protocol`. The public path terminates TLS at the proxy, public HTTP is redirected to HTTPS, and the operator rollout publishes the API port on host loopback only. Revisit if the app listener becomes publicly reachable over HTTP or a scheme-gated policy is adopted.
 - **A second uncaught exception during the tracker shutdown window is printed raw to stderr.** When a second exception arrives while the first Sentry client close is pending (bounded to two seconds), the SDK's `logAndExitProcess` bypasses the application `onFatalError` and writes the raw error to stderr. It is not sent to the tracker.
 - **No `SECURITY.md`.** The repository has no security policy file yet; private vulnerability reporting is enabled on GitHub.
