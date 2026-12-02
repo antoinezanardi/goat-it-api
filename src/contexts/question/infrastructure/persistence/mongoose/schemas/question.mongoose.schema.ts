@@ -1,6 +1,7 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 
 import { DEFAULT_MONGOOSE_SCHEMA_OPTIONS } from "@shared/infrastructure/persistence/mongoose/constants/mongoose.constants";
+import { createMongooseArrayLengthValidator } from "@shared/infrastructure/persistence/mongoose/helpers/array-length.mongoose.helpers";
 import { LOCALES } from "@shared/domain/value-objects/locale/locale.constants";
 
 import { QUESTION_MONGOOSE_COLLECTION_NAME, QUESTION_THEME_USAGE_PERSISTENCE_FIELDS } from "@question/contracts/persistence/question.persistence.contracts.constants";
@@ -25,8 +26,7 @@ class QuestionMongooseSchema {
   @Prop({
     required: true,
     type: [QUESTION_THEME_ASSIGNMENT_MONGOOSE_SCHEMA],
-    minItems: QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS,
-    maxItems: QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS,
+    validate: createMongooseArrayLengthValidator(QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS, QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS, "themes"),
   })
   public themes!: QuestionThemeAssignmentMongooseSchema[];
 
@@ -72,8 +72,7 @@ class QuestionMongooseSchema {
   @Prop({
     required: true,
     type: [String],
-    minItems: QUESTION_SOURCE_URLS_MIN_ITEMS,
-    maxItems: QUESTION_SOURCE_URLS_MAX_ITEMS,
+    validate: createMongooseArrayLengthValidator(QUESTION_SOURCE_URLS_MIN_ITEMS, QUESTION_SOURCE_URLS_MAX_ITEMS, "sourceUrls"),
   })
   public sourceUrls!: string[];
 

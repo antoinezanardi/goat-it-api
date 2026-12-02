@@ -1094,7 +1094,7 @@
             "properties": {
               "goat-it-docs": {
                 "additionalProperties": false,
-                "description": "Health details of the API Documentation endpoint",
+                "description": "Health details of the API Documentation endpoint, when Swagger is enabled",
                 "properties": {
                   "message": {
                     "description": "Optional message providing additional information about the health status when it is not up",
@@ -1150,8 +1150,7 @@
               }
             },
             "required": [
-              "mongoose",
-              "goat-it-docs"
+              "mongoose"
             ],
             "type": "object"
           },
@@ -4716,7 +4715,7 @@
     },
     "/health": {
       "get": {
-        "description": "Check the readiness of the application by pinging the database and the documentation endpoint.",
+        "description": "Check the readiness of the application by pinging the database and, when Swagger is enabled, the documentation endpoint.",
         "operationId": "HealthController_check",
         "parameters": [],
         "responses": {

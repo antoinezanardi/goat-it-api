@@ -2,6 +2,7 @@ import { DocumentBuilder, SwaggerModule } from "@nestjs/swagger";
 import { cleanupOpenApiDoc } from "nestjs-zod";
 
 import { API_KEY_HEADER } from "@src/infrastructure/api/auth/constants/auth.constants";
+import { DEPLOYMENT_NODE_ENV } from "@src/infrastructure/api/config/constants/env.constants";
 import {
   SWAGGER_API_KEY_SCHEME_DESCRIPTION,
   SWAGGER_API_KEY_SCHEME_NAME,
@@ -15,6 +16,15 @@ import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type { OpenAPIObject, SwaggerCustomOptions } from "@nestjs/swagger";
 
 const packageJson = readPackageJson();
+
+/**
+ * Tells whether the boot warning about a publicly reachable documentation surface must be emitted.
+ *
+ * The warning fires only when Swagger is enabled in a production runtime; outside production the documentation routes are expected to stay open.
+ */
+function shouldWarnAboutSwaggerProductionExposure(isSwaggerEnabled: boolean): boolean {
+  return isSwaggerEnabled && process.env.NODE_ENV === DEPLOYMENT_NODE_ENV;
+}
 
 /**
  * Resolves the documentation URL against the server origin, so the health probe targets the same path the Swagger module is mounted on.
@@ -64,4 +74,5 @@ export {
   getSwaggerConfig,
   createSwaggerDocument,
   setupSwaggerModule,
+  shouldWarnAboutSwaggerProductionExposure,
 };

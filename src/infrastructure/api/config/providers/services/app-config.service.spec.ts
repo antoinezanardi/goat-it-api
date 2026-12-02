@@ -1,12 +1,12 @@
 import { ConfigService } from "@nestjs/config";
 import { Test } from "@nestjs/testing";
 
-import * as authHelpers from "@src/infrastructure/api/auth/helpers/auth.helpers";
+import * as configModuleHelpers from "@src/infrastructure/api/config/helpers/config-module.helpers";
 import { AppConfigService } from "@src/infrastructure/api/config/providers/services/app-config.service";
 
 import { createMockedNestConfigService } from "@mocks/infrastructure/api/config/providers/services/nest-config.service.mock";
 
-import { createFakeCorsConfigFromEnv, createFakeLocalizationConfigFromEnv, createFakeMongoDatabaseConfigFromEnv, createFakeServerConfigFromEnv, createFakeThrottlerConfigFromEnv } from "@faketories/infrastructure/api/config/config.faketory";
+import { createFakeAuthenticationConfigFromEnv, createFakeCorsConfigFromEnv, createFakeLocalizationConfigFromEnv, createFakeMongoDatabaseConfigFromEnv, createFakeServerConfigFromEnv, createFakeThrottlerConfigFromEnv } from "@faketories/infrastructure/api/config/config.faketory";
 
 import type { MockInstance } from "vitest";
 import type { TestingModule } from "@nestjs/testing";
@@ -18,9 +18,9 @@ describe(AppConfigService, () => {
     services: {
       nestConfig: ReturnType<typeof createMockedNestConfigService>;
     };
-    helpers: {
-      hashApiKey: MockInstance<typeof authHelpers.hashApiKey>;
-      createApiKeyValidator: MockInstance<typeof authHelpers.createApiKeyValidator>;
+    authenticationConfig: AuthenticationConfigFromEnv;
+    spies: {
+      getAuthenticationConfig: MockInstance<typeof configModuleHelpers.getAuthenticationConfig>;
     };
   };
 
@@ -33,12 +33,15 @@ describe(AppConfigService, () => {
     process.env.ADMIN_API_KEY = adminApiKey;
     process.env.GAME_API_KEY = gameApiKey;
 
+    const authenticationConfig = createFakeAuthenticationConfigFromEnv();
+
     mocks = {
       services: {
         nestConfig: createMockedNestConfigService({
           SERVER_HOST: "127.0.0.1",
           SERVER_PORT: 8080,
           CORS_ORIGIN: "everywhere",
+          SWAGGER_ENABLED: true,
           MONGODB_HOST: "localhost",
           MONGODB_PORT: 27_018,
           MONGODB_DATABASE: "goat-it-test",
@@ -52,9 +55,10 @@ describe(AppConfigService, () => {
           GAME_API_KEY: gameApiKey,
         }),
       },
-      helpers: {
-        hashApiKey: vi.spyOn(authHelpers, "hashApiKey").mockReturnValue("hashed-api-key"),
-        createApiKeyValidator: vi.spyOn(authHelpers, "createApiKeyValidator").mockReturnValue(() => true),
+      authenticationConfig,
+      spies: {
+        getAuthenticationConfig: vi.spyOn(configModuleHelpers, "getAuthenticationConfig")
+          .mockReturnValue(authenticationConfig),
       },
     };
     const module: TestingModule = await Test.createTestingModule({
@@ -131,6 +135,20 @@ describe(AppConfigService, () => {
     });
   });
 
+  describe("isSwaggerEnabled", () => {
+    it("should return the swagger flag from env when called.", () => {
+      expect(services.appConfig.isSwaggerEnabled).toBe(true);
+    });
+
+    it("should throw error when the swagger flag is not defined.", () => {
+      mocks.services.nestConfig.getOrThrow.mockImplementation(() => {
+        throw new Error("SWAGGER_ENABLED is not defined");
+      });
+
+      expect(() => services.appConfig.isSwaggerEnabled).toThrow("SWAGGER_ENABLED is not defined");
+    });
+  });
+
   describe("mongoDbConfig", () => {
     it("should return mongo database config from env when called.", () => {
       const mongoDatabaseConfig = createFakeMongoDatabaseConfigFromEnv({
@@ -189,56 +207,13 @@ describe(AppConfigService, () => {
   });
 
   describe("authenticationConfig", () => {
-    it("should return authentication config from env when called.", () => {
-      expect(services.appConfig.authenticationConfig).toStrictEqual<AuthenticationConfigFromEnv>({
-        admin: {
-          apiKeyValidator: expect.any(Function) as () => boolean,
-        },
-        game: {
-          apiKeyValidator: expect.any(Function) as () => boolean,
-        },
-      });
+    it("should return the authentication config cached from the validated environment when called.", () => {
+      expect(services.appConfig.authenticationConfig).toStrictEqual(mocks.authenticationConfig);
     });
   });
 
-  // Acceptable as private method is accessed via bracket notation for symbol-based describe (U3/HP2).
-  // oxlint-disable-next-line typescript/dot-notation
-  describe(AppConfigService.prototype["computeAuthenticationConfigCache"], () => {
-    it("should throw error when one of the required env vars is not defined.", () => {
-      mocks.services.nestConfig.getOrThrow.mockImplementation(() => {
-        throw new Error("API_KEY_HMAC_SECRET is not defined");
-      });
-
-      expect(() => services.appConfig["computeAuthenticationConfigCache"]()).toThrow("API_KEY_HMAC_SECRET is not defined");
-    });
-
-    it.each<{ test: string; callIndex: number; expectedApiKey: string }>([
-      {
-        test: "should call hashApiKey for adminApiKey when config service is created.",
-        callIndex: 1,
-        expectedApiKey: "valid-admin-api-key-of-sufficient-length",
-      },
-      {
-        test: "should call hashApiKey for gameApiKey when config service is created.",
-        callIndex: 2,
-        expectedApiKey: "valid-game-api-key-of-sufficient-length",
-      },
-    ])("$test", ({ callIndex, expectedApiKey }) => {
-      expect(mocks.helpers.hashApiKey).toHaveBeenNthCalledWith(callIndex, expectedApiKey, "valid-hmac-secret-of-sufficient-length");
-    });
-
-    it.each<{ test: string; callIndex: number }>([
-      {
-        test: "should call createApiKeyValidator for adminApiKey when config service is created.",
-        callIndex: 1,
-      },
-      {
-        test: "should call createApiKeyValidator for gameApiKey when config service is created.",
-        callIndex: 2,
-      },
-    ])("$test", ({ callIndex }) => {
-      expect(mocks.helpers.createApiKeyValidator).toHaveBeenNthCalledWith(callIndex, "hashed-api-key", "valid-hmac-secret-of-sufficient-length");
-    });
+  it.each<string>(["API_KEY_HMAC_SECRET", "ADMIN_API_KEY", "GAME_API_KEY"])("should not read %s from ConfigService when created.", envKey => {
+    expect(mocks.services.nestConfig.getOrThrow).not.toHaveBeenCalledWith(envKey);
   });
 
   // Acceptable as private method is accessed via bracket notation for symbol-based describe (U3/HP2).
@@ -246,15 +221,15 @@ describe(AppConfigService, () => {
   describe(AppConfigService["removeSensitiveEnvVariables"], () => {
     it.each<{ test: string; envVarName: string }>([
       {
-        test: "should delete api key hmac secret when computing authentication config cache.",
+        test: "should delete api key hmac secret when the service is created.",
         envVarName: "API_KEY_HMAC_SECRET",
       },
       {
-        test: "should delete admin api key when computing authentication config cache.",
+        test: "should delete admin api key when the service is created.",
         envVarName: "ADMIN_API_KEY",
       },
       {
-        test: "should delete game api key when computing authentication config cache.",
+        test: "should delete game api key when the service is created.",
         envVarName: "GAME_API_KEY",
       },
     ])("$test", ({ envVarName }) => {

@@ -8,7 +8,7 @@ import { captureSentryException, closeSentryClient, initSentrySdk } from "@src/i
 import { readPackageJson } from "@shared/infrastructure/helpers/package-json/package-json.helpers";
 
 import type { NodeOptions } from "@sentry/nestjs";
-import type { AppEnv } from "@src/infrastructure/api/config/types/env.types";
+import type { RuntimeAppEnv } from "@src/infrastructure/api/config/types/env.types";
 import type { SentryErrorContext, SentryErrorEvent, SentryExceptionValue, SentryIntegration, SentryStackFrame, SentryTags, SentryUncaughtExceptionIntegrationOptions } from "@src/infrastructure/api/observability/sentry/helpers/sentry.helpers.types";
 
 function pickAllowedSentryTags(tags: SentryErrorEvent["tags"]): SentryTags {
@@ -198,7 +198,7 @@ function createSentryIntegrations(defaultIntegrations: SentryIntegration[]): Sen
  *
  * The release is the version of the `package.json` shipped in the runtime image, so no build-time variable is needed. `debug: false` overrides the SDK's ambient `SENTRY_DEBUG` fallback, so no event payload is ever printed. `tracesSampleRate` and `tracesSampler` are deliberately absent: any defined rate would enable tracing.
  */
-function createSentryInitOptions(appEnv: AppEnv): NodeOptions {
+function createSentryInitOptions(appEnv: RuntimeAppEnv): NodeOptions {
   return {
     dsn: appEnv.SENTRY_DSN,
     environment: appEnv.SENTRY_ENVIRONMENT,

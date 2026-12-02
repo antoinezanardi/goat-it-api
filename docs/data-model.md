@@ -28,7 +28,7 @@ Schema: `src/contexts/question/infrastructure/persistence/mongoose/schemas/quest
 | Field | Type | Constraints |
 |---|---|---|
 | `_id` | ObjectId | primary key from schema options (base type `MongooseCollectionSchemaBase`, `src/shared/infrastructure/persistence/mongoose/types/mongoose.types.ts`) |
-| `themes` | array of `QuestionThemeAssignmentMongooseSchema` | required; `minItems: 1`, `maxItems: 3` (`QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS`/`_MAX_ITEMS`) |
+| `themes` | array of `QuestionThemeAssignmentMongooseSchema` | required; custom `validate` enforces 1–3 items (`QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS`/`_MAX_ITEMS`) |
 | `themes[].themeId` | `Types.ObjectId` | required; no `ref` (nothing calls `populate()`; the pipeline resolves themes with `$lookup`) (`question-theme-assignment.mongoose.schema.ts`) |
 | `themes[].isPrimary` | Boolean | required, default `false` |
 | `themes[].isHint` | Boolean | required, default `false` |
@@ -44,7 +44,7 @@ Schema: `src/contexts/question/infrastructure/persistence/mongoose/schemas/quest
 | `author.gameId` | `Types.ObjectId` | required when `author.role` is `game`; rejected on `admin`/`ai` |
 | `author.name` | String | optional |
 | `status` | String | required; enum `QUESTION_STATUSES = ["pending", "active", "archived", "rejected"]` |
-| `sourceUrls` | String array | required; `minItems: 1`, `maxItems: 5` (`QUESTION_SOURCE_URLS_MIN/MAX_ITEMS`); the API accepts only `http(s)` URLs |
+| `sourceUrls` | String array | required; custom `validate` enforces 1–5 items (`QUESTION_SOURCE_URLS_MIN/MAX_ITEMS`); the API accepts only `http(s)` URLs |
 | `applicableLocales` | String array | optional, default `undefined`; values enum `LOCALES` (`src/shared/domain/value-objects/locale/locale.constants.ts`) |
 | `rejection` | `QuestionRejectionMongooseSchema` | optional (`question-rejection.mongoose.schema.ts`) |
 | `rejection.type` | String | required when present; enum `QUESTION_REJECTION_TYPES = ["inappropriate-content", "incorrect-information", "poor-quality", "duplicate-question", "other"]` |
@@ -88,7 +88,7 @@ The previous standalone `questions.themes.themeId` index is no longer declared: 
   - Theme existence on assignment is validated through the published `FindQuestionThemeByIdUseCase` / `GetQuestionThemesByIdsOrThrowUseCase` (published surface register, `docs/architecture.md` §5.2).
   - Archive protection: `QuestionThemeReferencedByLiveQuestionsError` (409 via `GlobalExceptionFilter`) when the theme still has live questions; `CountLiveQuestionsByThemeIdUseCase` counts `pending + active` (`src/contexts/question/infrastructure/persistence/mongoose/repository/question.mongoose.repository.ts` `countLiveByThemeId`).
   - Question creation rejects archived themes via `ReferencedQuestionThemeArchivedError` (`docs/architecture.md` §5.3).
-  - The 3-theme maximum and 1-theme minimum are enforced by the conditional assignment writes; the domain read checks provide the fast error path. The schema `minItems`/`maxItems` validators document the creation-time invariant but are not the authority on updates (`docs/architecture.md` §5.5).
+  - The 3-theme maximum and 1-theme minimum are enforced by the conditional assignment writes; the domain read checks provide the fast error path. The schema `validate` functions reject out-of-range documents on Mongoose-validated writes (`create`/`save`/`validate`), but they are not update guards (`runValidators` is off) and direct driver inserts/restores bypass them; the conditional filters and the DTOs remain the authority for API writes (`docs/architecture.md` §5.5). A collection-level `$jsonSchema` validator would also reject direct driver writes; it is deferred to the versioned migration procedure tracked by #1412.
   - Cross-context consistency is deliberately best-effort (no distributed transaction, `docs/architecture.md` §5.5). Assignment and removal are conditional single-document writes: assignment filters on `_id`, the theme-not-assigned guard and the array-size bound; removal filters on `_id`, an existing non-primary assignment and the minimum-size bound. Primary assignment and promotion are single update pipelines that demote every other assignment in the same atomic write, so a reader never observes two primary themes. A no-match write returns `undefined` and the caller re-evaluates the stored state to surface the blocking invariant.
   - There is no hard delete: no repository method and no HTTP route deletes a question or theme. A manually deleted theme leaves an orphan reference; the question read throws `QuestionPersistenceMappingError` and the API answers 500 instead of a raw `TypeError`.
 

@@ -97,7 +97,7 @@ The example file uses `MONGODB_HOST=0.0.0.0`, a bind-style address; if your Mong
 pnpm run start:dev
 ```
 
-The API listens on `http://localhost:3000` (`SERVER_PORT`) and serves the Swagger UI at `http://localhost:3000/docs`.
+The API listens on `http://localhost:3000` (`SERVER_PORT`) and serves the Swagger UI at `http://localhost:3000/docs` when `SWAGGER_ENABLED=true` (the example environment enables it).
 
 The dev server compiles with `SWC` and executes the output through the `tsx/esm` loader, so the path aliases and extensionless imports resolve on Node ESM.
 

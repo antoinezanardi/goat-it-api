@@ -24,7 +24,7 @@ export class HealthController {
   @ApiOperation({
     tags: [SWAGGER_TAGS.APP],
     summary: "Check application health",
-    description: "Check the readiness of the application by pinging the database and the documentation endpoint.",
+    description: "Check the readiness of the application by pinging the database and, when Swagger is enabled, the documentation endpoint.",
   })
   @ZodResponse({
     status: HttpStatus.OK,

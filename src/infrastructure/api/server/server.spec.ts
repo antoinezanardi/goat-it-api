@@ -9,6 +9,7 @@ import * as fastifyHelpers from "@src/infrastructure/api/server/fastify/helpers/
 import * as requestIdHelpers from "@src/infrastructure/api/server/request-id/helpers/request-id.helpers";
 import * as securityHeadersHelpers from "@src/infrastructure/api/server/security-headers/helpers/security-headers.helpers";
 import * as sentryHelpers from "@src/infrastructure/api/observability/sentry/helpers/sentry.helpers";
+import { SWAGGER_PRODUCTION_EXPOSURE_WARNING } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
 import * as swaggerHelpers from "@src/infrastructure/api/server/swagger/helpers/swagger.helpers";
 import { bootstrap } from "@src/infrastructure/api/server/server";
 
@@ -33,7 +34,11 @@ describe(bootstrap, () => {
     };
   };
 
+  const originalNodeEnv: { value?: string } = {};
+
   beforeEach(() => {
+    originalNodeEnv.value = process.env.NODE_ENV;
+
     mocks = {
       services: {
         config: createMockedAppConfigService({
@@ -72,6 +77,14 @@ describe(bootstrap, () => {
       getUrl: vi.fn<() => Promise<string>>().mockResolvedValue("http://mocked-host:9090"),
       enableCors: vi.fn<() => INestApplication>(),
     } as unknown as INestApplication);
+  });
+
+  afterEach(() => {
+    if (originalNodeEnv.value === undefined) {
+      Reflect.deleteProperty(process.env, "NODE_ENV");
+    } else {
+      process.env.NODE_ENV = originalNodeEnv.value;
+    }
   });
 
   it("should create from NestFactory when called.", async() => {
@@ -184,6 +197,51 @@ describe(bootstrap, () => {
     await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
 
     expect(swaggerHelpers.setupSwaggerModule).toHaveBeenCalledExactlyOnceWith(expect.any(Object));
+  });
+
+  it("should not setup swagger module when swagger is disabled.", async() => {
+    mocks.services.config.isSwaggerEnabled = false;
+
+    await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
+
+    expect(swaggerHelpers.setupSwaggerModule).not.toHaveBeenCalled();
+  });
+
+  it("should not get the swagger url when swagger is disabled.", async() => {
+    mocks.services.config.isSwaggerEnabled = false;
+
+    await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
+
+    expect(swaggerHelpers.getSwaggerUrl).not.toHaveBeenCalled();
+  });
+
+  it("should not log the swagger documentation path when swagger is disabled.", async() => {
+    mocks.services.config.isSwaggerEnabled = false;
+    const app = await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
+
+    expect(app.get(Logger).log).toHaveBeenCalledOnce();
+  });
+
+  it("should warn about the public documentation routes when swagger is enabled in production.", async() => {
+    process.env.NODE_ENV = "production";
+    const app = await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
+
+    expect(app.get(Logger).warn).toHaveBeenCalledExactlyOnceWith(SWAGGER_PRODUCTION_EXPOSURE_WARNING);
+  });
+
+  it("should not warn about the public documentation routes when swagger is disabled in production.", async() => {
+    process.env.NODE_ENV = "production";
+    mocks.services.config.isSwaggerEnabled = false;
+    const app = await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
+
+    expect(app.get(Logger).warn).not.toHaveBeenCalled();
+  });
+
+  it("should not warn about the public documentation routes when swagger is enabled outside production.", async() => {
+    process.env.NODE_ENV = "development";
+    const app = await bootstrap(MockedAppModule, TRUST_PROXY_FROM_ENV);
+
+    expect(app.get(Logger).warn).not.toHaveBeenCalled();
   });
 
   it("should setup the security headers when called.", async() => {

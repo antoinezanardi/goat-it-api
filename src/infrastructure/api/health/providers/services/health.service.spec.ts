@@ -82,6 +82,16 @@ describe(HealthService, () => {
       expect(mocks.services.docsHealth.pingCheck).toHaveBeenCalledOnce();
     });
 
+    it("should not include the goat-it-docs health check when swagger is disabled.", async() => {
+      mocks.services.appConfig.isSwaggerEnabled = false;
+
+      await services.health.checkAppHealth();
+
+      const healthCheckFunctions = mocks.services.health.check.mock.calls[0][0];
+
+      expect(healthCheckFunctions).toHaveLength(1);
+    });
+
     it("should throw a sanitized service unavailable exception when health check service throws a service unavailable exception.", async() => {
       mocks.services.health.check.mockRejectedValueOnce(new ServiceUnavailableException({
         status: "error",

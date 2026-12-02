@@ -9,7 +9,7 @@ Architecture and file placement are owned by [Architecture](architecture.md); CI
 
 | Endpoint       | Meaning                                                                                                       | Success                                  | Failure                    |
 |----------------|---------------------------------------------------------------------------------------------------------------|------------------------------------------|----------------------------|
-| `GET /health`  | Readiness: the process answers **and** its MongoDB connection and Swagger documentation endpoint are reachable. | `200` with the `AppHealthDto` body.       | `503` with a generic error. |
+| `GET /health`  | Readiness: the process answers **and** its MongoDB connection is reachable; the Swagger documentation endpoint is also checked when `SWAGGER_ENABLED=true`. | `200` with the `AppHealthDto` body.       | `503` with a generic error. |
 | `HEAD /health` | Same readiness check as `GET`, without a response body.                                                        | `200`, same headers as `GET`, no body.    | `503`, same headers as `GET`, no body. |
 
 - Fastify 5 exposes HEAD routes for GET handlers by default (`exposeHeadRoutes: true`), and NestJS runs the same handler. `HEAD /health` therefore performs the same checks and returns the same status and application headers as `GET`, with no body.
@@ -22,15 +22,15 @@ Architecture and file placement are owned by [Architecture](architecture.md); CI
 | Check                   | Mechanism                                                                                                                        | Meaning                                                                                                                |
 |-------------------------|----------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
 | MongoDB                 | Terminus `MongooseHealthIndicator.pingCheck("mongoose")`                                                                         | The application can reach the database configured through `MONGODB_HOST`, `MONGODB_PORT` and `MONGODB_DATABASE`.       |
-| Swagger documentation   | Terminus `FetchHealthIndicator.pingCheck("goat-it-docs", <local docs URL>).withTimeout(1000)`                                    | The same process serves the Swagger module at `/docs`. This is a same-process HTTP call, not an external dependency.   |
+| Swagger documentation   | Terminus `FetchHealthIndicator.pingCheck("goat-it-docs", <local docs URL>).withTimeout(1000)`                                    | When `SWAGGER_ENABLED=true`, the same process serves the Swagger module at `/docs`; the probe is omitted when the flag is false. This is a same-process HTTP call, not an external dependency.   |
 
-Both probes are bounded so a stalled dependency cannot hang the readiness call: Terminus bounds the MongoDB ping to a default 1000 ms timeout, and the documentation probe applies `withTimeout(DOCS_ENDPOINT_HEALTH_CHECK_TIMEOUT_MS)` to its `FetchHealthIndicator` attempt, which aborts the in-flight native `fetch` after 1000 ms (`file:src/infrastructure/api/health/constants/health.constants.ts`). A `/docs` handler that stalls or drip-feeds its body therefore becomes a `503` after about one second instead of blocking `/health`.
+The MongoDB probe, and the documentation probe when enabled, are bounded so a stalled dependency cannot hang the readiness call: Terminus bounds the MongoDB ping to a default 1000 ms timeout, and the documentation probe applies `withTimeout(DOCS_ENDPOINT_HEALTH_CHECK_TIMEOUT_MS)` to its `FetchHealthIndicator` attempt, which aborts the in-flight native `fetch` after 1000 ms (`file:src/infrastructure/api/health/constants/health.constants.ts`). A `/docs` handler that stalls or drip-feeds its body therefore becomes a `503` after about one second instead of blocking `/health`.
 
 Not checked: disk, memory, CPU, queues, external services, authentication configuration, migrations and data integrity. Add a check only when it represents a real dependency the process cannot serve without.
 
 ### Status contract
 
-- `200`: the aggregated status is `ok` or `degraded`. The body is the `AppHealthDto` shape with per-component details.
+- `200`: the aggregated status is `ok` or `degraded`. The body is the `AppHealthDto` shape with per-component details; `goat-it-docs` is present only when `SWAGGER_ENABLED=true`.
 - `503`: the aggregated status is `error` or `shutting_down`. The body is generic and never contains MongoDB or documentation error text, URLs, stack traces, connection strings or component details:
 
   ```json
@@ -50,7 +50,7 @@ Every application response carries the security-header matrix and `Cache-Control
 
 - a reverse proxy, a CDN or a corporate intermediary must forward these headers and must not cache an API response; do not enable a caching layer until a caching design lands;
 - the only cacheable responses are the game assets under `/public/`, which keep `Cache-Control: public, max-age=0`, `ETag` and `Last-Modified` so a client revalidates instead of re-downloading; do not expect a positive `max-age` or `immutable` there;
-- a missing asset (`/public/unknown`), a Swagger asset under `/docs/**` and every error answer `no-store`;
+- a missing asset (`/public/unknown`), a Swagger asset under `/docs/**` (when Swagger is enabled) and every error answer `no-store`;
 - the low-level `408` is written by the connection handler before the application hooks, so it carries no security, cache or `Permissions-Policy` header, and a router-level `400`/`414` keeps the NestJS security headers but carries no `Permissions-Policy`, no `Cache-Control` and no `Vary`; never use either to verify the policy. The request-identifier header follows the same rule: application-managed responses carry `X-Request-Id`, while the low-level `408` and a router-level `400`/`414` may lack it — never verify the ID contract through those paths.
 
 A deployed `GET /health` answer carries `strict-transport-security: max-age=31536000`, `cache-control: no-store` and `vary: Accept-Language`; a game asset under `/public/` instead carries `cache-control: public, max-age=0` with `etag` and `last-modified`. Verify those headers on an application-managed response, never through the low-level `408` or a router-level `400`/`414`.
@@ -97,7 +97,7 @@ GET http://127.0.0.1:${SERVER_PORT}/
 
 The probe targets the IPv4 loopback because the server binds `0.0.0.0`; Alpine resolves `localhost` to `::1` first, which the IPv4 listener does not accept.
 
-This is intentionally **liveness**, not readiness: the container becomes unhealthy only when the Node process stops answering. A MongoDB or Swagger outage does not mark the container unhealthy and does not trigger a restart on platforms that restart unhealthy containers. `/health` remains the readiness probe for load balancers, orchestrators and external monitors.
+This is intentionally **liveness**, not readiness: the container becomes unhealthy only when the Node process stops answering. A MongoDB outage, or a Swagger outage when the documentation probe is enabled, does not mark the container unhealthy and does not trigger a restart on platforms that restart unhealthy containers. `/health` remains the readiness probe for load balancers, orchestrators and external monitors.
 
 If dependency-based restarts are preferred over keeping a healthy process alive during a database outage, point `HEALTHCHECK` at `/health` and accept that MongoDB downtime restarts the API. Never point a container liveness probe at `/health` while relying on that endpoint for readiness monitoring.
 
@@ -146,7 +146,7 @@ The staging and production workflows run the `health-check` composite action as 
 - only HTTP `200` passes; every other status, timeout or connection error keeps retrying;
 - after the last failed attempt the step exits non-zero and fails the deployment job.
 
-The probe targets the root liveness URL (`GET /`). It proves that the deployed process answers. It does **not** prove MongoDB readiness (use `/health` for that), does not verify a build SHA and does not roll back. The API URL variables must be set to the public base URL of each environment.
+The probe targets the root liveness URL (`GET /`). It proves that the deployed process answers. It does **not** prove MongoDB readiness (use `/health` for that), does not verify a build SHA and does not roll back. The API URL variables must be set to the public base URL of each environment. When `SWAGGER_ENABLED` is unset (the deployment default), verify manually or externally that `GET /docs` and `GET /docs-json` answer `404` and that `GET /health` answers `200` with only the `mongoose` detail. A deployment that deliberately enables Swagger logs the public-exposure warning at boot (`src/infrastructure/api/server/server.ts`); keep the flag unset unless that exposure is intended.
 
 ## External uptime monitoring
 
