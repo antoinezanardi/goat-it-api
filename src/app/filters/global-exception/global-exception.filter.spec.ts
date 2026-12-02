@@ -12,7 +12,7 @@ import {
 import { ZodSerializationException, ZodValidationException } from "nestjs-zod";
 import { ZodError } from "zod";
 
-import * as sentryHelpers from "@src/infrastructure/api/observability/sentry/helpers/sentry.helpers";
+import * as sentryHelpers from "@src/infrastructure/api/observability/sentry/helpers/sentry/sentry.helpers";
 
 import { GENERIC_INTERNAL_SERVER_ERROR_BODY } from "@app/filters/global-exception/constants/global-exception.constants";
 import { GlobalExceptionFilter } from "@app/filters/global-exception/global-exception.filter";

@@ -1,7 +1,7 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
-import { getAuthenticationConfig } from "@src/infrastructure/api/config/helpers/config-module.helpers";
+import { getAuthenticationConfig } from "@src/infrastructure/api/config/helpers/config-module/config-module.helpers";
 
 import type { AuthenticationConfigFromEnv, CorsConfigFromEnv, LocalizationConfigFromEnv, MongoDatabaseConfigFromEnv, ServerConfigFromEnv, ThrottlerConfigFromEnv } from "@src/infrastructure/api/config/types/config.types";
 

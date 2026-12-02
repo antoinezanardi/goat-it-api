@@ -1,6 +1,6 @@
 import { Test } from "@nestjs/testing";
 
-import * as authHelpers from "@src/infrastructure/api/auth/helpers/auth.helpers";
+import * as authHelpers from "@src/infrastructure/api/auth/helpers/auth/auth.helpers";
 import { GameApiKeyGuard } from "@src/infrastructure/api/auth/providers/guards/game-api-key/game-api-key.guard";
 import { AppConfigService } from "@src/infrastructure/api/config/providers/services/app-config.service";
 

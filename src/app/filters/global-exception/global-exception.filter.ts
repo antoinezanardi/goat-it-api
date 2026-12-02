@@ -14,7 +14,7 @@ import {
 } from "@nestjs/common";
 import { ZodError } from "zod";
 
-import { captureServerError } from "@src/infrastructure/api/observability/sentry/helpers/sentry.helpers";
+import { captureServerError } from "@src/infrastructure/api/observability/sentry/helpers/sentry/sentry.helpers";
 
 import { GENERIC_INTERNAL_SERVER_ERROR_BODY, NON_ERROR_THROWN, SENTRY_CAPTURE_FAILED_LOG_MESSAGE, UNKNOWN_SENTRY_CONTEXT_VALUE } from "@app/filters/global-exception/constants/global-exception.constants";
 import { getErrorStackFrames } from "@app/filters/global-exception/helpers/error-stack/error-stack.helpers";

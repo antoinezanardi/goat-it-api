@@ -1016,7 +1016,7 @@
     // ---- Override for mongoose helpers -----
     {
       "files": [
-        "**/src/**/mongoose/**/helpers/*.ts"
+        "**/src/**/mongoose/**/helpers/**/*.ts"
       ],
       "rules": {
         "unicorn/no-null": "off"

@@ -1,7 +1,7 @@
 import { ConfigService } from "@nestjs/config";
 import { Test } from "@nestjs/testing";
 
-import * as configModuleHelpers from "@src/infrastructure/api/config/helpers/config-module.helpers";
+import * as configModuleHelpers from "@src/infrastructure/api/config/helpers/config-module/config-module.helpers";
 import { AppConfigService } from "@src/infrastructure/api/config/providers/services/app-config.service";
 
 import { createMockedNestConfigService } from "@mocks/infrastructure/api/config/providers/services/nest-config.service.mock";

@@ -1,4 +1,4 @@
-import * as ConfigModuleHelpers from "@src/infrastructure/api/config/helpers/config-module.helpers";
+import * as ConfigModuleHelpers from "@src/infrastructure/api/config/helpers/config-module/config-module.helpers";
 import * as Server from "@src/infrastructure/api/server/server";
 
 import { AppModule } from "@app/app.module";

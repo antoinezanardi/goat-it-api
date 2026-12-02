@@ -1,13 +1,13 @@
 import { NestFactory } from "@nestjs/core";
 import { Logger } from "nestjs-pino";
 
-import { initializeSentry } from "@src/infrastructure/api/observability/sentry/helpers/sentry.helpers";
+import { initializeSentry } from "@src/infrastructure/api/observability/sentry/helpers/sentry/sentry.helpers";
 import { setupResponseCachePolicy } from "@src/infrastructure/api/server/cache/helpers/cache.helpers";
 import { AppConfigService } from "@src/infrastructure/api/config/providers/services/app-config.service";
 import { NEST_APPLICATION_OPTIONS } from "@src/infrastructure/api/server/constants/server.constants";
 import { createCorsConfig } from "@src/infrastructure/api/server/cors/helpers/cors.helpers";
-import { createFastifyAdapter } from "@src/infrastructure/api/server/fastify/helpers/fastify.helpers";
-import { setupResponseDeadline } from "@src/infrastructure/api/server/fastify/helpers/response-deadline.helpers";
+import { createFastifyAdapter } from "@src/infrastructure/api/server/fastify/helpers/fastify/fastify.helpers";
+import { setupResponseDeadline } from "@src/infrastructure/api/server/fastify/helpers/response-deadline/response-deadline.helpers";
 import { setupRequestIdHooks } from "@src/infrastructure/api/server/request-id/helpers/request-id.helpers";
 import { setupSecurityHeaders, setupSecurityHeadersRequestHook } from "@src/infrastructure/api/server/security-headers/helpers/security-headers.helpers";
 import { SWAGGER_PRODUCTION_EXPOSURE_WARNING } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";

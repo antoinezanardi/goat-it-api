@@ -1,7 +1,7 @@
 import { Prop, Schema, SchemaFactory } from "@nestjs/mongoose";
 
 import { DEFAULT_MONGOOSE_SCHEMA_OPTIONS } from "@shared/infrastructure/persistence/mongoose/constants/mongoose.constants";
-import { createMongooseArrayLengthValidator } from "@shared/infrastructure/persistence/mongoose/helpers/array-length.mongoose.helpers";
+import { createMongooseArrayLengthValidator } from "@shared/infrastructure/persistence/mongoose/helpers/array-length/array-length.mongoose.helpers";
 import { LOCALES } from "@shared/domain/value-objects/locale/locale.constants";
 
 import { QUESTION_MONGOOSE_COLLECTION_NAME, QUESTION_THEME_USAGE_PERSISTENCE_FIELDS } from "@question/contracts/persistence/question.persistence.contracts.constants";
