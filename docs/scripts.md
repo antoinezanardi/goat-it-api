@@ -1,8 +1,27 @@
 # Package scripts
 
-Reference for every `pnpm run` script declared in `package.json`, grouped by purpose. Entries marked **internal** are invoked only by Git hooks, CI or other scripts rather than as a contributor workflow.
+Every `pnpm run` script declared in `package.json`, grouped by purpose. Entries marked **internal** are invoked only by Git hooks, CI or other scripts rather than as a contributor workflow.
 
-Related guides: [CI/CD, branching and release workflow](ci-cd.md) for the hook and CI orchestration, and [acceptance tests](acceptance-tests.md) for the dedicated MongoDB setup.
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Install and build](#install-and-build)
+- [Run](#run)
+- [Lint and repository checks](#lint-and-repository-checks)
+- [Tests](#tests)
+- [Git, pull request and release helpers](#git-pull-request-and-release-helpers)
+- [Docker](#docker)
+
+## Audience
+
+Contributors adding or changing package scripts.
+
+## Related guides
+
+- [ci-cd.md](ci-cd.md) — hook and CI orchestration.
+- [acceptance-tests.md](acceptance-tests.md) — dedicated MongoDB setup.
+- [release.md](release.md) — release procedure.
 
 ## Install and build
 

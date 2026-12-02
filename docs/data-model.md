@@ -1,6 +1,30 @@
 # Data model
 
-This document is the verified inventory of the persisted data model of `goat-it-api` (MongoDB via Mongoose, NestJS 12): the exact collections, every field with type and bounds, the indexes declared in the schemas, the references between documents and how integrity is enforced, the aggregation pipelines used for reads and statistics, the connection/bootstrap setup, and the migration posture. It was written against the code on branch `feat/goat-audit`; every claim cites a repository path that exists. Gaps found during verification are recorded at the end.
+The persisted MongoDB data model: collections, fields, indexes, references, aggregation pipelines, connection setup, topology and migration posture. Every claim cites a repository path that exists; known gaps are recorded under Migration posture.
+
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Connection and bootstrap](#connection-and-bootstrap)
+- [Collections](#collections)
+- [`questions` collection](#questions-collection)
+- [`question_themes` collection](#question_themes-collection)
+- [Indexes](#indexes)
+- [References and integrity](#references-and-integrity)
+- [Aggregation pipelines](#aggregation-pipelines)
+- [Document types and insert payloads](#document-types-and-insert-payloads)
+- [Migration posture](#migration-posture)
+
+## Audience
+
+Contributors, reviewers and operators.
+
+## Related guides
+
+- [architecture.md](architecture.md) — placement and persistence boundaries.
+- [performance.md](performance.md) — query plans and indexes.
+- [operations.md](operations.md) — runtime, release and backups.
 
 ## Connection and bootstrap
 
@@ -8,7 +32,10 @@ This document is the verified inventory of the persisted data model of `goat-it-
 - Connection options: `serverSelectionTimeoutMS: 5000`, `connectTimeoutMS: 5000`, `socketTimeoutMS: 10000`, `retryDelay: 3000`, `retryAttempts: 5` (`src/infrastructure/database/constants/database.constants.ts`) and `bufferCommands: false` (`src/infrastructure/database/providers/database.service.ts`); connection lifecycle listeners log "connected"/"disconnected" (`database.service.ts`). `socketTimeoutMS` (from `DATABASE_SOCKET_TIMEOUT_MS`) bounds inactivity on an established socket after the handshake — the handshake itself keeps the 5-second `connectTimeoutMS`. It is not a total query deadline: the driver may retry a read once, and a command with ongoing socket activity can outlast it. A socket timeout reaches the client as the generic sanitized `500`. Model-operation buffering is disabled: a query or write issued while MongoDB is unavailable fails within the 5-second `serverSelectionTimeoutMS` with the sanitized `500` when the driver cannot select a server, instead of waiting up to the Mongoose default buffering window. An operation sent on a socket the driver still considers usable waits up to `socketTimeoutMS` before it fails, and a retryable read may start another server-selection window; `/health` still answers `503` in about one second.
 - Environment variables `MONGODB_HOST`, `MONGODB_PORT`, `MONGODB_DATABASE` are validated by `APP_ENV_SCHEMA` in `src/infrastructure/api/config/schemas/env.schema.ts` (port 1-65535, database name regex `^[\w-]+(?<!-)$`), mirrored in `env/.env.example`.
 - Per-context persistence modules register exactly one Mongoose schema each: `QuestionPersistenceModule` (`src/contexts/question/infrastructure/persistence/question-persistence.module.ts`) and `QuestionThemePersistenceModule` (`src/contexts/question-theme/infrastructure/persistence/question-theme-persistence.module.ts`), both exporting their repository token.
-- Acceptance tests run against a throwaway MongoDB: `docker/goat-it-api-acceptance-tests/docker-compose.yml` pins the `mongo` image tag (kept current by automated dependency updates), container `mongo-acceptance-tests`, container port 27017 published on host port 27019, `MONGO_INITDB_DATABASE: goat-it-api-acceptance-tests`, a named volume `mongodb_data_container:/data/db`, and a `mongosh` ping healthcheck; started by the `docker:acceptance-tests:*` scripts in `package.json`. The host port is not the default 27017 so a developer's local MongoDB never conflicts with the acceptance container. The volume survives `docker:acceptance-tests:stop` and is discarded by `docker:acceptance-tests:reset` (`down --volumes`). No production compose file exists in the repository — production MongoDB is external, configured by env.
+- Acceptance tests run against a throwaway MongoDB: `docker/goat-it-api-acceptance-tests/docker-compose.yml` pins the `mongo` image tag (kept current by automated dependency updates), container `mongo-acceptance-tests`, container port 27017 published on host port 27019, `MONGO_INITDB_DATABASE: goat-it-api-acceptance-tests`, a named volume `mongodb_data_container:/data/db`, and a `mongosh` ping healthcheck; started by the `docker:acceptance-tests:*` scripts in `package.json`. The host port is not the default 27017 so a developer's local MongoDB never conflicts with the acceptance container. The volume survives `docker:acceptance-tests:stop` and is discarded by `docker:acceptance-tests:reset` (`down --volumes`). No production compose file exists in this repository; the private `goat-it-infra` repository owns the production and preproduction Compose stacks, and production MongoDB is external to the API container, configured by env.
+- The target `goat-it-infra` runtime runs a single MongoDB node per environment on the same host, reachable only from the Compose network and publishing no port. There is no replica set, read preference or automatic failover: MongoDB is a single point of failure.
+- A MongoDB restart or a host failure is a full API outage. The driver's 5-second `serverSelectionTimeoutMS` bounds the fast failure, while an established-socket operation keeps its 10-second `socketTimeoutMS`. Standalone MongoDB provides no retryable writes and no multi-document transactions.
+- The private `goat-it-infra` repository owns the Compose stacks, host environment files and the backup/restore procedure; this repository ships neither the production Compose file nor the host secrets.
 
 ## Collections
 

@@ -1,6 +1,34 @@
 # API contract
 
-This document is the verified inventory of the actual HTTP surface of `goat-it-api` (NestJS 12 + Fastify 5, Zod validation): every route with its exact prefix taken from the controller decorators, the DTO/validation conventions, the unified error shape produced by `GlobalExceptionFilter`, the query-string conventions (limit, sort, filters), Swagger at `/docs`, and the published `@goat-it/schemas` package. Every claim cites a repository path that exists. Gaps found during verification are recorded as Known limitations at the end.
+The verified HTTP surface of `goat-it-api` (NestJS 12 + Fastify 5, Zod validation): routes, DTO and validation conventions, the unified error shape, query-string conventions, Swagger and the published `@goat-it/schemas` package. Every claim cites a repository path that exists; known gaps are recorded under Known limitations.
+
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Framework and bootstrap](#framework-and-bootstrap)
+- [Route inventory](#route-inventory)
+- [Authentication](#authentication)
+- [DTO and validation conventions](#dto-and-validation-conventions)
+- [Unified error shape](#unified-error-shape)
+- [Query conventions: limit, sort, filters](#query-conventions-limit-sort-filters)
+- [Localization](#localization)
+- [Response headers and caching](#response-headers-and-caching)
+- [Rate limiting](#rate-limiting)
+- [Swagger at `/docs`](#swagger-at-docs)
+- [Published package `@goat-it/schemas`](#published-package-goat-itschemas)
+- [Known limitations](#known-limitations)
+
+## Audience
+
+Contributors, reviewers and API consumers.
+
+## Related guides
+
+- [architecture.md](architecture.md) — placement and layer boundaries.
+- [security.md](security.md) — authentication, headers and rate limits.
+- [operations.md](operations.md) — runtime behaviour and health endpoints.
+- [packages/schemas/README.md](../packages/schemas/README.md) — the published `@goat-it/schemas` package.
 
 ## Framework and bootstrap
 

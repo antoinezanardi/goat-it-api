@@ -307,15 +307,16 @@ This script removes numbered diffhunk links (e.g., `[[1]](diffhunk://...)`) from
 - **[Architecture and file-placement conventions](docs/architecture.md)** — where every file belongs, how it is named and what may depend on it.
 - **[JSDoc guide](docs/jsdoc.md)** — JSDoc scope, concise-TSDoc style, examples and enforcement.
 - **[API contract](docs/api-contract.md)** — HTTP surface, DTO and error conventions, Swagger and the published schemas package.
-- **[Data model](docs/data-model.md)** — MongoDB collections, fields, indexes, references and migration posture.
+- **[Data model](docs/data-model.md)** — MongoDB collections, fields, indexes, references, topology and migration posture.
 - **[Domain logic](docs/domain-logic.md)** — question and question-theme domain rules, invariants and error contracts.
 - **[Performance](docs/performance.md)** — indexing, query patterns, pagination and payload bounds.
 - **[Internationalization](docs/i18n.md)** — `Accept-Language` pipeline, locales, fallback and translation completeness.
-- **[Security](docs/security.md)** — authentication, validation, CORS, secrets, disclosure and known limitations.
+- **[Security](docs/security.md)** — authentication, validation, CORS, secrets, disclosure policy and known limitations.
+- **[Security policy](SECURITY.md)** — supported versions, private vulnerability reporting and the response target.
 - **[Dependencies](docs/dependencies.md)** — scoped overrides, duplicate-major inventory and dependency-audit policy.
-- **[Privacy](docs/privacy.md)** — data inventory, logging and telemetry PII policy, retention and legal posture.
-- **[Operations](docs/operations.md)** — health/readiness contract, container health check, graceful shutdown and post-deploy verification.
-- **[CI/CD, branching and release workflow](docs/ci-cd.md)** — branches, commits, hooks, pull requests, CI and deployment.
+- **[Privacy](docs/privacy.md)** — data inventory, logging and telemetry PII policy, external processors, retention and legal posture.
+- **[Operations](docs/operations.md)** — health/readiness contract, deployment runtime, rollback, failure modes and uptime monitoring.
+- **[CI/CD, branching and release workflow](docs/ci-cd.md)** — branches, commits, hooks, pull requests, CI, environments and deployment.
 - **[Release procedure](docs/release.md)** — step-by-step maintainer checklist for publishing a version.
 - **[Package scripts](docs/scripts.md)** — every `pnpm run` script, grouped by purpose, with internal hook/CI-only entries marked.
 - **[Bruno collection](docs/bruno.md)** — API collection setup and usage.

@@ -1,24 +1,11 @@
 # Architecture and File-Placement Conventions
 
-This guide is the canonical reference for **where a repository file belongs, how it is named, what may depend on it, and which companion files belong with it**.
-
-It answers placement questions for every first-party file class in `goat-it-api` (NestJS 12 + Fastify 5 + Mongoose + Zod, ESM, hexagonal architecture). Detailed mechanics live in their own guides:
-
-- [ci-cd.md](ci-cd.md) — branching, commits, hooks, pull requests, CI, deployment.
-- [release.md](release.md) — maintainer release checklist.
-- [scripts.md](scripts.md) — every `pnpm run` script, grouped by purpose, with internal entries marked.
-- [jsdoc.md](jsdoc.md) — JSDoc scope and concise-TSDoc style.
-- [unit-tests.md](unit-tests.md) — Vitest unit-test conventions per file type.
-- [acceptance-tests.md](acceptance-tests.md) — Cucumber, fixtures, payloads and step definitions.
-- [faketories.md](faketories.md) — shared test-data factories.
-- [mocks.md](mocks.md) — typed unit-test mock factories.
-- [bruno.md](bruno.md) — Bruno API collection.
-- [packages/schemas/README.md](../packages/schemas/README.md) — `@goat-it/schemas` entrypoints and usage.
-
-Those guides own their detailed procedures; this guide owns architecture, placement, naming, dependency direction and enforcement.
+The canonical reference for where a repository file belongs, how it is named, what may depend on it and which companion files belong with it. It covers every first-party file class in `goat-it-api` (NestJS 12 + Fastify 5 + Mongoose + Zod, ESM, hexagonal architecture). The related guides own their detailed procedures; this guide owns architecture, placement, naming, dependency direction and enforcement.
 
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [1. Purpose and vocabulary](#1-purpose-and-vocabulary)
 - [2. Top-level map](#2-top-level-map)
 - [3. Dependency rules](#3-dependency-rules)
@@ -34,6 +21,24 @@ Those guides own their detailed procedures; this guide owns architecture, placem
 - [13. Accepted exceptions](#13-accepted-exceptions)
 - [14. Framework references](#14-framework-references)
 - [15. Agent and workflow compliance](#15-agent-and-workflow-compliance)
+- [GOAT audit decisions](#goat-audit-decisions)
+
+## Audience
+
+Contributors, reviewers and agents.
+
+## Related guides
+
+- [ci-cd.md](ci-cd.md) — branching, commits, hooks, pull requests, CI and deployment.
+- [release.md](release.md) — maintainer release checklist.
+- [scripts.md](scripts.md) — every `pnpm run` script, grouped by purpose.
+- [jsdoc.md](jsdoc.md) — JSDoc scope and concise-TSDoc style.
+- [unit-tests.md](unit-tests.md) — Vitest unit-test conventions per file type.
+- [acceptance-tests.md](acceptance-tests.md) — Cucumber, fixtures, payloads and step definitions.
+- [faketories.md](faketories.md) — shared test-data factories.
+- [mocks.md](mocks.md) — typed unit-test mock factories.
+- [bruno.md](bruno.md) — Bruno API collection.
+- [packages/schemas/README.md](../packages/schemas/README.md) — `@goat-it/schemas` entrypoints and usage.
 
 ## 1. Purpose and vocabulary
 

@@ -1,8 +1,27 @@
 # Privacy and compliance
 
-This document records the privacy and compliance posture of the Goat It API (`goat-it-api`), the headless NestJS backend serving the Goat It web game. The API has no user accounts, no sessions, no cookies and no analytics: today it persists only quiz content — questions and question themes — and no structured player or user personal data. The optional free-text `author.name` and `rejection.comment` fields may incidentally contain personal data; their access, correction and erasure path is the manual procedure under [Data-subject requests](#data-subject-requests). Compliance obligations for player interactions sit with the consuming web game, not with this API. Every claim cites the repository file it is based on. Error tracking is the only external processor, and its allow-list is recorded under Logs and error tracking.
+The privacy and compliance posture of the API: data inventory, logging and telemetry policy, external processors, retention and legal position. The API has no user accounts, sessions, cookies or analytics; it persists only quiz content, and the optional free-text `author.name` and `rejection.comment` fields may incidentally contain personal data. Every claim cites the repository file it is based on.
 
-Last reviewed: 2026-12-01.
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Data inventory](#data-inventory)
+- [Data minimization and retention](#data-minimization-and-retention)
+- [Logs and error tracking](#logs-and-error-tracking)
+- [Third parties and data transfers](#third-parties-and-data-transfers)
+- [GDPR and legal posture](#gdpr-and-legal-posture)
+- [GOAT audit decisions](#goat-audit-decisions)
+
+## Audience
+
+Maintainers and privacy reviewers.
+
+## Related guides
+
+- [security.md](security.md) — application controls.
+- [operations.md](operations.md) — error tracking and uptime monitoring.
+- [dependencies.md](dependencies.md) — supply chain.
 
 ## Data inventory
 
@@ -80,11 +99,11 @@ During the SDK's two-second shutdown window, a second uncaught exception is prin
 - The API writes JSON logs to stdout; there is no in-app log store, rotation or retention policy. Retention, rotation and reader access are owned by the deployment host/platform, which must apply its own retention window and access control.
 - Request logs carry only the allow-listed fields.
 - Tracker events are retained by the Sentry project administration under the term recorded in Error tracking; the host log stream and the tracker have separate retention owners.
-- Last reviewed: 2026-12-01.
+- Last reviewed: 2026-12-02.
 
 ## Third parties and data transfers
 
-Sentry (SaaS) is the only external processor. It receives the allow-listed error events described in Error tracking and never quiz content, request data or personal data. Its data region, the DPA and the retention terms are chosen and reviewed by the maintainer before either environment is deployed; this document records them once confirmed and never assumes a region, a retention value or a signed agreement. MongoDB is self-hosted rather than a managed service: configuration is a plain host/port/database (`env/.env.example`), the acceptance suite runs a local `mongo` container (`docker/goat-it-api-acceptance-tests/docker-compose.yml`), and production deploys over SSH to a self-hosted server (`.github/workflows/deploy-to-production.yml`). `package.json` contains no analytics, telemetry, email, CDN or managed-database dependency. Quiz content therefore never leaves the deployment to a third-party processor.
+Sentry (SaaS) and UptimeRobot are the only external processors. Sentry receives the allow-listed error events described in Error tracking and never quiz content, request data or personal data. UptimeRobot periodically requests the public `/health` readiness endpoint and receives only the status and response body from that request, never quiz content, request data or player personal data. Separately, the maintainer's use of the UptimeRobot service exposes account details and service access logs, including IP addresses, to UptimeRobot under its own privacy terms; the monitor configuration itself carries only the maintainer alert contact. The Sentry data region, the DPA and the retention terms are chosen and reviewed by the maintainer before either environment is deployed; this document records them once confirmed and never assumes a region, a retention value or a signed agreement. MongoDB is self-hosted rather than a managed service: configuration is a plain host/port/database (`env/.env.example`), the acceptance suite runs a local `mongo` container (`docker/goat-it-api-acceptance-tests/docker-compose.yml`), and production deploys over SSH to a self-hosted server (`.github/workflows/deploy-to-production.yml`). `package.json` contains no analytics, telemetry, email, CDN or managed-database dependency. Quiz content therefore never leaves the deployment to a third-party processor.
 
 If the deployment ever moves to a managed database or adds another processor, this section must be updated at the same time with the processor, the transferred data and the applicable agreement.
 

@@ -1,35 +1,38 @@
 # CI/CD, Branching and Release Workflow
 
-This document owns the repository's branch, commit, hook, pull-request, CI, release and deployment rules.
-
-File placement, naming and dependency rules belong to [architecture.md](architecture.md). Test mechanics belong to [unit-tests.md](unit-tests.md) and [acceptance-tests.md](acceptance-tests.md).
+The repository's branch, commit, hook, pull-request, CI, release, environment and deployment rules.
 
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [Branching](#branching)
 - [Commits](#commits)
 - [Pre-commit and commit-msg hooks](#pre-commit-and-commit-msg-hooks)
 - [Pull requests](#pull-requests)
 - [Repository rulesets](#repository-rulesets)
 - [Continuous integration](#continuous-integration)
-  - [Trigger and concurrency](#trigger-and-concurrency)
-  - [Job graph](#job-graph)
-  - [Acceptance test job](#acceptance-test-job)
-  - [Supply-chain security](#supply-chain-security)
 - [Release workflow](#release-workflow)
-  - [Release PR (develop → main)](#release-pr-develop--main)
-  - [Release creation (main)](#release-creation-main)
-  - [Versioning rules](#versioning-rules)
 - [Deployment](#deployment)
-  - [Staging](#staging)
-  - [Production](#production)
-  - [Docker image publication](#docker-image-publication)
-  - [Post-deploy verification](#post-deploy-verification)
 - [Schemas package publication](#schemas-package-publication)
 - [Repository hygiene workflows](#repository-hygiene-workflows)
 - [Local CI reproduction](#local-ci-reproduction)
+- [GitHub environments](#github-environments)
 - [Secrets and environments](#secrets-and-environments)
 - [GOAT audit decisions](#goat-audit-decisions)
+
+## Audience
+
+Contributors, maintainers and release operators.
+
+## Related guides
+
+- [architecture.md](architecture.md) — file placement, naming and dependency direction.
+- [unit-tests.md](unit-tests.md) — unit and mutation test mechanics.
+- [acceptance-tests.md](acceptance-tests.md) — Cucumber acceptance mechanics.
+- [release.md](release.md) — maintainer release checklist.
+- [scripts.md](scripts.md) — every `pnpm run` script.
+- [operations.md](operations.md) — runtime, health and rollback contract.
 
 ## Branching
 
@@ -286,10 +289,12 @@ A commit with `!` after its type, or with a `BREAKING CHANGE:` footer, analyzes 
 
 ## Deployment
 
+The application workflows publish images and run the post-deploy gate. The host runtime, Compose stacks, env files, deploy scripts and rollback procedure are owned by the private `goat-it-infra` repository (maintainer access only); the SSH update path described below is the legacy transitional path until the infra cutover completes.
+
 ### Staging
 
 - Trigger: push to `develop`.
-- Docker images are published with the `develop` tag for `linux/amd64` and `linux/arm64` in the `Docker Image Staging` environment.
+- Docker images are published with the `develop` tag for `linux/amd64` and `linux/arm64` in the `Docker Image Staging` environment, which allows only the `develop` branch.
 - After publication, the `deploy-to-preproduction` job connects to the preproduction server over SSH and runs the remote update script. It uses the `PREPRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PREPRODUCTION_SERVER_SSH_USER`, `PREPRODUCTION_SERVER_SSH_ADDRESS`, `PREPRODUCTION_SERVER_KNOWN_HOSTS` and `PREPRODUCTION_UPDATE_SCRIPT_FULL_PATH` secrets.
 - After the deploy, it probes `PREPRODUCTION_API_URL` with the post-deploy health check.
 - The workflow is named "Deploy To Staging"; the target server is the preproduction one.
@@ -297,7 +302,7 @@ A commit with `!` after its type, or with a `BREAKING CHANGE:` footer, analyzes 
 ### Production
 
 - Trigger: GitHub `release: created` event (a release is created by semantic-release when `main` is updated).
-- Docker images are published with the release tag and `latest` for `linux/amd64` and `linux/arm64` in the `Docker Image Production` environment.
+- Docker images are published with the release tag and `latest` for `linux/amd64` and `linux/arm64` in the `Docker Image Production` environment, which allows the `main` branch and release tags matching `v*`.
 - After publication, the `deploy-to-production` job connects to the production server over SSH and runs the remote update script using the `PRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PRODUCTION_SERVER_SSH_USER`, `PRODUCTION_SERVER_SSH_ADDRESS`, `PRODUCTION_SERVER_KNOWN_HOSTS` and `PRODUCTION_UPDATE_SCRIPT_FULL_PATH` secrets.
 - After the deploy, it probes `PRODUCTION_API_URL` with the post-deploy health check.
 
@@ -311,7 +316,7 @@ The shared `deploy` composite action validates that `strict-host-key-checking` i
 - Buildx builds each image and pushes it by digest.
 - Digests are uploaded as artifacts.
 - A second job merges the per-platform digests into a multi-architecture manifest list per tag and inspects the result.
-- Authentication uses `DOCKER_HUB_USERNAME` / `DOCKER_HUB_PASSWORD`; the image name comes from the `DOCKER_REGISTRY_IMAGE` variable.
+- Authentication uses `DOCKER_HUB_USERNAME` / `DOCKER_HUB_PASSWORD`; the image name comes from the `DOCKER_REGISTRY_IMAGE` variable. The upload job does not declare an environment, so the Docker Hub credentials remain repository-level.
 - Base images are digest-pinned and the production `tini` package is version-pinned before any layer is built, so the published image is reproducible from a commit.
 
 ### Post-deploy verification
@@ -322,7 +327,7 @@ After the SSH deploy step, staging and production run `.github/actions/health-ch
 - only HTTP `200` passes; other statuses, timeouts and connection errors retry;
 - the step fails the deployment job after the last failed attempt.
 
-The probe targets the root liveness URL (`GET /`). It proves the deployed process answers; it does not prove MongoDB readiness, verify a build SHA or roll back. See [operations.md](operations.md#post-deploy-smoke-verification) for the operational contract.
+The probe targets the root liveness URL (`GET /`). It proves the deployed process answers; it does not prove MongoDB readiness, verify a build SHA or roll back automatically. The manual rollback procedure is in [operations.md § Release and rollback](operations.md#release-and-rollback); automatic rollback is [#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408). See [operations.md § Post-deploy smoke verification](operations.md#post-deploy-smoke-verification) for the operational contract.
 
 ## Schemas package publication
 
@@ -360,6 +365,20 @@ Bump the patch version in `packages/schemas/package.json` when an existing expor
 - License allowlist: `pnpm run check:licenses` (builds the production SBOM from the installed tree).
 - Workflow run-body expressions: `pnpm run check:workflows:expressions`.
 
+## GitHub environments
+
+A job that declares `environment:` reads that environment's secrets and variables and must pass its protection rules before it starts. The repository has three environments:
+
+| Environment | Used by | Protection rules |
+|---|---|---|
+| `Stryker Dashboard` | Mutation dashboard | None |
+| `Docker Image Staging` | Staging image publication and preproduction deploy | Custom deployment branch policy: `develop` only |
+| `Docker Image Production` | Production image publication and deploy | Custom deployment branch policies: `main` branch and `v*` tags |
+
+No required reviewers or wait timers are configured. The repository has a single maintainer, and GitHub does not let a user approve their own deployment; a reviewer rule would block every release. The branch/tag policy is the active environment gate, consistent with the `[CICD-14]` solo-maintainer exception.
+
+The staging and production environments also scope the server SSH secrets and the API URL variables. Docker Hub credentials remain repository-level because the reusable Docker build's upload job does not declare an environment. The branch policies are repository settings, not workflow YAML.
+
 ## Secrets and environments
 
 | Name                                                                                                                                                 | Type      | Used by                             |
@@ -368,14 +387,14 @@ Bump the patch version in `packages/schemas/package.json` when an existing expor
 | `STRYKER_DASHBOARD_API_KEY`                                                                                                                          | secret    | Mutation tests dashboard            |
 | `SONARCLOUD_TOKEN`                                                                                                                                   | secret    | SonarCloud analysis                 |
 | `BYOB_TOKEN`                                                                                                                                         | secret    | Badge generation (`badges` action)  |
-| `DOCKER_HUB_USERNAME`, `DOCKER_HUB_PASSWORD`                                                                                                         | secrets   | Docker image publication            |
-| `PREPRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PREPRODUCTION_SERVER_SSH_USER`, `PREPRODUCTION_SERVER_SSH_ADDRESS`, `PREPRODUCTION_SERVER_KNOWN_HOSTS`, `PREPRODUCTION_UPDATE_SCRIPT_FULL_PATH` | secrets   | Staging/preproduction deployment    |
-| `PRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PRODUCTION_SERVER_SSH_USER`, `PRODUCTION_SERVER_SSH_ADDRESS`, `PRODUCTION_SERVER_KNOWN_HOSTS`, `PRODUCTION_UPDATE_SCRIPT_FULL_PATH`             | secrets   | Production deployment               |
+| `DOCKER_HUB_USERNAME`, `DOCKER_HUB_PASSWORD`                                                                                                         | secrets   | Docker image publication (repository-level; the upload job does not declare an environment) |
+| `PREPRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PREPRODUCTION_SERVER_SSH_USER`, `PREPRODUCTION_SERVER_SSH_ADDRESS`, `PREPRODUCTION_SERVER_KNOWN_HOSTS`, `PREPRODUCTION_UPDATE_SCRIPT_FULL_PATH` | secrets   | Staging/preproduction deployment (environment-scoped to `Docker Image Staging`)    |
+| `PRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PRODUCTION_SERVER_SSH_USER`, `PRODUCTION_SERVER_SSH_ADDRESS`, `PRODUCTION_SERVER_KNOWN_HOSTS`, `PRODUCTION_UPDATE_SCRIPT_FULL_PATH`             | secrets   | Production deployment (environment-scoped to `Docker Image Production`)               |
 | `DOCKER_REGISTRY_IMAGE`                                                                                                                              | variable  | Docker image name                   |
 | `DOCKER_HUB_STAGING_IMAGE_URL`, `DOCKER_HUB_PRODUCTION_IMAGE_URL`                                                                                    | variables | Environment URLs                    |
-| `PREPRODUCTION_API_URL`, `PRODUCTION_API_URL`                                                                                                         | variables | Post-deploy liveness probe base URLs |
+| `PREPRODUCTION_API_URL`, `PRODUCTION_API_URL`                                                                                                         | variables | Post-deploy liveness probe base URLs (environment-scoped) |
 
-GitHub environments: `Stryker Dashboard` (mutation dashboard), `Docker Image Staging` (staging image publication and preproduction deploy) and `Docker Image Production` (production image publication and deploy). The deploy jobs declare their environment, so the `*_SERVER_*` secrets and the `PREPRODUCTION_API_URL`/`PRODUCTION_API_URL` variables can be scoped to it and take precedence over repository-level values. Environment protection rules (a `develop`-only staging deployment, and a reviewer plus a `main`/tag restriction on production) are repository settings, not workflow configuration.
+The `*_SERVER_*` secrets and the `PREPRODUCTION_API_URL`/`PRODUCTION_API_URL` variables are environment-scoped to the matching environment. Docker Hub credentials remain repository-level because the upload job does not declare an environment. See [GitHub environments](#github-environments) for the active protection rules.
 
 ## GOAT audit decisions
 
@@ -384,7 +403,7 @@ Recorded GOAT audit decisions. /goat-audit, final-reviewer and plan-writer honor
 ### [CICD-14] Solo-maintainer review exception — Accepted risk (2026-11-26)
 
 - **Finding:** `main`, `develop` and `protected` require zero approving reviews; `.github/CODEOWNERS` is inert for merging, and the repository has a single maintainer after the dormant write collaborators are removed.
-- **Decision:** Keep `required_approving_review_count: 0` and record the solo-maintainer exception. Stale-approval dismissal and review-thread resolution stay enabled. `require_last_push_approval` stays off while the required count is 0: GitHub enforces it independently of the count, so with no other eligible approver it blocks every maintainer-authored PR (observed on release PR #1216). It turns on together with a positive required count; `require_code_owner_review` stays off.
+- **Decision:** Keep `required_approving_review_count: 0` and record the solo-maintainer exception. Stale-approval dismissal and review-thread resolution stay enabled. `require_last_push_approval` stays off while the required count is 0: GitHub enforces it independently of the count, so with no other eligible approver it blocks every maintainer-authored PR (observed on a release pull request). It turns on together with a positive required count; `require_code_owner_review` stays off.
 - **Rationale:** GitHub forbids a pull-request author from approving their own pull request; requiring one approval would block every maintainer-authored PR, and a bot approval is not a human review. The rulesets still require a pull request, green required checks and a resolved review thread. With no standing bypass, every PR must be mergeable with zero approvals and no last-push approver.
 - **Revisit when:** a second human with write or admin access is added, or `.github/CODEOWNERS` gains a second owner. Then set `required_approving_review_count: 1` on `main`, `develop` and `protected`, enable `require_last_push_approval`, keep the other flags and enable `require_code_owner_review`. At that point the default `require_extra_approval_for_unattributed_changes` setting — currently on and inert at zero approvals — makes an unattributed Copilot pull request need one more approval; keep or clear it deliberately.
 - **Checklist change:** original criterion: `[CICD-14] Required review enforced — The rulesets require at least one approving review, dismissal of stale approvals on push and approval of the last push; a single-maintainer exception is recorded as a decision.` Rewritten: `[CICD-14] Required review enforced or solo-maintainer exception recorded — The rulesets either require at least one approving review with stale-approval dismissal and last-push approval, or the decision doc records a solo-maintainer exception with a revisit trigger; stale-approval dismissal and review-thread resolution stay enabled under the exception, and last-push approval is enabled only alongside a positive required approval count.`
