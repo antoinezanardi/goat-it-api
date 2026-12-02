@@ -1,3 +1,5 @@
 type FastifyTrustProxy = false | string;
 
-export type { FastifyTrustProxy };
+type FastifyClientError = Error & { code?: string };
+
+export type { FastifyClientError, FastifyTrustProxy };

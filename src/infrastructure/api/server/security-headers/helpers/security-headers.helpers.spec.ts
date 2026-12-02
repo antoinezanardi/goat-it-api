@@ -1,10 +1,31 @@
-import { applyOptionsSecurityHeadersOnSend, setPermissionsPolicyHeaderOnRequest, setupSecurityHeaders, setupSecurityHeadersRequestHook } from "@src/infrastructure/api/server/security-headers/helpers/security-headers.helpers";
+import { applyMissingSecurityHeadersToReply, applyMissingSecurityHeadersToServerResponse, applyOptionsSecurityHeadersOnSend, setPermissionsPolicyHeaderOnRequest, setupSecurityHeaders, setupSecurityHeadersRequestHook } from "@src/infrastructure/api/server/security-headers/helpers/security-headers.helpers";
 
 import { createMockedFastifyReply, createMockedFastifyRequest } from "@mocks/infrastructure/api/server/fastify/fastify.mock";
 
 import type { SecurityHeadersOptions } from "@nestjs/common";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
+
+const EXPECTED_OPTIONS_SECURITY_HEADERS: readonly (readonly [string, string])[] = [
+  [
+    "Content-Security-Policy",
+    "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';" +
+    "img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';" +
+    "style-src 'self' https: 'unsafe-inline'",
+  ],
+  ["Cross-Origin-Opener-Policy", "same-origin"],
+  ["Cross-Origin-Resource-Policy", "same-site"],
+  ["Origin-Agent-Cluster", "?1"],
+  ["Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"],
+  ["Referrer-Policy", "no-referrer"],
+  ["Strict-Transport-Security", "max-age=31536000"],
+  ["X-Content-Type-Options", "nosniff"],
+  ["X-DNS-Prefetch-Control", "off"],
+  ["X-Download-Options", "noopen"],
+  ["X-Frame-Options", "DENY"],
+  ["X-Permitted-Cross-Domain-Policies", "none"],
+  ["X-XSS-Protection", "0"],
+];
 
 describe(setupSecurityHeaders, () => {
   let mocks: {
@@ -112,28 +133,82 @@ describe(setPermissionsPolicyHeaderOnRequest, () => {
   });
 });
 
-describe(applyOptionsSecurityHeadersOnSend, () => {
-  const expectedOptionsSecurityHeaders: readonly (readonly [string, string])[] = [
-    [
-      "Content-Security-Policy",
-      "default-src 'self';base-uri 'self';font-src 'self' https: data:;form-action 'self';frame-ancestors 'self';" +
-      "img-src 'self' data:;object-src 'none';script-src 'self';script-src-attr 'none';" +
-      "style-src 'self' https: 'unsafe-inline'",
-    ],
-    ["Cross-Origin-Opener-Policy", "same-origin"],
-    ["Cross-Origin-Resource-Policy", "same-site"],
-    ["Origin-Agent-Cluster", "?1"],
-    ["Permissions-Policy", "camera=(), microphone=(), geolocation=(), payment=(), usb=()"],
-    ["Referrer-Policy", "no-referrer"],
-    ["Strict-Transport-Security", "max-age=31536000"],
-    ["X-Content-Type-Options", "nosniff"],
-    ["X-DNS-Prefetch-Control", "off"],
-    ["X-Download-Options", "noopen"],
-    ["X-Frame-Options", "DENY"],
-    ["X-Permitted-Cross-Domain-Policies", "none"],
-    ["X-XSS-Protection", "0"],
-  ];
+describe(applyMissingSecurityHeadersToServerResponse, () => {
+  let mocks: {
+    response: ReturnType<typeof createMockedFastifyReply>["raw"];
+  };
 
+  beforeEach(() => {
+    mocks = {
+      response: createMockedFastifyReply().raw,
+    };
+  });
+
+  it.each<{ headerName: string; headerValue: string }>(EXPECTED_OPTIONS_SECURITY_HEADERS.map(([headerName, headerValue]) => ({
+    headerName,
+    headerValue,
+  })))("should set the \"$headerName\" security header when it is missing.", ({ headerName, headerValue }) => {
+    applyMissingSecurityHeadersToServerResponse(mocks.response);
+
+    expect(mocks.response.setHeader).toHaveBeenCalledWith(headerName, headerValue);
+  });
+
+  it("should not overwrite a security header the response already carries when called.", () => {
+    const responseHeaders: Record<string, string | undefined> = { "X-Frame-Options": "SAMEORIGIN" };
+    vi.mocked(mocks.response.getHeader).mockImplementation((headerName: string): string | undefined => responseHeaders[headerName]);
+
+    applyMissingSecurityHeadersToServerResponse(mocks.response);
+
+    expect(mocks.response.setHeader).not.toHaveBeenCalledWith("X-Frame-Options", "DENY");
+  });
+
+  it("should remove the powered by header when the response carries it.", () => {
+    const responseHeaders: Record<string, string | undefined> = { "X-Powered-By": "Nest" };
+    vi.mocked(mocks.response.getHeader).mockImplementation((headerName: string): string | undefined => responseHeaders[headerName]);
+
+    applyMissingSecurityHeadersToServerResponse(mocks.response);
+
+    expect(mocks.response.removeHeader).toHaveBeenCalledExactlyOnceWith("X-Powered-By");
+  });
+
+  it("should not remove the powered by header when the response does not carry it.", () => {
+    applyMissingSecurityHeadersToServerResponse(mocks.response);
+
+    expect(mocks.response.removeHeader).not.toHaveBeenCalled();
+  });
+});
+
+describe(applyMissingSecurityHeadersToReply, () => {
+  let mocks: {
+    reply: FastifyReply;
+  };
+
+  beforeEach(() => {
+    mocks = {
+      reply: createMockedFastifyReply(),
+    };
+  });
+
+  it.each<{ headerName: string; headerValue: string }>(EXPECTED_OPTIONS_SECURITY_HEADERS.map(([headerName, headerValue]) => ({
+    headerName,
+    headerValue,
+  })))("should set the \"$headerName\" security header when it is missing.", ({ headerName, headerValue }) => {
+    applyMissingSecurityHeadersToReply(mocks.reply);
+
+    expect(mocks.reply.header).toHaveBeenCalledWith(headerName, headerValue);
+  });
+
+  it("should remove the powered by header when the reply carries it.", () => {
+    const replyHeaders: Record<string, string | undefined> = { "X-Powered-By": "Nest" };
+    vi.mocked(mocks.reply.getHeader).mockImplementation((headerName: string): string | undefined => replyHeaders[headerName]);
+
+    applyMissingSecurityHeadersToReply(mocks.reply);
+
+    expect(mocks.reply.removeHeader).toHaveBeenCalledExactlyOnceWith("X-Powered-By");
+  });
+});
+
+describe(applyOptionsSecurityHeadersOnSend, () => {
   let mocks: {
     reply: FastifyReply;
     request: FastifyRequest;
@@ -152,7 +227,7 @@ describe(applyOptionsSecurityHeadersOnSend, () => {
     test: string;
     headerName: string;
     headerValue: string;
-  }>(expectedOptionsSecurityHeaders.map(([headerName, headerValue]) => ({
+  }>(EXPECTED_OPTIONS_SECURITY_HEADERS.map(([headerName, headerValue]) => ({
     test: `should set the "${headerName}" security header on a preflight reply when called.`,
     headerName,
     headerValue,

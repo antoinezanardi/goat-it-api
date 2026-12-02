@@ -5,7 +5,7 @@ import { SORT_ORDERS } from "@shared/domain/constants/sort/sort.constants";
 import { SORT_BY_QUERY_KEY, SORT_ORDER_QUERY_KEY } from "@shared/application/dto/constants/sort-query.dto.constants";
 import { LIMIT_QUERY_KEY } from "@shared/application/dto/constants/limit-query.dto.constants";
 import { zIsFullyTranslated } from "@shared/application/dto/zod/validators/translation-completeness/translation-completeness.zod.validators";
-import { zLimit } from "@shared/application/dto/zod/validators/limit/limit.zod.validators";
+import { zUnboundedZeroLimit } from "@shared/application/dto/zod/validators/limit/limit.zod.validators";
 
 import { QUESTION_THEME_SORT_BY_DEFAULT, QUESTION_THEME_SORT_BY_DESCRIPTION, QUESTION_THEME_SORT_ORDER_DEFAULT, QUESTION_THEME_SORT_ORDER_DESCRIPTION } from "@question-theme/application/dto/shared/constants/question-theme-sort.dto.constants";
 import { zQuestionThemeStatus } from "@question-theme/contracts/dto/zod/validators/question-theme/question-theme.dto.zod.validators";
@@ -25,7 +25,7 @@ const ADMIN_FIND_QUESTION_THEMES_QUERY_DTO = z.object({
     .default(QUESTION_THEME_SORT_ORDER_DEFAULT)
     .describe(QUESTION_THEME_SORT_ORDER_DESCRIPTION)
     .meta({ example: QUESTION_THEME_SORT_ORDER_DEFAULT }),
-  [LIMIT_QUERY_KEY]: zLimit(),
+  [LIMIT_QUERY_KEY]: zUnboundedZeroLimit(),
   status: zQuestionThemeStatus().optional(),
   [FULLY_TRANSLATED_QUERY_KEY]: zIsFullyTranslated(),
 });

@@ -17,4 +17,4 @@ export { SORT_ORDERS } from "@shared/domain/constants/sort/sort.constants";
 
 export type { SortOrder } from "@shared/domain/types/sort/sort.types";
 
-export { LIMIT_DEFAULT, LIMIT_MINIMUM } from "@shared/application/dto/zod/validators/limit/constants/limit.zod.validators.constants";
+export { LIMIT_DEFAULT, LIMIT_MAXIMUM, LIMIT_MINIMUM } from "@shared/application/dto/zod/validators/limit/constants/limit.zod.validators.constants";

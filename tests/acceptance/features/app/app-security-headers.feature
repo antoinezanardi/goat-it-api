@@ -29,6 +29,14 @@ Feature: App Security Headers
     And the response should not be cacheable
     And the response should vary on the "Accept-Language" header
 
+  Scenario: Receiving baseline security headers on a router-level URI-too-long response
+    Given the client retrieves a question with an overlong identifier
+    Then the request should have failed with status code 414
+    And the response should contain the baseline security headers
+    And the response should not expose the "X-Powered-By" header
+    And the response should not be cacheable
+    And the response should vary on the "Accept-Language" header
+
   Scenario: Serving the application reference docs with the selected content security policy
     Given the client retrieves the application reference docs
     Then the request should have succeeded with status code 200

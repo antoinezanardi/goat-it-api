@@ -3063,7 +3063,7 @@
             }
           },
           {
-            "description": "Maximum number of results to return. Use 0 for unlimited results.",
+            "description": "Maximum number of results to return. Use 0 for all results.",
             "in": "query",
             "name": "limit",
             "required": false,
@@ -3707,7 +3707,7 @@
             }
           },
           {
-            "description": "Maximum number of results to return. Use 0 for unlimited results.",
+            "description": "Maximum number of results to return. Use 0 for all results.",
             "in": "query",
             "name": "limit",
             "required": false,
@@ -4776,7 +4776,7 @@
             }
           },
           {
-            "description": "Maximum number of results to return. Use 0 for unlimited results.",
+            "description": "Maximum number of results to return. Use 0 for the maximum allowed number of results.",
             "in": "query",
             "name": "limit",
             "required": false,
@@ -4998,7 +4998,7 @@
             }
           },
           {
-            "description": "Maximum number of results to return. Use 0 for unlimited results.",
+            "description": "Maximum number of results to return. Use 0 for the maximum allowed number of results.",
             "in": "query",
             "name": "limit",
             "required": false,
