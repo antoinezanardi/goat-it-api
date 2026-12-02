@@ -5,7 +5,7 @@ import packageJson from "@package-json" with { type: "json" };
 
 import { API_KEY_HEADER } from "@src/infrastructure/api/auth/constants/auth.constants";
 import { SWAGGER_API_KEY_SCHEME_DESCRIPTION, SWAGGER_API_KEY_SCHEME_NAME } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
-import { createSwaggerDocument, getSwaggerConfig, getSwaggerUrl, setupSwaggerModule } from "@src/infrastructure/api/server/swagger/helpers/swagger.helpers";
+import { createSwaggerDocument, getSwaggerConfig, getSwaggerUrl, setupSwaggerModule, shouldWarnAboutSwaggerProductionExposure } from "@src/infrastructure/api/server/swagger/helpers/swagger.helpers";
 
 import type { OpenAPIObject, SwaggerCustomOptions } from "@nestjs/swagger";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
@@ -171,5 +171,57 @@ describe(setupSwaggerModule, () => {
     setupSwaggerModule(mockedApp);
 
     expect(mocks.SwaggerModule.setup).toHaveBeenCalledExactlyOnceWith("/docs", mockedApp, expectedDocument, expectedSwaggerOptions);
+  });
+});
+
+describe(shouldWarnAboutSwaggerProductionExposure, () => {
+  const originalNodeEnv: { value?: string } = {};
+
+  beforeEach(() => {
+    originalNodeEnv.value = process.env.NODE_ENV;
+  });
+
+  afterEach(() => {
+    if (originalNodeEnv.value === undefined) {
+      Reflect.deleteProperty(process.env, "NODE_ENV");
+    } else {
+      process.env.NODE_ENV = originalNodeEnv.value;
+    }
+  });
+
+  it.each<{
+    test: string;
+    isSwaggerEnabled: boolean;
+    nodeEnv: string;
+    expected: boolean;
+  }>([
+    {
+      test: "should return true when swagger is enabled in production.",
+      isSwaggerEnabled: true,
+      nodeEnv: "production",
+      expected: true,
+    },
+    {
+      test: "should return false when swagger is disabled in production.",
+      isSwaggerEnabled: false,
+      nodeEnv: "production",
+      expected: false,
+    },
+    {
+      test: "should return false when swagger is enabled outside production.",
+      isSwaggerEnabled: true,
+      nodeEnv: "development",
+      expected: false,
+    },
+    {
+      test: "should return false when swagger is disabled outside production.",
+      isSwaggerEnabled: false,
+      nodeEnv: "development",
+      expected: false,
+    },
+  ])("$test", ({ isSwaggerEnabled, nodeEnv, expected }) => {
+    process.env.NODE_ENV = nodeEnv;
+
+    expect(shouldWarnAboutSwaggerProductionExposure(isSwaggerEnabled)).toBe(expected);
   });
 });

@@ -4176,7 +4176,7 @@
         ]
       },
       "patch": {
-        "description": "Partially modify a question's fields. Only provided fields are updated; an empty nested object is ignored. Content fields deep-merge by locale.",
+        "description": "Partially modify a question's fields. Only provided fields are updated. Content fields support deep merge at the locale level.",
         "operationId": "AdminQuestionController_modifyQuestion",
         "parameters": [
           {

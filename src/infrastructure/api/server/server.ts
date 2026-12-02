@@ -9,7 +9,8 @@ import { createCorsConfig } from "@src/infrastructure/api/server/cors/helpers/co
 import { createFastifyAdapter } from "@src/infrastructure/api/server/fastify/helpers/fastify.helpers";
 import { setupRequestIdHooks } from "@src/infrastructure/api/server/request-id/helpers/request-id.helpers";
 import { setupSecurityHeaders, setupSecurityHeadersRequestHook } from "@src/infrastructure/api/server/security-headers/helpers/security-headers.helpers";
-import { getSwaggerUrl, setupSwaggerModule } from "@src/infrastructure/api/server/swagger/helpers/swagger.helpers";
+import { SWAGGER_PRODUCTION_EXPOSURE_WARNING } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
+import { getSwaggerUrl, setupSwaggerModule, shouldWarnAboutSwaggerProductionExposure } from "@src/infrastructure/api/server/swagger/helpers/swagger.helpers";
 
 import type { Type } from "@nestjs/common";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
@@ -37,6 +38,10 @@ async function bootstrap(appModule: Type<unknown>, trustProxy: FastifyTrustProxy
   app.useLogger(logger);
 
   const { isSwaggerEnabled } = appConfigService;
+
+  if (shouldWarnAboutSwaggerProductionExposure(isSwaggerEnabled)) {
+    logger.warn(SWAGGER_PRODUCTION_EXPOSURE_WARNING);
+  }
 
   if (isSwaggerEnabled) {
     setupSwaggerModule(app);

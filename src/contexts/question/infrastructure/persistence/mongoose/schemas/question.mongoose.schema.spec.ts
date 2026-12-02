@@ -1,8 +1,11 @@
 import { Error as MongooseError, model } from "mongoose";
 
+import { QUESTION_SOURCE_URLS_MAX_ITEMS, QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS } from "@question/domain/constants/question.constants";
 import { QUESTION_MONGOOSE_SCHEMA, QuestionMongooseSchema } from "@question/infrastructure/persistence/mongoose/schemas/question.mongoose.schema";
 
 import { createFakeQuestionDocument, createFakeQuestionThemeAssignmentDocument } from "@faketories/contexts/question/mongoose/mongoose-document/question.mongoose-document.faketory";
+
+import type { QuestionMongooseDocumentStub } from "@mocks/contexts/question/infrastructure/persistence/mongoose/question.mongoose.types.mock";
 
 const QUESTION_VALIDATION_MODEL_NAME = "QuestionMongooseSchemaValidation";
 
@@ -34,30 +37,28 @@ describe(QuestionMongooseSchema, () => {
     await expect(questionDocument.validate()).resolves.toBeUndefined();
   });
 
-  it("should reject a question with no theme when validated.", async() => {
-    const questionDocument = new QUESTION_VALIDATION_MODEL(createFakeQuestionDocument({ themes: [] }));
-
-    await expect(questionDocument.validate()).rejects.toThrow(MongooseError.ValidationError);
-  });
-
-  it("should reject a question with more themes than the maximum when validated.", async() => {
-    const questionDocument = new QUESTION_VALIDATION_MODEL(createFakeQuestionDocument({
-      themes: Array.from({ length: 4 }, () => createFakeQuestionThemeAssignmentDocument()),
-    }));
-
-    await expect(questionDocument.validate()).rejects.toThrow(MongooseError.ValidationError);
-  });
-
-  it("should reject a question with no source URL when validated.", async() => {
-    const questionDocument = new QUESTION_VALIDATION_MODEL(createFakeQuestionDocument({ sourceUrls: [] }));
-
-    await expect(questionDocument.validate()).rejects.toThrow(MongooseError.ValidationError);
-  });
-
-  it("should reject a question with more source URLs than the maximum when validated.", async() => {
-    const questionDocument = new QUESTION_VALIDATION_MODEL(createFakeQuestionDocument({
-      sourceUrls: Array.from({ length: 6 }, (_, index) => `https://example.com/source-${index}`),
-    }));
+  it.each<{
+    test: string;
+    documentOverrides: Partial<QuestionMongooseDocumentStub>;
+  }>([
+    {
+      test: "should reject a question with no theme when validated.",
+      documentOverrides: { themes: [] },
+    },
+    {
+      test: "should reject a question with more themes than the maximum when validated.",
+      documentOverrides: { themes: Array.from({ length: QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS + 1 }, () => createFakeQuestionThemeAssignmentDocument()) },
+    },
+    {
+      test: "should reject a question with no source URL when validated.",
+      documentOverrides: { sourceUrls: [] },
+    },
+    {
+      test: "should reject a question with more source URLs than the maximum when validated.",
+      documentOverrides: { sourceUrls: Array.from({ length: QUESTION_SOURCE_URLS_MAX_ITEMS + 1 }, (_, index) => `https://example.com/source-${index}`) },
+    },
+  ])("$test", async({ documentOverrides }) => {
+    const questionDocument = new QUESTION_VALIDATION_MODEL(createFakeQuestionDocument(documentOverrides));
 
     await expect(questionDocument.validate()).rejects.toThrow(MongooseError.ValidationError);
   });
