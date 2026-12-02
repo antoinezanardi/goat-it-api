@@ -156,7 +156,7 @@
     "vitest": "5.1.2",
     "yaml": "2.9.1"
   },
-  "packageManager": "pnpm@12.24.0",
+  "packageManager": "pnpm@12.25.0",
   "dependencies": {
     "@fastify/static": "^11.0.0",
     "@nestjs/axios": "^12.0.2",
