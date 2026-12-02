@@ -59,10 +59,18 @@ describe(writeClientErrorResponse, () => {
     };
   });
 
-  it("should write the status line when the socket is writable.", () => {
+  it.each<[string, string]>([
+    ["status line", "HTTP/1.1 408 Request Timeout\r\n"],
+    ["JSON content type header", "Content-Type: application/json\r\n"],
+    ["content length header", "Content-Length: 71\r\n"],
+    ["connection close header", "Connection: close\r\n"],
+    ["baseline security headers", "Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()\r\n"],
+    ["cache headers", "Cache-Control: no-store\r\n"],
+    ["vary header", "Vary: Accept-Language\r\n"],
+  ])("should write the %s when the socket is writable.", (_caseName, expectedChunk) => {
     writeClientErrorResponse(mocks.socket, clientError);
 
-    expect(mocks.socket.write).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("HTTP/1.1 408 Request Timeout\r\n"));
+    expect(mocks.socket.write).toHaveBeenCalledExactlyOnceWith(expect.stringContaining(expectedChunk));
   });
 
   it("should write every header line separated by a single CRLF when the socket is writable.", () => {
@@ -80,46 +88,16 @@ describe(writeClientErrorResponse, () => {
     expect(mocks.socket.write).toHaveBeenCalledExactlyOnceWith(`HTTP/1.1 408 Request Timeout\r\n${expectedHeaderLines}\r\n`);
   });
 
-  it("should write the JSON content type header when the socket is writable.", () => {
-    writeClientErrorResponse(mocks.socket, clientError);
-
-    expect(mocks.socket.write).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Content-Type: application/json\r\n"));
-  });
-
-  it("should write the content length header when the socket is writable.", () => {
-    writeClientErrorResponse(mocks.socket, clientError);
-
-    expect(mocks.socket.write).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Content-Length: 71\r\n"));
-  });
-
-  it("should write the connection close header when the socket is writable.", () => {
-    writeClientErrorResponse(mocks.socket, clientError);
-
-    expect(mocks.socket.write).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Connection: close\r\n"));
-  });
-
-  it("should write the baseline security headers when the socket is writable.", () => {
-    writeClientErrorResponse(mocks.socket, clientError);
-
-    expect(mocks.socket.write).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()\r\n"));
-  });
-
-  it("should write the cache headers when the socket is writable.", () => {
-    writeClientErrorResponse(mocks.socket, clientError);
-
-    expect(mocks.socket.write).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Cache-Control: no-store\r\n"));
-  });
-
-  it("should write the vary header when the socket is writable.", () => {
-    writeClientErrorResponse(mocks.socket, clientError);
-
-    expect(mocks.socket.write).toHaveBeenCalledExactlyOnceWith(expect.stringContaining("Vary: Accept-Language\r\n"));
-  });
-
   it("should end the socket with the response body when the socket is writable.", () => {
     writeClientErrorResponse(mocks.socket, clientError);
 
     expect(mocks.socket.end).toHaveBeenCalledExactlyOnceWith(JSON.stringify({ error: "Request Timeout", message: "Client Timeout", statusCode: 408 }));
+  });
+
+  it("should destroy the socket after flushing the response when the socket is writable.", () => {
+    writeClientErrorResponse(mocks.socket, clientError);
+
+    expect(mocks.socket.destroySoon).toHaveBeenCalledExactlyOnceWith();
   });
 
   it("should not write a response when the socket is destroyed.", () => {
@@ -130,12 +108,28 @@ describe(writeClientErrorResponse, () => {
     expect(mocks.socket.write).not.toHaveBeenCalled();
   });
 
+  it("should not destroy the socket when it is already destroyed.", () => {
+    mocks.socket = createMockedSocket({ destroyed: true });
+
+    writeClientErrorResponse(mocks.socket, clientError);
+
+    expect(mocks.socket.destroy).not.toHaveBeenCalled();
+  });
+
   it("should not write a response when the socket is not writable.", () => {
     mocks.socket = createMockedSocket({ writable: false });
 
     writeClientErrorResponse(mocks.socket, clientError);
 
     expect(mocks.socket.write).not.toHaveBeenCalled();
+  });
+
+  it("should destroy the socket when it is not writable.", () => {
+    mocks.socket = createMockedSocket({ writable: false });
+
+    writeClientErrorResponse(mocks.socket, clientError);
+
+    expect(mocks.socket.destroy).toHaveBeenCalledExactlyOnceWith();
   });
 });
 

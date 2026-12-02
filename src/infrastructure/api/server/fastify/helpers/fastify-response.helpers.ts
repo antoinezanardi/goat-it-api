@@ -1,5 +1,6 @@
 import { Buffer } from "node:buffer";
 
+import { CONTENT_LENGTH_HEADER_NAME, CONTENT_TYPE_HEADER_NAME } from "@src/infrastructure/api/server/fastify/constants/fastify.constants";
 import { applyMissingSecurityHeadersToServerResponse } from "@src/infrastructure/api/server/security-headers/helpers/security-headers.helpers";
 
 import { applyNoStoreResponseHeadersToServerResponse } from "@shared/infrastructure/helpers/response-headers/response-headers.helpers";
@@ -14,8 +15,8 @@ function writeJsonResponseToServerResponse(response: ServerResponse, statusCode:
   applyMissingSecurityHeadersToServerResponse(response);
   applyNoStoreResponseHeadersToServerResponse(response);
   response.writeHead(statusCode, {
-    "Content-Type": "application/json",
-    "Content-Length": String(Buffer.byteLength(serializedBody)),
+    [CONTENT_TYPE_HEADER_NAME]: "application/json",
+    [CONTENT_LENGTH_HEADER_NAME]: String(Buffer.byteLength(serializedBody)),
   });
   response.end(serializedBody);
 }

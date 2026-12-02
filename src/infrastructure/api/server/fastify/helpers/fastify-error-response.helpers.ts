@@ -2,62 +2,47 @@ import { Buffer } from "node:buffer";
 
 import { HttpStatus } from "@nestjs/common";
 
-import { FRAMEWORK_ERROR_BODIES, HTTP_STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE } from "@src/infrastructure/api/server/fastify/constants/fastify.constants";
+import {
+  CLIENT_ERROR_RESPONSES,
+  CONNECTION_HEADER_NAME,
+  CONTENT_LENGTH_HEADER_NAME,
+  CONTENT_TYPE_HEADER_NAME,
+  DEFAULT_CLIENT_ERROR_RESPONSE,
+  FRAMEWORK_ERROR_BODIES,
+} from "@src/infrastructure/api/server/fastify/constants/fastify.constants";
 import { writeJsonResponseToServerResponse } from "@src/infrastructure/api/server/fastify/helpers/fastify-response.helpers";
 import { OPTIONS_RESPONSE_SECURITY_HEADERS } from "@src/infrastructure/api/server/security-headers/constants/security-headers.constants";
 
 import { ACCEPT_LANGUAGE_VARY_VALUE, CACHE_CONTROL_HEADER_NAME, NO_STORE_CACHE_CONTROL_VALUE, VARY_HEADER_NAME } from "@shared/infrastructure/http/constants/cache-control.constants";
 
+import type { ClientErrorResponse } from "@src/infrastructure/api/server/fastify/helpers/fastify-error-response.helpers.types";
 import type { FastifyClientError } from "@src/infrastructure/api/server/fastify/types/fastify.types";
 import type { Socket } from "node:net";
 import type { FastifyError, FastifyReply, FastifyRequest } from "fastify";
-
-type ClientErrorResponse = {
-  statusCode: number;
-  statusText: string;
-  body: string;
-};
-
-const CONTENT_TYPE_HEADER_NAME = "Content-Type";
-
-const CONTENT_LENGTH_HEADER_NAME = "Content-Length";
-
-const CONNECTION_HEADER_NAME = "Connection";
 
 /**
  * Maps a raw client error to the Fastify-compatible status, reason phrase and body.
  */
 function createClientErrorResponse(error: FastifyClientError): ClientErrorResponse {
   if (error.code === "ERR_HTTP_REQUEST_TIMEOUT") {
-    return {
-      statusCode: HttpStatus.REQUEST_TIMEOUT,
-      statusText: "Request Timeout",
-      body: JSON.stringify({ error: "Request Timeout", message: "Client Timeout", statusCode: HttpStatus.REQUEST_TIMEOUT }),
-    };
+    return CLIENT_ERROR_RESPONSES.ERR_HTTP_REQUEST_TIMEOUT;
   }
   if (error.code === "HPE_HEADER_OVERFLOW") {
-    return {
-      statusCode: HTTP_STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE,
-      statusText: "Request Header Fields Too Large",
-      body: JSON.stringify({
-        error: "Request Header Fields Too Large",
-        message: "Exceeded maximum allowed HTTP header size",
-        statusCode: HTTP_STATUS_REQUEST_HEADER_FIELDS_TOO_LARGE,
-      }),
-    };
+    return CLIENT_ERROR_RESPONSES.HPE_HEADER_OVERFLOW;
   }
-  return {
-    statusCode: HttpStatus.BAD_REQUEST,
-    statusText: "Bad Request",
-    body: JSON.stringify({ error: "Bad Request", message: "Client Error", statusCode: HttpStatus.BAD_REQUEST }),
-  };
+  return DEFAULT_CLIENT_ERROR_RESPONSE;
 }
 
 /**
- * Writes a raw client error response with the baseline security and cache headers, then closes the socket.
+ * Writes a raw client error response with the baseline security and cache headers, then flushes and destroys the socket.
  */
 function writeClientErrorResponse(socket: Socket, error: FastifyClientError): void {
-  if (socket.destroyed || !socket.writable) {
+  if (socket.destroyed) {
+    return;
+  }
+  if (!socket.writable) {
+    socket.destroy();
+
     return;
   }
   const { statusCode, statusText, body } = createClientErrorResponse(error);
@@ -73,6 +58,7 @@ function writeClientErrorResponse(socket: Socket, error: FastifyClientError): vo
 
   socket.write(`HTTP/1.1 ${statusCode} ${statusText}\r\n${responseHead}\r\n`);
   socket.end(body);
+  socket.destroySoon();
 }
 
 /**

@@ -221,6 +221,7 @@ Available skills: `brainstorming`, `context7`, `create-faketory`, `create-mock`,
 
 ## Agent sessions
 
+- **Hidden agents stay dispatchable.** An agent marked `hidden: true` in its frontmatter is omitted from the default list but remains available by name (see `.opencode/agents/`).
 - **Resume, don't restart.** When a subagent pauses for clarification (`NEEDS_PROBE`, `NEEDS_CONTEXT`, `BLOCKED`) or a follow-up decision (`DONE_WITH_CONCERNS`), resolve the request and resume the same session through its `sessionID` with the answer or evidence. Send only the missing answer, not the whole task again. A new dispatch is only for a new task: restarting loses the child's spec, task text, files read and partial work.
 - **Write probes belong to the orchestrator.** The plan-writer never writes outside `docs/superpowers/plans/**`; it returns a `NEEDS_PROBE` block, and the orchestrator runs the probe and resumes the session with the captured output.
 

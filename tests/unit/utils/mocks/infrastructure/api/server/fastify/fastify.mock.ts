@@ -33,6 +33,8 @@ type MockedSocket = {
   destroyed: boolean;
   write: Mock<(chunk: string) => boolean>;
   end: Mock<(chunk?: string) => void>;
+  destroy: Mock<() => void>;
+  destroySoon: Mock<() => void>;
 };
 
 type MockedFastifyRequest = {
@@ -87,6 +89,8 @@ function createMockedSocket(overrides: Partial<MockedSocket> = {}): Socket {
     destroyed: false,
     write: vi.fn<(chunk: string) => boolean>().mockReturnValue(true),
     end: vi.fn<(chunk?: string) => void>(),
+    destroy: vi.fn<() => void>(),
+    destroySoon: vi.fn<() => void>(),
     ...overrides,
   };
 
