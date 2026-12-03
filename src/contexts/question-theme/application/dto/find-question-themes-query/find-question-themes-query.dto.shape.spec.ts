@@ -32,7 +32,7 @@ describe("Find Question-Themes Query DTO Shape", () => {
   });
 
   describe("sort-by", () => {
-    it.each<(typeof QUESTION_THEME_SORTABLE_FIELDS)[number]>(QUESTION_THEME_SORTABLE_FIELDS)("should pass validation when sort-by is '%s'.", sortBy => {
+    it.each<typeof QUESTION_THEME_SORTABLE_FIELDS[number]>(QUESTION_THEME_SORTABLE_FIELDS)("should pass validation when sort-by is '%s'.", sortBy => {
       const dto = { ...validDto, "sort-by": sortBy };
 
       expect(() => FIND_QUESTION_THEMES_QUERY_DTO.parse(dto)).not.toThrow();

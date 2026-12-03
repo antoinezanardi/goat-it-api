@@ -1,7 +1,7 @@
 import { getMockedLoggerConstructor } from "@mocks/shared/nest/nest.mock";
 
 vi.mock("@nestjs/common", async importActual => ({
-  ...await importActual(),
+  ...(await importActual()),
   Logger: getMockedLoggerConstructor(),
 }));
 

@@ -17,6 +17,10 @@ runs:
       shell: bash
       run: pnpm run lint:oxlint:check-rules
 
+    - name: Check ESLint rules coverage 🔗
+      shell: bash
+      run: pnpm run lint:eslint:check-rules
+
     - name: Check and lint code 🔍
       id: lint
       shell: bash

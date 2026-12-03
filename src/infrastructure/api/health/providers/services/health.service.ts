@@ -30,7 +30,7 @@ export class HealthService {
     const docsHealthIndicator = async(): Promise<HealthIndicatorResult<typeof DOCS_ENDPOINT_HEALTH_KEY>> => this.checkGoatItDocs();
     const healthIndicators = [
       async(): Promise<HealthIndicatorResult<typeof MONGOOSE_HEALTH_KEY>> => this.checkMongooseConnection(),
-      ...this.appConfig.isSwaggerEnabled ? [docsHealthIndicator] : [],
+      ...(this.appConfig.isSwaggerEnabled ? [docsHealthIndicator] : []),
     ];
 
     try {

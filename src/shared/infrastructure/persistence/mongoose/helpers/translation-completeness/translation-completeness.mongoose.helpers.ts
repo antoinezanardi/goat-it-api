@@ -64,13 +64,13 @@ function buildRequiredLocalesExpression(applicableLocalesPath: string): Record<s
 }
 
 /**
- * Builds a `$getField` expression that dereferences `path[localeVariable]`.
+ * Builds a `$getField` expression that dereferences `path[locale]`.
  * Used inside a `$map` whose `as: "locale"` variable is referenced as `$$locale`.
  */
-function buildDynamicLocaleFieldExpression(path: string, localeVariable: string): Record<string, unknown> {
+function buildDynamicLocaleFieldExpression(path: string): Record<string, unknown> {
   return {
     $getField: {
-      field: `$$${localeVariable}`,
+      field: "$$locale",
       input: `$${path}`,
     },
   };
@@ -90,7 +90,7 @@ function buildDynamicFieldCompleteCondition(fieldSpec: TranslationCompletenessFi
           input: buildRequiredLocalesExpression(applicableLocalesPath),
           as: "locale",
           in: {
-            $gt: [buildDynamicLocaleFieldExpression(fieldSpec.path, "locale"), null],
+            $gt: [buildDynamicLocaleFieldExpression(fieldSpec.path), null],
           },
         },
       },
@@ -119,7 +119,7 @@ function buildDynamicFieldIncompleteCondition(fieldSpec: TranslationCompleteness
           input: buildRequiredLocalesExpression(applicableLocalesPath),
           as: "locale",
           in: {
-            $not: { $gt: [buildDynamicLocaleFieldExpression(fieldSpec.path, "locale"), null] },
+            $not: { $gt: [buildDynamicLocaleFieldExpression(fieldSpec.path), null] },
           },
         },
       },
