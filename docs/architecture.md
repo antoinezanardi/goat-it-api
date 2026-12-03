@@ -106,6 +106,7 @@ tests/{unit,shared,acceptance,mutation}/
 docs/                             # maintained documentation
 env/                              # environment files
 docker/                           # acceptance-test containers
+.changeset/                       # Changesets release metadata for the workspace
 .github/                          # contribution docs, templates and workflows
 .opencode/                        # OpenCode agents and commands
 .agents/                          # agent skills
@@ -139,7 +140,7 @@ Apply the first matching rule:
 5. **Reusable, context-free building block?** `src/shared/**`, following the shared-kernel layer rules and the two-context promotion rule.
 6. **Application shell?** `src/app/**` — root controller, app metadata, logger, shell service, global HTTP exception filter.
 7. **Test or test infrastructure?** Colocated `*.spec.ts`; shared faketories, mocks and helpers under `tests/`.
-8. **Tooling, configuration or documentation?** `configs/`, `scripts/`, `docs/`, `env/`, `docker/`, `.github/`, `.husky/`, `.opencode/`, `.agents/` or `.run/`.
+8. **Tooling, configuration or documentation?** `configs/`, `scripts/`, `docs/`, `env/`, `docker/`, `.changeset/`, `.github/`, `.husky/`, `.opencode/`, `.agents/` or `.run/`.
 9. **Nothing fits?** Stop and propose the new boundary through an approved design. Do not invent a new top-level folder or a `misc` bucket.
 
 ### 2.3 Repository file classes
@@ -152,6 +153,7 @@ Apply the first matching rule:
 | `configs/bruno/`                         | Bruno API collection (`configs/bruno/Goat It/`)                                                                                                                                                                        |
 | `env/`                                   | `.env.example` and `.env.test` (tracked); other `.env*` files are local-only and git-ignored |
 | `docker/`                                | Acceptance-test Docker Compose configuration                                                                                                                                                                           |
+| `.changeset/`                            | Changesets release metadata and pending changesets for the workspace; only `@goat-it/schemas` is versioned                                                                                                              |
 | `Dockerfile`, `.dockerignore`            | Production image build                                                                                                                                                                                                 |
 | `.github/`                               | Contribution docs, PR template, Copilot instructions, Renovate config and workflows                                                                                                                                    |
 | `.opencode/`                             | OpenCode agents and slash commands                                                                                                                                                                                     |
@@ -709,8 +711,9 @@ Rules:
 - When a shape moves from `application/dto` to `contracts/dto`, the entrypoint source path updates but the exported symbol stays stable. That is not a breaking API change.
 - Entrypoint `index.ts` files are the only allowed barrels. Use explicit named exports; no `export *`.
 - `./testing/*` entrypoints and the `@faker-js/faker` peer dependency are intentional. Faketories must stay framework-free.
-- Bump the **patch** version when an existing export changes. Ask the user before adding a new export (see [AGENTS.md](../AGENTS.md) DOD items 4 and 5).
-- The package declares `zod` and `@faker-js/faker` as peer dependencies.
+- The package bundles each entrypoint with tsdown and generates the `exports` map from the entry object. Never hand-edit the generated `exports` field.
+- Add a **patch** changeset when an existing export changes, and a **minor** changeset when a new export is approved (see [AGENTS.md](../AGENTS.md) DOD items 4 and 5). Never edit the package `version` by hand.
+- The package declares `zod` as a required peer and `@faker-js/faker` as an optional peer used only by `./testing/*`.
 
 ## 12. Enforcement
 

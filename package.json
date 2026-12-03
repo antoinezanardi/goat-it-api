@@ -64,6 +64,8 @@
     "check:dockerignore": "sh scripts/check-dockerignore.sh",
     "check:tracked-env-files": "sh scripts/check-tracked-env-files.sh",
     "check:licenses": "tsx scripts/check-licenses.ts",
+    "check:schemas:size": "tsx scripts/check-schemas-package-size.ts",
+    "check:schemas:tarball": "tsx scripts/check-schemas-tarball.ts",
     "check:workflows:expressions": "tsx scripts/check-workflow-run-expressions.ts",
     "typecheck": "tsgo -b --clean && tsgo -b --noEmit",
     "start": "nest start --config configs/nest/nest-cli.config.json",
@@ -98,6 +100,7 @@
     "script:create-release-changelog": "scripts/create-release-changelog.sh",
     "script:check-release-changelog": "scripts/check-release-changelog.sh",
     "script:prepare-release-commit": "scripts/prepare-release-commit.sh",
+    "script:version-schemas-package": "tsx scripts/version-schemas-package.ts",
     "script:clean-pr-description": "scripts/clean-pr-description.sh",
     "validate:branch-name": "(cd configs/validate-branch-name && validate-branch-name)",
     "docker:build": "docker buildx build -t goat-it-api .",
@@ -108,6 +111,8 @@
     "docker:acceptance-tests:reset": "docker compose -f docker/goat-it-api-acceptance-tests/docker-compose.yml down --volumes && pnpm run docker:acceptance-tests:start"
   },
   "devDependencies": {
+    "@changesets/changelog-github": "2.0.0",
+    "@changesets/cli": "3.1.0",
     "@commitlint/config-conventional": "21.3.0",
     "@cucumber/cucumber": "13.3.0",
     "@eslint/config-inspector": "3.5.0",

@@ -149,7 +149,7 @@ audit log, so the pull request or issue carrying the break-glass record is the a
 | `install`               | —            | Install pnpm, Node and project dependencies.                                                           |
 | `docker-builds`         | —            | Run the `.dockerignore` and Dockerfile pin guards, then build the Docker image for `linux/amd64` and `linux/arm64` (no push). |
 | `build`                 | `install`    | Typecheck, build the NestJS application and verify `dist/main.js`.                                     |
-| `build-schemas-package` | `install`    | Typecheck `@goat-it/schemas`, build it with tsdown, run a `pnpm pack` sanity check and upload `dist/`. |
+| `build-schemas-package` | `install`    | Typecheck `@goat-it/schemas`, build it with tsdown, verify generated exports, enforce size budgets, install the packed tarball in a throwaway consumer that imports every subpath and typechecks it, and upload `dist/`. |
 | `lint-codebase`         | `install`    | Run Oxlint and ESLint, plus the Oxlint rule inventory and linter option-parity checks, the ESLint rule coverage check, the workflow run-body expression check and the tracked-env-file guard. |
 | `audit-dependencies`    | `install`    | Run `pnpm audit --prod --audit-level=low`, the full-tree `pnpm audit --audit-level=high` and the production license allowlist check. |
 | `unit-tests`            | `install`    | Run `pnpm run test:unit:cov` and export test/coverage counts.                                          |
@@ -329,15 +329,25 @@ The probe targets the root liveness URL (`GET /`). It proves the deployed proces
 
 ## Schemas package publication
 
-`publish-schemas-package.yml` runs on push to `develop` or `main` when `packages/schemas/**` changes:
+`@goat-it/schemas` uses Changesets. A pull request that changes the published tarball adds a `.changeset/*.md` entry naming `@goat-it/schemas`; the private root application is excluded by `privatePackages.version: false` in `.changeset/config.json`.
 
-- Reads the base version from `packages/schemas/package.json`.
-- On `develop`, publishes `<version>-beta` with the `beta` dist-tag.
-- On `main`, publishes `<version>` with the `latest` dist-tag.
-- Skips publication when the version already exists on npm.
-- Publishes with `pnpm publish --access public --provenance` (OIDC `id-token: write`).
+### Changeset enforcement
 
-Bump the patch version in `packages/schemas/package.json` when an existing export changes; ask before adding a new export (see `AGENTS.md` DOD items 4 and 5).
+The `build-schemas-package` job builds the pull-request package, then `pnpm run check:schemas:tarball` compares its packed file hashes with the last published `@goat-it/schemas@beta` tarball. The head is packed with `pnpm pack`, so its `package.json` receives the same publish-time rewrite as the published beta. The `version` field is normalized before comparison, and `.d.mts` files are compared with sorted lines because tsdown can emit equivalent declaration property orderings across builds. When the content differs and the pull request adds no `@goat-it/schemas` changeset, the check fails with the `pnpm changeset` instruction. An unchanged tarball, or a diff limited to `CHANGELOG.md`, passes without a changeset.
+
+Renovate cannot add changesets. A Renovate pull request that changes `packages/schemas/package.json` must receive a patch changeset from the reviewer before it can merge. Renovate remains scoped through the `semanticCommitScope: "schemas"` rule in `.github/renovate.json`.
+
+### Publication channels
+
+`publish-schemas-package.yml` runs on push to `develop` or `main` when the package or one of its re-exported source paths changes, and through `workflow_dispatch` with `channel` (`auto`, `beta`, `latest`) and `dry_run` inputs.
+
+- On `develop`, the workflow reads `changeset status --output`, takes the planned `newVersion` and publishes `<newVersion>-beta.<run>.<attempt>` with the `beta` dist-tag. Pending changesets are not consumed, so the stable release keeps its version and changelog input.
+- On `main`, the workflow reads the version committed by the release preparation and publishes it with the `latest` dist-tag. If that exact version is already on npm, the job fails with an explicit annotation instead of silently skipping.
+- The Prepare Release workflow runs `script:version-schemas-package` on the `chore/release` branch. When a schemas changeset is pending, it runs `changeset version`, which bumps `packages/schemas/package.json`, writes `packages/schemas/CHANGELOG.md` and consumes the changesets. `prepare-release-commit.sh` stages those files with the root release commit.
+- `workflow_dispatch` replays either channel manually; `dry_run` builds and reports without publishing.
+- Every publication uses `pnpm publish --access public --provenance` with OIDC `id-token: write`. The build step runs `publint` and `attw` at error level, validates the packed tarball in a throwaway consumer and enforces the size budgets.
+
+Add a changeset with `pnpm changeset`; never edit the package `version` by hand. Use a patch changeset for an existing export or a manifest-only change, and a minor changeset for a new export after approval (see `AGENTS.md` DOD items 4 and 5).
 
 ## Repository hygiene workflows
 

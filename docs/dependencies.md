@@ -62,6 +62,8 @@ The remaining full-tree findings at the last full review (2026-12-03) are all de
 | `trustPolicyIgnoreAfter`         | `525600` minutes (1 year)| Old packages without provenance do not block installs.                                            |
 | `trustPolicyExcludePrune`        | `true`                   | Removes stale trust exclusions; no exclusion exists today.                                        |
 | `blockExoticSubdeps`             | `true`                   | Rejects transitive git, tarball and out-of-archive file sources.                                  |
+| `engineStrict`                   | `true`                   | Fails the install when the running Node does not satisfy a declared engine range.                  |
+| `nodeVersion`                    | `"26.14.0"`              | Exact Node version used for engine checks; keep it in sync with `configs/node/.node-version`.     |
 | `strictDepBuilds`                | `true`                   | An unreviewed build/postinstall script fails the install; `allowBuilds` is the only approval list.|
 | `dangerouslyAllowAllBuilds`      | `false`                  | No blanket build approval.                                                                        |
 | `autoDedupe`                     | `true`                   | Non-frozen installs keep the lockfile deduplicated; frozen installs never rewrite it.             |
@@ -69,7 +71,7 @@ The remaining full-tree findings at the last full review (2026-12-03) are all de
 
 `autoDedupe` applies when a non-frozen install writes the lockfile; the v9 lockfile does not record it, so non-frozen installs re-resolve the graph. The frozen CI install and the `pnpm dedupe --check` gate stay authoritative.
 
-`verifyDepsBeforeRun` keeps its default `install`: CI installs from the lockfile, and the `node_modules` cache is keyed on `pnpm-lock.yaml`, `pnpm-workspace.yaml`, both `package.json` files and `configs/node/.node-version`, so a manifest, lockfile, install-policy or Node change forces a fresh `pnpm install --frozen-lockfile`; local auto-install remains convenient. `engineStrict`/`nodeVersion` are deferred until `packages/schemas` declares its `engines` field ([#1491](https://github.com/antoinezanardi/goat-it-api/issues/1491)); `pnpm audit engines` already gates incompatible packages. Install policy lives in the workspace file; `.npmrc` is reserved for auth, registry, TLS and proxy settings, and the repository has none.
+`verifyDepsBeforeRun` keeps its default `install`: CI installs from the lockfile, and the `node_modules` cache is keyed on `pnpm-lock.yaml`, `pnpm-workspace.yaml`, both `package.json` files and `configs/node/.node-version`, so a manifest, lockfile, install-policy or Node change forces a fresh `pnpm install --frozen-lockfile`; local auto-install remains convenient. `engineStrict: true` and the exact `nodeVersion: "26.14.0"` enforce the Node floor declared by the root manifest and `packages/schemas`; `pnpm audit engines` remains the registry-free lockfile check. Install policy lives in the workspace file; `.npmrc` is reserved for auth, registry, TLS and proxy settings, and the repository has none.
 
 ## Renovate alignment
 
@@ -78,6 +80,7 @@ Renovate sets `minimumReleaseAge: "3 days"`, `osvVulnerabilityAlerts`, `rangeStr
 - Renovate does not apply `minimumReleaseAge` to lockfile maintenance, `bump`, `lockfileUpdate` or `rollback` updates. With `rangeStrategy: "bump"`, in-range moves are `bump` updates, so pnpm's frozen verification is the effective install-time floor, not only a backstop: a too-new entry fails CI instead of landing silently.
 - Security updates bypass Renovate's age check and are raised immediately; pnpm still rejects a fixed version younger than three days, so the PR stays red until the version matures. For an actively exploited critical, run `pnpm audit --fix`: pnpm writes an `overrides` entry for the patched version and, when the age floor would block it, a `minimumReleaseAgeExclude` entry. Record the override's advisory ID and exit condition in the scoped-overrides table; `minimumReleaseAgeExcludePrune` removes a stale exclusion when it no longer resolves. Do not enable `toolSettings.pnpmMinimumReleaseAgeExcludeSecurityUpdates` by default.
 - Renovate's lockfile write goes through pnpm, so `autoDedupe` applies to that non-frozen update; the CI `pnpm dedupe --check` gate is the backstop. No `postUpdateOptions: ["pnpmDedupe"]` entry is needed.
+- `packages/schemas/package.json` updates use the `semanticCommitScope: "schemas"` rule. Renovate cannot add changesets; a manifest-only pull request must receive a reviewer-added patch changeset because the published tarball ships that `package.json`.
 
 ## Scoped overrides
 

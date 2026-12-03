@@ -43,6 +43,8 @@ never chooses the version:
 
 The release run on `main` creates the Git tag and the GitHub release. It does not push a release commit.
 
+`@goat-it/schemas` follows its own Changesets plan. Patch, minor and major changesets merged to `develop` are consumed by `script:version-schemas-package` during release preparation, so the app version and the package version are independent even though they ship in the same release pull request.
+
 ## Release checklist
 
 ### 1. Confirm `develop` is ready
@@ -60,9 +62,11 @@ Run the preparation from `develop`:
 - Actions → `🧾 Prepare Release Workflow` → **Run workflow** → branch `develop`;
 - or `gh workflow run prepare-release.yml --ref develop`.
 
-The workflow computes the version, creates or updates the `chore(release): v<version>` pull request
-(`chore/release` → `develop`) containing the generated `CHANGELOG.md` section and the `package.json` version
-bump, and arms it for squash auto-merge.
+The workflow computes the version, runs `script:version-schemas-package` to apply any pending
+`@goat-it/schemas` changesets, creates or updates the `chore(release): v<version>` pull request
+(`chore/release` → `develop`) containing the generated `CHANGELOG.md` section and the root `package.json`
+version bump, plus `packages/schemas/package.json` and `packages/schemas/CHANGELOG.md` when the package is
+being released, and arms it for squash auto-merge.
 
 Wait for that pull request to merge. The resulting push to `develop` runs `check-release-changelog.yml`, and
 the release pull request's `Verify release commit is merged 🛡️` check turns **green**. If `develop` moves
@@ -88,6 +92,7 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
 - the production image is published with the release tag and `latest`, and the staging image with `develop`;
 - the production deployment and its liveness health check are green;
 - the root endpoint reports the released version in its metadata;
+- when the release commit contains a `@goat-it/schemas` version bump, that stable version is published under the `latest` dist-tag; the `beta` channel carries the develop snapshot;
 - the `chore: sync release v<version> from main` pull request into `develop` was created and merged
   automatically. If it is behind `develop`, choose **Update branch**; it then auto-merges. Wait for it before
   starting the next release. If you merge it manually, use **Create a merge commit**, never squash: the merge

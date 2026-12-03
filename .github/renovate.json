@@ -14,6 +14,11 @@
       "registryUrls": [
         "https://dl-cdn.alpinelinux.org/alpine?branch=v3.24&components=main,community&arch=x86_64"
       ]
+    },
+    {
+      "description": "Scope @goat-it/schemas manifest updates. Renovate cannot add the patch changeset the published tarball requires.",
+      "matchFileNames": ["packages/schemas/package.json"],
+      "semanticCommitScope": "schemas"
     }
   ],
   "minimumReleaseAge": "3 days",

@@ -1,5 +1,5 @@
 name: Build Schemas ✨
-description: Builds and validates the @goat-it/schemas package (build, pack and basic checks)
+description: Builds and validates the @goat-it/schemas package (build, lint, size and packed-consumer checks)
 author: Antoine ZANARDI
 
 runs:
@@ -20,9 +20,119 @@ runs:
       shell: bash
       run: test -d packages/schemas/dist
 
-    - name: Pack package (sanity check) 📦
+    - name: Verify generated exports are committed ✅
       shell: bash
-      run: pnpm --filter @goat-it/schemas pack
+      run: git diff --exit-code -- packages/schemas/package.json
+
+    - name: Check package size budgets 📏
+      shell: bash
+      run: pnpm run check:schemas:size
+
+    - name: Pack package 📦
+      shell: bash
+      working-directory: packages/schemas
+      run: |
+        pack_directory="$RUNNER_TEMP/schemas-pack"
+        rm -rf "$pack_directory"
+        mkdir -p "$pack_directory"
+        pnpm pack --ignore-scripts --json --pack-destination "$pack_directory" > "$RUNNER_TEMP/schemas-pack.json"
+        tarball_path=$(node -e "const path=require('node:path'); const pack=JSON.parse(require('node:fs').readFileSync(process.argv[1], 'utf8')); process.stdout.write(path.isAbsolute(pack.filename) ? pack.filename : path.join(process.argv[2], pack.filename));" "$RUNNER_TEMP/schemas-pack.json" "$pack_directory")
+        echo "TARBALL_PATH=$tarball_path" >> "$GITHUB_ENV"
+
+    - name: Validate packed package in a consumer project 🔬
+      shell: bash
+      run: |
+        consumer_directory="$RUNNER_TEMP/schemas-consumer"
+        rm -rf "$consumer_directory"
+        mkdir -p "$consumer_directory"
+
+        cat > "$consumer_directory/package.json" <<'EOF'
+        {
+          "name": "schemas-consumer",
+          "private": true,
+          "type": "module"
+        }
+        EOF
+
+        cat > "$consumer_directory/imports.mjs" <<'EOF'
+        const subpaths = [
+          "question",
+          "question-theme",
+          "shared/locale",
+          "shared/error",
+          "shared/constants",
+          "testing/question",
+          "testing/question-theme",
+          "testing/shared",
+        ];
+
+        for (const subpath of subpaths) {
+          const module = await import(`@goat-it/schemas/${subpath}`);
+          const exportCount = Object.keys(module).length;
+
+          if (exportCount === 0) {
+            throw new Error(`No exports found for @goat-it/schemas/${subpath}.`);
+          }
+
+          console.log(`${subpath}: ${exportCount} exports`);
+        }
+        EOF
+
+        cat > "$consumer_directory/consumer.ts" <<'EOF'
+        import { QUESTION_DTO, QUESTION_STATUS_ACTIVE } from "@goat-it/schemas/question";
+        import type { QuestionDto } from "@goat-it/schemas/question";
+        import { QUESTION_THEME_DTO } from "@goat-it/schemas/question-theme";
+        import type { QuestionThemeDto } from "@goat-it/schemas/question-theme";
+        import { LOCALES } from "@goat-it/schemas/shared/locale";
+        import type { Locale } from "@goat-it/schemas/shared/locale";
+        import { API_RESPONSE_EXCEPTION_DTO } from "@goat-it/schemas/shared/error";
+        import type { ApiResponseExceptionDto } from "@goat-it/schemas/shared/error";
+        import { SLUG_MIN_LENGTH } from "@goat-it/schemas/shared/constants";
+        import { createFakeQuestionDto } from "@goat-it/schemas/testing/question";
+        import { createFakeQuestionThemeDto } from "@goat-it/schemas/testing/question-theme";
+        import { createFakeLocalizedText } from "@goat-it/schemas/testing/shared";
+
+        const locale: Locale = LOCALES[0];
+        const question: QuestionDto = createFakeQuestionDto();
+        const questionTheme: QuestionThemeDto = createFakeQuestionThemeDto();
+        const localizedText = createFakeLocalizedText();
+        const exception: ApiResponseExceptionDto = {
+          statusCode: 400,
+          message: "Bad request",
+          error: "Bad Request",
+        };
+
+        export const schemas = [
+          QUESTION_DTO,
+          QUESTION_STATUS_ACTIVE,
+          QUESTION_THEME_DTO,
+          API_RESPONSE_EXCEPTION_DTO,
+          SLUG_MIN_LENGTH,
+          locale,
+          question,
+          questionTheme,
+          localizedText,
+          exception,
+        ] as const;
+        EOF
+
+        cat > "$consumer_directory/tsconfig.json" <<'EOF'
+        {
+          "compilerOptions": {
+            "target": "ES2021",
+            "module": "ESNext",
+            "moduleResolution": "Bundler",
+            "strict": true,
+            "skipLibCheck": true,
+            "noEmit": true
+          },
+          "include": ["consumer.ts"]
+        }
+        EOF
+
+        npm install --prefix "$consumer_directory" --no-package-lock --no-audit --no-fund --ignore-scripts "$TARBALL_PATH" "zod@4.6.7" "@faker-js/faker@10.6.0"
+        node "$consumer_directory/imports.mjs"
+        pnpm exec tsc --noEmit --project "$consumer_directory/tsconfig.json"
 
     - name: Save build artifacts 💎
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

@@ -45,6 +45,7 @@ mv "${CHANGELOG_PATH}.tmp" "$CHANGELOG_PATH"
 pnpm pkg set "version=${RELEASE_VERSION}"
 
 git add "$CHANGELOG_PATH" "$MANIFEST_PATH"
+git add -A .changeset packages/schemas
 
 if git diff --cached --quiet; then
   echo "Release commit already prepared."

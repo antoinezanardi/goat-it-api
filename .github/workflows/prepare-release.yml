@@ -81,11 +81,13 @@ jobs:
         if: steps.release-manifest.outputs.prepare == 'true'
         env:
           RELEASE_VERSION: ${{ needs.resolve-release-version.outputs.new-release-version }}
+          GITHUB_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
         run: |
           branch="chore/release"
           git config user.email "actions@github.com"
           git config user.name "GitHub Actions"
           git checkout -B "$branch" origin/develop
+          pnpm run script:version-schemas-package
           pnpm run script:prepare-release-commit
           if [[ "$(git rev-list --count origin/develop..HEAD)" == "0" ]]; then
             echo "prepared=false" >> "$GITHUB_OUTPUT"
