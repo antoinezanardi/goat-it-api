@@ -102,7 +102,7 @@ const ESLINT_IMPORT_FLAT_CONFIG: Linter.Config = {
     "import-x/no-duplicates": "error",
     "import-x/no-named-default": "error",
     "import-x/no-named-export": "off",
-    "import-x/no-unassigned-import": "error",
+    "import-x/no-unassigned-import": ["error", { allow: ["reflect-metadata"] }],
     "import-x/prefer-default-export": "off",
     "import-x/prefer-namespace-import": "error",
     "import-x/order": [
