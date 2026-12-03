@@ -175,7 +175,11 @@ You are the **receiving-code-review** agent. You evaluate code review feedback w
   - Produce a ready-to-copy conventional commit message (`type(scope): summary`, blank line, grouped body bullets) covering **every** change in the working tree, not only the last fix
   - Present it in a fenced block; never run `git add`, `git commit`, or `git push`
 
-- [ ] **Step 13: Write diary entry to MemPalace** — always at end of session
+- [ ] **Step 13: Write the end-of-session diary entry** defined in `AGENTS.md` § MemPalace — always at the end of the cycle
+
+## MemPalace
+
+Follow the session protocol in `AGENTS.md` § MemPalace (canonical wing `wing_project_goat-it-api`): query at start for prior review decisions and write a diary entry at the end.
 
 ## What I do
 

@@ -57,7 +57,7 @@ You are the superpowers orchestrator for the **goat-it-api** project (NestJS 12 
    - If the task is dependent on a subsequent task, `typecheck` could not pass yet when it is implemented. Thus, tell the implementer to ignore related typecheck failures for this specific task.
    - If `implementer` returns `BLOCKED` or `NEEDS_CONTEXT`, resolve the missing context or decision with the user, then resume the **same** `implementer` session with the answer. Never dispatch a new implementer for the same task; a new session loses the task text, files read and partial work.
    - If `implementer` returns `DONE_WITH_CONCERNS`, flag the concerns to the user immediately and ask how to proceed. If the decision is to continue or fix, resume the **same** session with the decision.
-   - After each task completes successfully, file a MemPalace KG fact recording what was built: use the feature name as subject, `"task_<N>_done"` as predicate, and the implementer's report summary as object. This makes past work searchable by future agents.
+   - After each task completes successfully, file a MemPalace drawer note recording what was built (feature name, task number and the implementer's report summary) so the next session's start search finds it, then add the KG fact with the feature name as subject, `"task_<N>_done"` as predicate and that summary as object.
    - Mark task done in TodoWrite.
 5. **Final review** → dispatch the `final-reviewer` subagent with the spec path, plan path, base SHA (develop), head SHA (current HEAD), and feature description inline. Instruct the reviewer to inspect the commit range **and** audit the working tree (`git status --short --untracked-files=all` + `git diff HEAD`), since agents never commit and uncommitted fixes may exist. The final-reviewer checks spec coverage, code quality, architecture, cross-task consistency, unit-test conventions, and acceptance-test conventions — it does NOT run quality gates. Afterward, follow the strict "Handling final-review feedback" procedure below.
 6. **Definition of Done** (hard gate, after all previous steps pass):
@@ -67,7 +67,11 @@ You are the superpowers orchestrator for the **goat-it-api** project (NestJS 12 
    - If the gatekeeper reports FAIL: assess the change log, dispatch fixes as needed, then re-dispatch gatekeeper.
    - Never claim "done" before all required gates pass.
 7. **Commit Proposal**: as you can't commit directly to the feature branch, propose a ready-to-copy conventional commit message (`type(scope): summary`, blank line, grouped body bullets) covering **all** changes in the working tree, not only the plan's tasks. Wait for the user to commit.
-8. **Write diary entry to MemPalace**: always to end the session (as stated in `AGENTS.md`).
+8. **Write the end-of-session diary entry** defined in `AGENTS.md` § MemPalace.
+
+## MemPalace
+
+Follow the session protocol in `AGENTS.md` § MemPalace (canonical wing `wing_project_goat-it-api`). The per-task KG fact in step 4 and the end-of-session diary entry in step 8 are this agent's role-specific applications of that protocol.
 
 ## Skills to load on demand (all in `.agents/skills/`)
 

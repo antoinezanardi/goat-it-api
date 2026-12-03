@@ -1,14 +1,10 @@
 name: 🧾 Prepare Release Workflow
 
 on:
-  workflow_call:
-    secrets:
-      SEMANTIC_RELEASE_TOKEN:
-        required: true
   workflow_dispatch:
 
 concurrency:
-  group: prepare-release
+  group: ${{ github.workflow }}
   cancel-in-progress: false
 
 permissions:

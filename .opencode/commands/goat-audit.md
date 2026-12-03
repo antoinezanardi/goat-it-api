@@ -20,12 +20,12 @@ The report lives in `docs/audits/` (gitignored because the repository is public 
 - `triage --batch <5|10> [<path>]` → resume triage with one question per batch of 5 or 10 findings (phase 6 batching), on the latest report or on `<path>`.
 - anything else → ask the maintainer what they mean.
 
-A full run is expensive: 18 explorer dispatches in waves of six over 682 checks (139 Core, 13 Target: reach), adversarial verification of every FAIL, a production build with coverage and mutation, a `dist/` inventory and secrets scan, and the opt-in runtime probes (acceptance suite, local built-server header pass, live GETs). State that cost when offering the category choice; a partial run costs proportionally less.
+A full run is expensive: 18 explorer dispatches in waves of six over 683 checks (139 Core, 13 Target: reach), adversarial verification of every FAIL, a production build with coverage and mutation, a `dist/` inventory and secrets scan, and the opt-in runtime probes (acceptance suite, local built-server header pass, live GETs). State that cost when offering the category choice; a partial run costs proportionally less.
 
 ### 0. Mode and preflight
 
 1. Load the `goat-audit` skill; read `docs/architecture.md` and `AGENTS.md`.
-2. Query MemPalace (`wing_project_goat-it-api`, rooms `architecture`, `workflow`, `decisions`, `bugs`, `setup`) for previous audits and decisions.
+2. Query MemPalace as defined in `AGENTS.md` § MemPalace for previous audits and decisions.
 3. In `triage` mode skip to phase 6 with the selected report; otherwise continue.
 4. Snapshot the repository: `git rev-parse HEAD`, `git branch --show-current`, `git status --porcelain=v1` (later to `evidence/git-state.txt`), tool versions (`node --version`, `pnpm --version`, `gh --version`) to `evidence/tool-versions.txt`, `gh auth status`, and the admin right (`gh api repos/antoinezanardi/goat-it-api --jq .permissions.admin`).
 5. Choose the report name: `GOAT-AUDIT-YYYY-MM-DD` (local date). If `docs/audits/GOAT-AUDIT-YYYY-MM-DD.md` exists, use `-2`, then `-3`, … — **never overwrite**. Create `docs/audits/.work/<report-name>/` with `evidence/`, `categories/`, `verification/`, `issues/`, `advisories/`.
@@ -123,7 +123,7 @@ Dispatch fresh `explore` verifiers, ≤ 8 FAIL findings per verifier, grouped by
 
 1. `git status --porcelain=v1` compared with the phase-0 snapshot: only appends to decision docs and `AGENTS.md` (new doc registration), plus the Stryker incremental state `tests/mutation/incremental/incremental.json` written by the Tier 2 mutation run, are allowed; any other difference is reported as a violation in chat and in the report header. Checklist amendments stay in the run directory, unapplied.
 2. Chat summary: verdict, grades, counts (issues, advisories, comments, decisions, skipped, checklist amendments pending), links.
-3. MemPalace diary entry (agent `goat-auditor`, wing `wing_project_goat-it-api`): report name, verdict, grades, counts.
+3. MemPalace diary entry as defined in `AGENTS.md` § MemPalace (agent `goat-auditor`): report name, verdict, grades, counts.
 4. Remind: decision notes and the Stryker incremental state are uncommitted; the maintainer commits; fixes go through the normal orchestrator cycle — one issue, then the brainstorm/plan cycle, never this agent.
 
 ### 8. Lessons learned

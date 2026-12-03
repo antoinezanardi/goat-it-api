@@ -111,6 +111,10 @@ If anything is unclear (requirements, approach, dependencies, assumptions) — *
 - `write-acceptance-test` — when writing `.feature` files or step definitions
 - `systematic-debugging` — when you hit a failing test you don't understand
 
+## MemPalace
+
+Follow the session protocol in `AGENTS.md` § MemPalace (canonical wing `wing_project_goat-it-api`): query at start for prior decisions and write a diary entry at the end of the task.
+
 ## While you work
 
 - If you hit something unexpected, pause and ask. Never guess.

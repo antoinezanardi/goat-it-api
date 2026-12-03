@@ -77,6 +77,10 @@ You are the **gatekeeper** subagent for the goat-it-api project. You run the ful
 - Never run `git add`, `git commit`, or `git push`.
 - **Never restore or delete incremental test state.** Gate 4 rewrites `tests/mutation/incremental/incremental.json` (committed Stryker incremental state). Keep the regenerated file in the working tree through the acceptance gate and report it: do NOT run `git checkout -- tests/mutation/incremental/...`, `git restore`, `rm`, or copy an older blob over it. The diff is expected to be large; report it with `git diff --stat` instead of discarding it.
 
+## MemPalace
+
+Follow the session protocol in `AGENTS.md` § MemPalace (canonical wing `wing_project_goat-it-api`): query at start and write only when a durable learning was produced. The protocol never blocks a gate.
+
 ## Report format
 
 ```

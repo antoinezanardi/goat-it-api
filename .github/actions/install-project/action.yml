@@ -21,7 +21,7 @@ runs:
         path: |
           node_modules
           packages/schemas/node_modules
-        key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+        key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', 'packages/schemas/package.json', 'configs/node/.node-version') }}
 
     - name: Install project dependencies 📦
       if: steps.cache-node-modules.outputs.cache-hit != 'true'
