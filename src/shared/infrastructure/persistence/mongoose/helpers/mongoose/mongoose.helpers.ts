@@ -4,7 +4,7 @@ import { SORT_ORDERS } from "@shared/domain/constants/sort/sort.constants";
 
 import type { PipelineStage } from "mongoose";
 import type { SortOptions, SortOrder } from "@shared/domain/types/sort/sort.types";
-import type { MongoSortDirection } from "@shared/infrastructure/persistence/mongoose/helpers/mongoose/mongoose.helpers.types";
+import type { CrushDataRecursionOptions, MongoSortDirection } from "@shared/infrastructure/persistence/mongoose/helpers/mongoose/mongoose.helpers.types";
 import type { SemanticSortOrders } from "@shared/infrastructure/persistence/mongoose/types/mongoose.types";
 
 function crushDataObjectEntry(entry: [string, unknown], parentKey: string, result: Record<string, unknown>): Record<string, unknown> {
@@ -19,12 +19,12 @@ function crushDataObjectEntry(entry: [string, unknown], parentKey: string, resul
     return result;
   }
 
-  crushDataRecursively(value, path, result);
+  crushDataRecursively(value, { parentKey: path, result });
 
   return result;
 }
 
-function crushDataRecursively(data: object, parentKey = "", result: Record<string, unknown> = {}): Record<string, unknown> {
+function crushDataRecursively(data: object, { parentKey = "", result = {} }: CrushDataRecursionOptions = {}): Record<string, unknown> {
   for (const entry of Object.entries(data)) {
     crushDataObjectEntry(entry, parentKey, result);
   }

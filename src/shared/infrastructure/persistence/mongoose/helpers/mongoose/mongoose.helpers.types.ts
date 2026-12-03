@@ -3,6 +3,12 @@
  */
 type MongoSortDirection = 1 | -1;
 
+type CrushDataRecursionOptions = {
+  parentKey?: string;
+  result?: Record<string, unknown>;
+};
+
 export type {
+  CrushDataRecursionOptions,
   MongoSortDirection,
 };

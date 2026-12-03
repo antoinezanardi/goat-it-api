@@ -148,7 +148,7 @@ function normalizePackageVersion(version) {
 }
 
 function parseVersionNumbers(version) {
-  const match = String(version).match(VERSION_NUMBER_PATTERN);
+  const match = VERSION_NUMBER_PATTERN.exec(String(version));
 
   if (!match) {
     return;
@@ -528,9 +528,7 @@ function compareOccurrences(base, head) {
 }
 
 function groupOccurrencesBySource(occurrences) {
-  const groups = Map.groupBy(occurrences, occurrence => occurrence.source);
-
-  return groups;
+  return Map.groupBy(occurrences, occurrence => occurrence.source);
 }
 
 function removeUnchangedOccurrences(baseGroup, headGroup) {

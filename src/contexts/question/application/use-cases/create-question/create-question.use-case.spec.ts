@@ -101,7 +101,7 @@ describe(CreateQuestionUseCase, () => {
       mocks.useCases.getQuestionThemesByIdsOrThrow.getByIdsOrThrow.mockResolvedValueOnce([
         createFakeQuestionTheme({
           id:
-          archivedThemeId,
+            archivedThemeId,
           status: QUESTION_THEME_STATUS_ARCHIVED,
         }),
       ]);

@@ -15,7 +15,7 @@ function createAppHealthDtoFromHealthCheckResult(healthCheckResult: HealthCheckR
     status: healthCheckResult.status,
     details: {
       [MONGOOSE_HEALTH_KEY]: healthCheckResult.details[MONGOOSE_HEALTH_KEY],
-      ...hasDocumentationHealthDetail && { [DOCS_ENDPOINT_HEALTH_KEY]: healthCheckResult.details[DOCS_ENDPOINT_HEALTH_KEY] },
+      ...(hasDocumentationHealthDetail && { [DOCS_ENDPOINT_HEALTH_KEY]: healthCheckResult.details[DOCS_ENDPOINT_HEALTH_KEY] }),
     },
   };
 }

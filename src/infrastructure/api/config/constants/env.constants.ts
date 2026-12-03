@@ -36,7 +36,7 @@ const MIN_THROTTLER_VALUE = 1;
 
 const SENTRY_ENVIRONMENTS = ["development", "test", "staging", "production"] as const;
 
-const DEPLOYMENT_SENTRY_ENVIRONMENTS: readonly (typeof SENTRY_ENVIRONMENTS)[number][] = ["staging", "production"];
+const DEPLOYMENT_SENTRY_ENVIRONMENTS: readonly typeof SENTRY_ENVIRONMENTS[number][] = ["staging", "production"];
 
 const IS_SENTRY_DISABLED_DEFAULT_ENV = false;
 

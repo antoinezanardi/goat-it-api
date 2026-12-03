@@ -44,7 +44,7 @@ const ESLINT_FLAT_CONFIGS: Linter.Config[] = [
   ESLINT_UNIT_TESTS_MOCKS_FLAT_CONFIG,
   ESLINT_FIXTURES_FLAT_CONFIG,
    
-  ...oxlint.buildFromOxlintConfigFile("./oxlint.config.jsonc") as Linter.Config[],
+  ...(oxlint.buildFromOxlintConfigFile("./oxlint.config.jsonc") as Linter.Config[]),
   // Must come after the Oxlint bridge: it turns `no-restricted-imports` off for `**/*.ts`.
   ESLINT_BOUNDARIES_PACKAGE_BANS_FLAT_CONFIG,
   ESLINT_BOUNDARIES_APPLICATION_PACKAGE_BANS_FLAT_CONFIG,

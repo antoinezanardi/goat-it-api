@@ -47,7 +47,7 @@ describe("Find Questions Query DTO Shape", () => {
   });
 
   describe("sort-by", () => {
-    it.each<(typeof QUESTION_SORTABLE_FIELDS)[number]>(QUESTION_SORTABLE_FIELDS)("should pass validation when sort-by is '%s'.", sortBy => {
+    it.each<typeof QUESTION_SORTABLE_FIELDS[number]>(QUESTION_SORTABLE_FIELDS)("should pass validation when sort-by is '%s'.", sortBy => {
       const dto = { ...validDto, "sort-by": sortBy };
 
       expect(() => FIND_QUESTIONS_QUERY_DTO.parse(dto)).not.toThrow();

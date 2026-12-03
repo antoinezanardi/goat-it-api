@@ -4,6 +4,8 @@ import type { HealthCheckResult, HealthIndicatorResult } from "@nestjs/terminus"
 import type { Mock } from "vitest";
 
 type HealthCheckIndicatorServiceStub = {
+  // Acceptable as this stub mirrors the third-party @nestjs/terminus pingCheck signature
+  // eslint-disable-next-line unicorn/prefer-options-parameter
   pingCheck: (key: string, url?: string, options?: { timeout?: number }) => Promise<HealthIndicatorResult>;
 };
 

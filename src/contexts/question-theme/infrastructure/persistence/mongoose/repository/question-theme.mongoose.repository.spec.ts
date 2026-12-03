@@ -405,13 +405,13 @@ describe(QuestionThemeMongooseRepository, () => {
 
     it("should return total as 0 when no themes exist.", async() => {
       mocks.models.questionTheme.aggregate.mockResolvedValueOnce([
-{
-  total: [],
-  statusRows: [],
-  byQuestionCount: [],
-  fullyTranslatedCountStage: [],
-  incompleteTranslationCountStage: [],
-} satisfies QuestionThemeStatsAggregationResult,
+        {
+          total: [],
+          statusRows: [],
+          byQuestionCount: [],
+          fullyTranslatedCountStage: [],
+          incompleteTranslationCountStage: [],
+        } satisfies QuestionThemeStatsAggregationResult,
       ]);
 
       const result = await repositories.questionTheme.getStats();
@@ -429,13 +429,13 @@ describe(QuestionThemeMongooseRepository, () => {
 
     it("should skip status rows with null id when building byStatus map.", async() => {
       mocks.models.questionTheme.aggregate.mockResolvedValueOnce([
-{
-  total: [{ count: 1 }],
-  statusRows: [{}],
-  byQuestionCount: [],
-  fullyTranslatedCountStage: [],
-  incompleteTranslationCountStage: [],
-} satisfies QuestionThemeStatsAggregationResult,
+        {
+          total: [{ count: 1 }],
+          statusRows: [{}],
+          byQuestionCount: [],
+          fullyTranslatedCountStage: [],
+          incompleteTranslationCountStage: [],
+        } satisfies QuestionThemeStatsAggregationResult,
       ]);
 
       const result = await repositories.questionTheme.getStats();
@@ -445,13 +445,13 @@ describe(QuestionThemeMongooseRepository, () => {
 
     it("should return theme with zero active question count when no active questions reference a theme.", async() => {
       mocks.models.questionTheme.aggregate.mockResolvedValueOnce([
-{
-  total: [{ count: 1 }],
-  statusRows: [{ active: 1 }],
-  byQuestionCount: [{ themeId: "665f1a2b3c4d5e6f7a8b9c0d", themeSlug: "cinema", activeQuestionCount: 0 }],
-  fullyTranslatedCountStage: [],
-  incompleteTranslationCountStage: [],
-} satisfies QuestionThemeStatsAggregationResult,
+        {
+          total: [{ count: 1 }],
+          statusRows: [{ active: 1 }],
+          byQuestionCount: [{ themeId: "665f1a2b3c4d5e6f7a8b9c0d", themeSlug: "cinema", activeQuestionCount: 0 }],
+          fullyTranslatedCountStage: [],
+          incompleteTranslationCountStage: [],
+        } satisfies QuestionThemeStatsAggregationResult,
       ]);
 
       const result = await repositories.questionTheme.getStats();
@@ -461,13 +461,13 @@ describe(QuestionThemeMongooseRepository, () => {
 
     it("should populate active question count from lookup when questions are found.", async() => {
       mocks.models.questionTheme.aggregate.mockResolvedValueOnce([
-{
-  total: [{ count: 1 }],
-  statusRows: [{ active: 1 }],
-  byQuestionCount: [{ themeId: "665f1a2b3c4d5e6f7a8b9c0d", themeSlug: "cinema", activeQuestionCount: 5 }],
-  fullyTranslatedCountStage: [],
-  incompleteTranslationCountStage: [],
-} satisfies QuestionThemeStatsAggregationResult,
+        {
+          total: [{ count: 1 }],
+          statusRows: [{ active: 1 }],
+          byQuestionCount: [{ themeId: "665f1a2b3c4d5e6f7a8b9c0d", themeSlug: "cinema", activeQuestionCount: 5 }],
+          fullyTranslatedCountStage: [],
+          incompleteTranslationCountStage: [],
+        } satisfies QuestionThemeStatsAggregationResult,
       ]);
 
       const result = await repositories.questionTheme.getStats();
@@ -477,16 +477,16 @@ describe(QuestionThemeMongooseRepository, () => {
 
     it("should return byQuestionCount sorted by slug when aggregation returns multiple themes.", async() => {
       mocks.models.questionTheme.aggregate.mockResolvedValueOnce([
-{
-  total: [{ count: 2 }],
-  statusRows: [{ active: 2 }],
-  byQuestionCount: [
-    { themeId: "665f1a2b3c4d5e6f7a8b9c0d", themeSlug: "cinema", activeQuestionCount: 3 },
-    { themeId: "775f1a2b3c4d5e6f7a8b9c0e", themeSlug: "sport", activeQuestionCount: 1 },
-  ],
-  fullyTranslatedCountStage: [],
-  incompleteTranslationCountStage: [],
-} satisfies QuestionThemeStatsAggregationResult,
+        {
+          total: [{ count: 2 }],
+          statusRows: [{ active: 2 }],
+          byQuestionCount: [
+            { themeId: "665f1a2b3c4d5e6f7a8b9c0d", themeSlug: "cinema", activeQuestionCount: 3 },
+            { themeId: "775f1a2b3c4d5e6f7a8b9c0e", themeSlug: "sport", activeQuestionCount: 1 },
+          ],
+          fullyTranslatedCountStage: [],
+          incompleteTranslationCountStage: [],
+        } satisfies QuestionThemeStatsAggregationResult,
       ]);
 
       const result = await repositories.questionTheme.getStats();
@@ -496,16 +496,16 @@ describe(QuestionThemeMongooseRepository, () => {
 
     it("should return second theme by slug order when aggregation returns multiple themes.", async() => {
       mocks.models.questionTheme.aggregate.mockResolvedValueOnce([
-{
-  total: [{ count: 2 }],
-  statusRows: [{ active: 2 }],
-  byQuestionCount: [
-    { themeId: "665f1a2b3c4d5e6f7a8b9c0d", themeSlug: "cinema", activeQuestionCount: 3 },
-    { themeId: "775f1a2b3c4d5e6f7a8b9c0e", themeSlug: "sport", activeQuestionCount: 1 },
-  ],
-  fullyTranslatedCountStage: [],
-  incompleteTranslationCountStage: [],
-} satisfies QuestionThemeStatsAggregationResult,
+        {
+          total: [{ count: 2 }],
+          statusRows: [{ active: 2 }],
+          byQuestionCount: [
+            { themeId: "665f1a2b3c4d5e6f7a8b9c0d", themeSlug: "cinema", activeQuestionCount: 3 },
+            { themeId: "775f1a2b3c4d5e6f7a8b9c0e", themeSlug: "sport", activeQuestionCount: 1 },
+          ],
+          fullyTranslatedCountStage: [],
+          incompleteTranslationCountStage: [],
+        } satisfies QuestionThemeStatsAggregationResult,
       ]);
 
       const result = await repositories.questionTheme.getStats();
