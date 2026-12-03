@@ -107,6 +107,8 @@ Hygiene of the AI-agent tooling that builds and reviews the Goat It API: the roo
   Evidence: `command` · Diff: ✗ · Severity: low · Src: project: .agents/skills/goat-audit/SKILL.md §11
 - **[AGENT-35] The skill ships its templates and decision protocol** — The GOAT skill carries the full-audit report template, the triage templates, the decision-note protocol with its six-bullet entry and the checklist-maintenance rules, and every `[CODE-NN]` cited in an agent, command or template resolves to an active check line.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `.agents/skills/**`, `.opencode/agents/*.md`, `.opencode/commands/*.md` · Src: project: .agents/skills/goat-audit/SKILL.md §7, project: .agents/skills/goat-audit/SKILL.md §11
+- **[AGENT-36] Every agent declares the MemPalace session protocol** — Every `.opencode/agents/*.md` references the MemPalace session protocol owned by `AGENTS.md` § MemPalace instead of restating its tool list, and every agent names the single canonical wing declared by that protocol, so no agent starts cold or writes to a second wing.
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `AGENTS.md`, `.opencode/agents/*.md` · Src: project: AGENTS.md
 
 ## Sources
 

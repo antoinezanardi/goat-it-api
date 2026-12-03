@@ -114,6 +114,10 @@ GOAT checks: [API-03], [SEC-12], [ARCH-04] — triggered: API, SEC, ARCH, TEST
 - No task omits the line. When a task touches no project file, write `GOAT checks: none — no category triggered`.
 - Honor recorded `## GOAT audit decisions` entries: a task must not contradict them. A step that would violate a medium-or-higher check must not be written unless the spec's `## Constraints accepted as risks` section or a recorded decision note accepts that departure — cite the accepted risk in the step; an undocumented departure is never allowed.
 
+## MemPalace
+
+Follow the session protocol in `AGENTS.md` § MemPalace (canonical wing `wing_project_goat-it-api`): query at start for prior plans and decisions, and write a diary entry at the end.
+
 ## Announce at start
 
 "I'm using the `writing-plans` skill to create the implementation plan."

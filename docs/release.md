@@ -57,17 +57,12 @@ The release run on `main` creates the Git tag and the GitHub release. It does no
 
 Run the preparation from `develop`:
 
-- Actions → `🔃️ Upsert PR Release Workflow` → **Run workflow** → branch `develop` → mode `prepare-release`;
-- or `gh workflow run upsert-pr-release.yml --ref develop -f mode=prepare-release`.
+- Actions → `🧾 Prepare Release Workflow` → **Run workflow** → branch `develop`;
+- or `gh workflow run prepare-release.yml --ref develop`.
 
-Until the workflow reaches `main`, the **Run workflow** button may not be available; the `gh` command works
-because the workflow file is already registered on the default branch.
-
-The dispatch forwards to `prepare-release.yml`, which computes the version, creates or updates the
-`chore(release): v<version>` pull request (`chore/release` → `develop`) containing the generated
-`CHANGELOG.md` section and the `package.json` version bump, and arms it for squash auto-merge. Once
-`prepare-release.yml` is on `main` after the next release, it is dispatched directly and the `mode` input
-disappears ([#1496](https://github.com/antoinezanardi/goat-it-api/issues/1496)).
+The workflow computes the version, creates or updates the `chore(release): v<version>` pull request
+(`chore/release` → `develop`) containing the generated `CHANGELOG.md` section and the `package.json` version
+bump, and arms it for squash auto-merge.
 
 Wait for that pull request to merge. The resulting push to `develop` runs `check-release-changelog.yml`, and
 the release pull request's `Verify release commit is merged 🛡️` check turns **green**. If `develop` moves

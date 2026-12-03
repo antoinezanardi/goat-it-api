@@ -39,4 +39,27 @@ supportedArchitectures:
   libc:
     - glibc
     - musl
-minimumReleaseAge: 0
+# 3 days, in minutes. Mirrors Renovate's update floor; frozen installs re-verify
+# every loaded lockfile entry against it (trustLockfile stays false).
+minimumReleaseAge: 4320
+minimumReleaseAgeStrict: true
+minimumReleaseAgeExcludePrune: true
+
+# Fail when a package loses trust evidence versus an earlier release. Packages
+# older than one year are skipped; exclusions must be commented and are pruned.
+trustPolicy: no-downgrade
+trustPolicyIgnoreAfter: 525600
+trustPolicyExcludePrune: true
+
+# Explicit defaults: no exotic transitive sources, no unapproved build scripts,
+# no blanket build approval.
+blockExoticSubdeps: true
+strictDepBuilds: true
+dangerouslyAllowAllBuilds: false
+
+# Keep the lockfile deduplicated whenever a non-frozen install rewrites it.
+autoDedupe: true
+
+# Package-shipped agent skills stay unlinked (radashi, tsdown).
+skills:
+  dirs: []

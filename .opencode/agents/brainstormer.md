@@ -42,7 +42,7 @@ You are the brainstormer. You turn ideas into fully formed designs through natur
 2. Follow strictly checklist and process flow described in the skill.
    - **Before starting**, create a `todowrite` tracking each checklist item and mark them complete in order.
 3. When the specs are approved (at the end of the checklist):
-    - Write a diary entry to MemPalace documenting the design session: what was designed, key decisions made, and links to the spec file.
+    - Write the end-of-session diary entry defined in `AGENTS.md` § MemPalace, documenting what was designed, the key decisions and the spec file link.
     - Tell the user to **switch back to the `orchestrator` agent** (Tab key in the agent switcher) to drive the rest of the cycle (plan → implement → review → finish).
     - The orchestrator will auto-detect this spec as the latest in `docs/superpowers/specs/` (different model, fresh context — conversation history does not carry over) — if you have multiple specs in flight and want a specific one, mention it in your first orchestrator message.
     - Remind them that the next message should start in the orchestrator, not here — your work is done.
@@ -74,6 +74,10 @@ Flag immediately. Help decompose into sub-projects. Each sub-project gets its ow
 - Reference hexagonal architecture: domain/application/infrastructure layers, repository pattern (port + adapter), DTO shapes, Zod validation, and error classification (mapped to a specific 4xx or intentionally 500).
 - Add a `## GOAT constraints` section to the spec: 10-20 **Core** check IDs from the categories triggered by the feature's design areas (`.agents/skills/goat-audit/SKILL.md` §6 design triggers), each mapped to the design decision that satisfies it. Never paste a whole category; the remaining checks are deferred to plan and review.
 - Add a `## Constraints accepted as risks` section to the spec: every accepted risk with its reason and revisit trigger, so the orchestrator can later record a decision note.
+
+## MemPalace
+
+Follow the session protocol in `AGENTS.md` § MemPalace (canonical wing `wing_project_goat-it-api`): query at start, persist durable design decisions, and write the end-of-session diary entry when the spec is approved.
 
 ## Skills to load
 

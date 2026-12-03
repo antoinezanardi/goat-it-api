@@ -137,7 +137,7 @@ audit log, so the pull request or issue carrying the break-glass record is the a
 
 - `build.yml` runs on every `pull_request` targeting `main` or `develop`.
 - Every PR-triggered workflow declares the same concurrency group (`${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}` with `cancel-in-progress: true`). A new push cancels the superseded `build.yml`, PR-title lint, branch-name validation and main-protection runs; a new edit cancels the superseded PR-title lint, branch-name validation and PR-description runs.
-- The release workflows (`upsert-pr-release.yml`, `prepare-release.yml`) declare `concurrency` with `cancel-in-progress: false`, so their branch pushes and release-PR edits never interleave. `prepare-release.yml` uses the static `prepare-release` group: a called workflow resolves `${{ github.workflow }}` to the caller's name, so the caller and the called workflow must not share a group.
+- The release workflows (`upsert-pr-release.yml`, `prepare-release.yml`) declare `concurrency` with `cancel-in-progress: false`, so their branch pushes, release-PR edits and release commits never interleave.
 - `install` installs pnpm, Node (version from `configs/node/.node-version`) and cached dependencies with `pnpm install --frozen-lockfile`. Most jobs depend on it.
 
 ### Job graph
@@ -179,8 +179,9 @@ The `acceptance-tests` composite action (`.github/actions/acceptance-tests/actio
 - **Tracked env files.** `scripts/check-tracked-env-files.sh` (exposed as `pnpm run check:tracked-env-files`) fails when the index contains any `.env*` path other than `env/.env.example` and `env/.env.test`; it runs in the `lint-codebase` composite action and in the pre-commit hook.
 - **Least-privilege permissions and tokens.** Every workflow declares a top-level `permissions: contents: read` block. Jobs add only the scopes they need: CodeQL adds `actions: read` and `security-events: write`; SonarCloud adds `pull-requests: write`; PR hygiene jobs add `issues: write` and `pull-requests: write`; the schemas publication adds `id-token: write`. The release-PR, release-guard and release-commit PR automation uses `SEMANTIC_RELEASE_TOKEN` (PAT) because a `GITHUB_TOKEN`-authored pull request does not trigger `pull_request` workflows and semantic-release verifies push access even in dry-run mode; each job keeps only `contents: read`. The PAT needs `contents: write` for the tag push, the GitHub release and the automation branch pushes, `pull-requests: write` for PR create/edit/close and auto-merge, and `issues: write` for labels and assignees (also recorded in [Secrets and environments](#secrets-and-environments)). The repository-level `can_approve_pull_request_reviews` setting is `false` and the default workflow-token permission is `read`, so a workflow cannot create or approve pull requests with `GITHUB_TOKEN`. Tokens are never exported at workflow or job scope: `GITHUB_TOKEN` and `SEMANTIC_RELEASE_TOKEN` are bound to the individual steps that call `gh`, semantic-release, the changelog script or the release-commit push, so third-party actions in the same job never inherit them.
 - **No expressions in shell bodies.** `pnpm run check:workflows:expressions` (part of `pnpm run lint`, run by the `lint-codebase` job) fails when a `${{ … }}` expression appears inside a `run:` body in `.github/workflows/**` or `.github/actions/**`. Workflow values reach the shell through `env:` and quoted variables instead, which removes the template-injection path from the deploy, Docker and publication jobs.
-- **Dependency audit.** `.github/actions/audit-dependencies` installs the project, runs `pnpm audit --prod --audit-level=low` (any production advisory blocks), then `pnpm audit --audit-level=high` (high or critical development advisories block) and finally the license check. The `audit-dependencies` job fails the build on either result. The scoped overrides and the accepted development findings are recorded in [dependencies.md](dependencies.md).
-- **Scheduled audit.** `scheduled-dependency-audit.yml` runs every Monday at 05:00 UTC (and on `workflow_dispatch`) from the default branch. It repeats both blocking audits and writes the full dependency tree advisory counts to the job summary as a non-blocking report through `scripts/report-dependency-audit.sh`, which prints the same Markdown to standard output when `GITHUB_STEP_SUMMARY` is empty.
+- **Install-time supply-chain policy.** `pnpm-workspace.yaml` sets `minimumReleaseAge: 4320` (3 days, in minutes), `minimumReleaseAgeStrict: true`, `trustPolicy: no-downgrade` with a one-year ignore window, `blockExoticSubdeps: true`, `strictDepBuilds: true`, `autoDedupe: true` and `skills.dirs: []`. `trustLockfile` stays `false`, so every `pnpm install --frozen-lockfile` re-verifies the loaded lockfile against the age, trust and exotic-source policies. No `.npmrc` exists: install policy lives in the workspace file, and `.npmrc` is reserved for auth, registry, TLS and proxy settings. The settings and their rationale are in [dependencies.md § Install-time supply-chain policy](dependencies.md#install-time-supply-chain-policy).
+- **Dependency audit.** `.github/actions/audit-dependencies` installs the project, runs `pnpm dedupe --check` (a dedupable entry blocks), `pnpm audit --prod --audit-level=low` (any production advisory blocks), `pnpm audit --audit-level=high` (high or critical development advisories block), `pnpm audit deprecations` (any deprecated package in the full tree blocks), `pnpm audit engines` (any package incompatible with Node 26.14.0 or the supported platforms blocks) and finally the license check. The `audit-dependencies` job fails the build on any result. The scoped overrides and the accepted development findings are recorded in [dependencies.md](dependencies.md).
+- **Scheduled audit.** `scheduled-dependency-audit.yml` runs every Monday at 05:00 UTC (and on `workflow_dispatch`) from the default branch. It repeats every blocking audit and writes the full dependency tree advisory counts to the job summary as a non-blocking report through `scripts/report-dependency-audit.sh`, which prints the same Markdown to standard output when `GITHUB_STEP_SUMMARY` is empty.
 - **License allowlist.** `scripts/check-licenses.ts` builds the production SBOM with `pnpm sbom --sbom-format cyclonedx --prod` and compares each component's SPDX expression with `configs/licenses/allowed-licenses.json`. The closure is derived from the root `package.json` (`dependencies` and `optionalDependencies`) and the SBOM dependency graph, because the `--prod` SBOM lists dev-only packages too. Permissive licenses are allowed globally; `sentry` (`FSL-1.1-Apache-2.0`) and `caniuse-lite` (`CC-BY-4.0`) are package-scoped exceptions. A new copyleft, source-available or unknown expression fails the job.
 - **Built-output secret scan.** `scripts/check-secrets-in-built-output.sh` (exposed as `pnpm run check:secrets-in-built-output`) scans `dist/` for the values of environment variables whose names contain `SECRET`, `TOKEN`, `PASSWORD`, `PRIVATE_KEY` or `API_KEY`. It runs in the `build` composite action and in the Docker build stage before `pnpm prune --prod`. It fails closed when the scan itself errors, and it never prints the secret value. Multiline values are only scanned through their first line; that limitation is documented in the script.
 - **Mutation testing is retained.** The `mutation-tests` action and job, including the Stryker Dashboard integration, are retained. Its artifact upload steps follow the same SHA-pinning rule as every other third-party action.
@@ -193,35 +194,27 @@ Health semantics and the post-deploy probe are documented in [operations.md](ope
 ### Release PR (develop → main)
 
 The maintainer checklist for publishing a version is in [release.md](release.md). `upsert-pr-release.yml`
-runs on every push to `develop` and on `workflow_dispatch`; its `mode` input refreshes the release PR
-(`refresh`, the default) or also prepares the release commit (`prepare-release`). The preparation jobs live
-in `prepare-release.yml`, which the dispatch calls and which becomes the direct entry point once it is on
-`main` after the next release (tracked in
-[#1496](https://github.com/antoinezanardi/goat-it-api/issues/1496)). Both workflows declare `concurrency`
-with `cancel-in-progress: false`, so two runs cannot interleave their branch pushes or release-PR edits:
+runs on every push to `develop` and keeps the release pull request in sync. The release commit is prepared by
+`prepare-release.yml`, dispatched directly from `develop`. Both workflows declare `concurrency` with
+`cancel-in-progress: false`, so two runs cannot interleave their branch pushes or release-PR edits:
 
 1. Install dependencies.
-2. On every push and dispatch, merge `main` into `develop` locally and compute the next version/changelog with `pnpm run script:create-release-changelog`.
-3. On every push and dispatch, find an open PR to `main` whose title contains `Release` (the workflow takes
+2. On every push, merge `main` into `develop` locally and compute the next version/changelog with `pnpm run script:create-release-changelog`.
+3. On every push, find an open PR to `main` whose title contains `Release` (the workflow takes
    the first search result; it does not require a `Release` prefix) and create or update the PR titled
    `Release v<version>` with the latest changelog, the `🏷️ release` label and the maintainer as assignee. The
    PR stays open between releases so its body always reflects the current `develop`; the label and assignee are
    not reapplied when it already exists. CodeRabbit auto-review skips pull requests carrying the `🏷️ release`
    label. The PR is created and edited with the PAT so the required `pull_request` workflows run.
-4. On `workflow_dispatch` with `mode: prepare-release` ("Prepare release"), run the workflow from `develop`
-   (Actions → `🔃️ Upsert PR Release Workflow` → Run workflow → mode `prepare-release`, or
-   `gh workflow run upsert-pr-release.yml --ref develop -f mode=prepare-release`); a dispatch with the
-   default `refresh` mode only updates the release PR body. The dispatch forwards to `prepare-release.yml`,
-   which holds the preparation jobs; once that workflow is on `main` after the next release, it is dispatched
-   directly and the `mode` input is removed
-   ([#1496](https://github.com/antoinezanardi/goat-it-api/issues/1496)). Every release job checks out
-   `develop` regardless of the dispatch ref. The workflow creates or updates a single
-   `chore(release): v<version>` pull request (`chore/release` → `develop`) containing the generated
-   `CHANGELOG.md` section and the `package.json` version bump, then arms it for squash auto-merge.
-   `chore/release` is automation-owned: it is force-pushed on each dispatch and must not be used for
-   development. The version PR is short-lived; the release PR is not auto-merged. The generated notes filter
-   the release commit itself, so it never appears as a change in `CHANGELOG.md`, the release PR body or the
-   GitHub release.
+4. On `workflow_dispatch` ("Prepare Release Workflow"), run `prepare-release.yml` from `develop`
+   (Actions → `🧾 Prepare Release Workflow` → Run workflow, or
+   `gh workflow run prepare-release.yml --ref develop`). Every release job checks out `develop` regardless of
+   the dispatch ref. The workflow creates or updates a single `chore(release): v<version>` pull request
+   (`chore/release` → `develop`) containing the generated `CHANGELOG.md` section and the `package.json`
+   version bump, then arms it for squash auto-merge. `chore/release` is automation-owned: it is force-pushed
+   on each dispatch and must not be used for development. The version PR is short-lived; the release PR is
+   not auto-merged. The generated notes filter the release commit itself, so it never appears as a change in
+   `CHANGELOG.md`, the release PR body or the GitHub release.
 5. `check-release-changelog.yml` runs on every `develop` push that changes `CHANGELOG.md` and reports the
    required `Verify release commit is merged 🛡️` check on `main`. It compares the `package.json` version and
    the **full top `CHANGELOG.md` section** with the section regenerated from semantic-release. Because the
@@ -231,10 +224,10 @@ with `cancel-in-progress: false`, so two runs cannot interleave their branch pus
    A new commit that keeps the same version but changes the generated notes (a later fix, for example) makes
    the next `develop` tip pending again, so a stale release commit cannot be merged. A `build` or `revert`
    commit changes neither the version nor the generated notes: if one lands after the release commit, the
-   guard does not run on that tip and re-running **Prepare release** is a no-op, so dispatch
+   guard does not run on that tip and re-running step 4 is a no-op, so dispatch
    `check-release-changelog.yml` from `develop` (Actions → `🛡️ Check Release Changelog Workflow` → Run
    workflow) to report the check on the current tip and turn it green.
-6. If the version does not change but the generated notes do, run **Prepare release** again; the version PR is
+6. If the version does not change but the generated notes do, run step 4 again; the version PR is
    recreated for the same version with the updated content. When the version PR auto-merges, the resulting
    `develop` push updates the release PR and turns the guard green; the maintainer then merges the release PR
    manually. The merge creates the tag and GitHub release. A post-release sync pull request then merges
@@ -259,6 +252,11 @@ with `cancel-in-progress: false`, so two runs cannot interleave their branch pus
    release tag reachable from `develop` without any direct push. If that pull request falls behind `develop`,
    choose **Update branch**; auto-merge does not update the head branch. A manual merge must use a merge
    commit, never a squash, or `main` stops being an ancestor of `develop`.
+
+The `release` job has a 20-minute timeout. The `@semantic-release/github` success hook comments on and labels
+every PR and issue referenced by the released commits, and a large release needs more than 10 minutes. Keep
+the comment and the `released` label; if the hook times out, disable `successComment` before `releasedLabels`
+in `configs/semantic-release/release.config.ts`.
 
 The root entry point exists because semantic-release 26 merges its built-in default plugin list over the
 `plugins` of a config passed through `--extends`; letting semantic-release discover the config from the
@@ -347,7 +345,7 @@ Bump the patch version in `packages/schemas/package.json` when an existing expor
 - `lint-pr-name-into-develop.yml`: on opened/edited/reopened/synchronize PRs targeting `develop`, validates the PR title against Conventional Commits.
 - `validate-branch-name.yml`: on opened/edited/reopened/synchronize PRs targeting `develop`, validates `github.head_ref` with the same `validate-branch-name` package and `configs/validate-branch-name/.validate-branch-namerc.json` pattern as the pre-commit hook. `Validate Branch Name 🌿` is a required check on the `develop` ruleset.
 - `protect-main-branch.yml`: on PRs targeting `main`, comments and fails unless the head branch is `develop`.
-- `renovate.json` configures dependency updates; Renovate PRs go through the standard CI pipeline. It extends `config:best-practices`, so lockfile maintenance runs weekly, devDependencies are pinned, action digests are maintained and abandoned packages are flagged. It also enables `osvVulnerabilityAlerts`, which opens fix PRs for known-vulnerable **direct** dependencies. `pinDigests: true`, `minimumReleaseAge: "3 days"` and `baseBranchPatterns: ["develop"]` configure the update policy.
+- `renovate.json` configures dependency updates; Renovate PRs go through the standard CI pipeline. It extends `config:best-practices`, so lockfile maintenance runs weekly, devDependencies are pinned, action digests are maintained and abandoned packages are flagged. It also enables `osvVulnerabilityAlerts`, which opens fix PRs for known-vulnerable **direct** dependencies. `pinDigests: true`, `minimumReleaseAge: "3 days"` and `baseBranchPatterns: ["develop"]` configure the update policy. The pnpm workspace enforces the same three-day floor at install time; Renovate does not age-filter lockfile maintenance or `bump`/`lockfileUpdate`/`rollback` updates, so pnpm's frozen verification is the effective floor. Security updates are raised immediately and may stay red until the fixed version matures; an emergency uses `pnpm audit --fix`, whose scoped override and conditional `minimumReleaseAgeExclude` entry are recorded in [dependencies.md](dependencies.md#scoped-overrides). Renovate writes the lockfile through pnpm, so `autoDedupe` applies to that non-frozen update; the CI `pnpm dedupe --check` gate is the backstop, so no `postUpdateOptions` entry is needed. See [dependencies.md § Renovate alignment](dependencies.md#renovate-alignment).
 - `scheduled-dependency-audit.yml` re-audits the production tree weekly; see [Supply-chain security](#supply-chain-security).
 
 ## Local CI reproduction

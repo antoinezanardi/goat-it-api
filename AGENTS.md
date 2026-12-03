@@ -276,15 +276,21 @@ The `tests/**/README.md` files are short pointers to these guides.
 ## MemPalace (persistent project memory)
 
 The `mempalace` MCP server (`mempalace-mcp`, configured globally in
-`~/.config/opencode/opencode.json`) stores project context locally and replaces the former
-`@rvboris/opencode-mempalace` plugin, which no longer installs.
+`~/.config/opencode/opencode.json`) stores project context locally.
 
-OpenCode exposes each tool as `<server>_<tool>`, so these are callable as `mempalace_<tool>` (Code Mode: `tools.mempalace.<tool>`); the names below are the server-side tool names. The server is optional machine-local tooling, not a project dependency: it needs the `mempalace-mcp` executable on your `PATH` and a `mcp.servers.mempalace` entry (`{"type": "local", "command": ["mempalace-mcp"]}`) in your global OpenCode config. Without it the tools below are unavailable and this section does not apply.
+OpenCode exposes each tool as `<server>_<tool>`, so these are callable as `mempalace_<tool>` (Code Mode: `tools.mempalace.<tool>`); the names below are the server-side tool names. The server is optional machine-local tooling, not a project dependency: it needs the `mempalace-mcp` executable on your `PATH` and a `mcp.servers.mempalace` entry (`{"type": "local", "command": ["mempalace-mcp"]}`) in your global OpenCode config.
 
-- Wing `wing_project_goat-it-api`; rooms `architecture`, `workflow`, `decisions`, `bugs`, `setup`.
-- Context: `mempalace_search` (`wing`, optional `room`, `query`); overview: `mempalace_status`.
-- Learnings: `mempalace_add_drawer` (`wing`, `room`, verbatim `content`); facts: `mempalace_kg_add`.
-- Session end: `mempalace_diary_write` (`agent_name`, `entry`, project `wing`).
+### Session protocol
+
+Every agent follows this protocol when the `mempalace_*` tools are available. This section is the only source of the protocol; agent files reference it instead of restating the tools.
+
+- **Start**: call `mempalace_status` for the palace overview and a targeted `mempalace_search` on wing `wing_project_goat-it-api` for the task; use the relevant results. A single narrow lookup may skip the status call.
+- **During**: persist a durable decision, bug, convention or setup fact with `mempalace_add_drawer` (verbatim content) or `mempalace_kg_add` (subject, predicate, object). Do not file transient status or speculation.
+- **End**: call `mempalace_diary_write` with `agent_name` set to the agent, `wing` set to `wing_project_goat-it-api`, and `entry` set to a short summary of what was done, learned and left open. Required for every primary agent and for `plan-writer`, `implementer` and `final-reviewer`; `gatekeeper` and `docs-fetcher` write only when the session produced a durable learning.
+- **Availability**: when the tools are unavailable, skip the protocol silently and continue. Never block work, tests or gates, and never claim a write that was not made.
+- **Safety**: never store secrets, credentials, personal data or customer data; file project facts only.
+- **Wing**: `wing_project_goat-it-api` is the only canonical wing. Agent rooms are `architecture`, `workflow`, `decisions`, `bugs`, `setup` and `diary`; the code-index rooms declared in `mempalace.yaml` live in the same wing. `mempalace.yaml` is machine-local and gitignored: keep its `wing` field on the canonical wing, but this section is the tracked contract.
+- **Tools**: `mempalace_status`; `mempalace_search` (`wing`, optional `room`, `query`); `mempalace_add_drawer` (`wing`, `room`, verbatim `content`); `mempalace_kg_add`; `mempalace_diary_write` (`agent_name`, `wing`, `entry`).
 
 ## Useful paths
 

@@ -1,14 +1,18 @@
 # Dependencies and supply chain
 
-The dependency-resolution decisions: scoped `pnpm` overrides that pin vulnerable transitive packages to patched versions, the duplicate-major inventory of the installed graph, and the audit policy that enforces both.
+The dependency-resolution decisions: the install-time supply-chain policy, scoped `pnpm` overrides that pin vulnerable transitive packages to patched versions, the duplicate-major inventory of the installed graph, and the audit policy that enforces them.
 
 ## Table of Contents
 
 - [Audience](#audience)
 - [Related guides](#related-guides)
 - [Audit policy](#audit-policy)
+- [Install-time supply-chain policy](#install-time-supply-chain-policy)
+- [Renovate alignment](#renovate-alignment)
 - [Scoped overrides](#scoped-overrides)
 - [Duplicate majors](#duplicate-majors)
+- [Version ranges and pinning](#version-ranges-and-pinning)
+- [Known gap: unmet peer dependencies](#known-gap-unmet-peer-dependencies)
 - [Re-check procedure](#re-check-procedure)
 
 ## Audience
@@ -23,22 +27,57 @@ Maintainers who update dependencies or triage an advisory.
 
 ## Audit policy
 
-| Surface              | Command                                 | Threshold        |
-|----------------------|-----------------------------------------|------------------|
-| Production closure   | `pnpm audit --prod --audit-level=low`   | any advisory     |
-| Full dependency tree | `pnpm audit --audit-level=high`         | high or critical |
-| Weekly report        | `scripts/report-dependency-audit.sh`    | all severities   |
+| Surface                | Command                                 | Threshold                 |
+|------------------------|-----------------------------------------|---------------------------|
+| Production closure     | `pnpm audit --prod --audit-level=low`   | any advisory              |
+| Full dependency tree   | `pnpm audit --audit-level=high`         | high or critical          |
+| Deprecated packages    | `pnpm audit deprecations`               | any deprecated package    |
+| Engine compatibility   | `pnpm audit engines`                    | any incompatible package  |
+| Lockfile dedupe        | `pnpm dedupe --check`                   | any dedupable entry       |
+| Weekly report          | `scripts/report-dependency-audit.sh`    | all severities            |
+
+The deprecation gate covers the full tree, not only production: the current graph is clean and no allowlist is needed. `pnpm audit engines` reads the lockfile and makes no registry requests. Neither command uses `--ignore-registry-errors`, which would turn a registry failure into exit 0 and hide deprecations.
 
 The production closure must stay at zero advisories of any severity. The full tree may carry moderate or low development findings, but no high or critical finding. The stricter production threshold is affordable because the deployed closure is small and its audits are clean; the full tree is larger and its remaining findings are development-only, so blocking on them would keep the pipeline red for tooling that never ships.
 
 The Dependabot alerts feed mirrors these thresholds: two custom auto-triage rules auto-dismiss development-scope low and medium alerts, so production alerts of any severity and development high or critical alerts stay open. Dependabot evaluates the default branch (`main`), so the feed lags the integration branch by one release and never replaces the pull-request audits.
 
-The remaining full-tree findings at the last full review (2026-11-25) are all development-only and are re-checked on every relevant Renovate update:
+The remaining full-tree findings at the last full review (2026-12-03) are all development-only and are re-checked on every relevant Renovate update:
 
 | Package     | Severity | Advisory                                                                                                                  | Consumer                         | Why accepted                                                                 |
 |-------------|----------|---------------------------------------------------------------------------------------------------------------------------|----------------------------------|------------------------------------------------------------------------------|
-| `minimatch` | moderate | GHSA-g3hv-75wg-m249                                                                                                       | Stryker, `@swc/cli`, Nest CLI    | dev tooling; the patched 11.0.1 is a major jump for the pinned 9/10 lines (the 11 line is already patched) |
+| `minimatch` | moderate | GHSA-g3hv-75wg-m249, GHSA-c859-jr93-m5j4                                                                                  | Stryker, `@swc/cli`, Nest CLI    | dev tooling; the patched 11.0.8 is a major jump for the pinned 9/10 lines (the 11 line needs an 11.0.8 bump) |
 | `qs`        | moderate | GHSA-4mjr-xmp4-gh2g, GHSA-q8mj-m7cp-5q26, GHSA-x5fp-wj9c-mxmx, GHSA-6pq8-jhm2-2vcw                                        | Stryker (`typed-rest-client`)    | dev test runner; patched 6.16.1 requires a new range from `typed-rest-client` |
+
+## Install-time supply-chain policy
+
+`pnpm-workspace.yaml` enforces the policy at resolution and on every frozen install. `trustLockfile` stays `false`, so `pnpm install --frozen-lockfile` re-applies `minimumReleaseAge`, `trustPolicy` and `blockExoticSubdeps` to every entry of the loaded lockfile.
+
+| Setting                          | Value                    | Why                                                                                              |
+|----------------------------------|--------------------------|--------------------------------------------------------------------------------------------------|
+| `minimumReleaseAge`              | `4320` minutes (3 days)  | Mirrors Renovate's `minimumReleaseAge: "3 days"` and applies to transitive packages too.         |
+| `minimumReleaseAgeStrict`        | `true`                   | Resolution fails instead of falling back to a too-new version.                                   |
+| `minimumReleaseAgeExcludePrune`  | `true`                   | Removes exclusions the lockfile no longer resolves; no exclusion exists today.                    |
+| `trustPolicy`                    | `no-downgrade`           | Fails when a package's trust evidence decreases versus an earlier-published version.              |
+| `trustPolicyIgnoreAfter`         | `525600` minutes (1 year)| Old packages without provenance do not block installs.                                            |
+| `trustPolicyExcludePrune`        | `true`                   | Removes stale trust exclusions; no exclusion exists today.                                        |
+| `blockExoticSubdeps`             | `true`                   | Rejects transitive git, tarball and out-of-archive file sources.                                  |
+| `strictDepBuilds`                | `true`                   | An unreviewed build/postinstall script fails the install; `allowBuilds` is the only approval list.|
+| `dangerouslyAllowAllBuilds`      | `false`                  | No blanket build approval.                                                                        |
+| `autoDedupe`                     | `true`                   | Non-frozen installs keep the lockfile deduplicated; frozen installs never rewrite it.             |
+| `skills.dirs`                    | `[]`                     | Package-shipped agent skills (`radashi`, `tsdown`) stay unlinked.                                 |
+
+`autoDedupe` applies when a non-frozen install writes the lockfile; the v9 lockfile does not record it, so non-frozen installs re-resolve the graph. The frozen CI install and the `pnpm dedupe --check` gate stay authoritative.
+
+`verifyDepsBeforeRun` keeps its default `install`: every CI job runs the frozen install first, and local auto-install remains convenient. `engineStrict`/`nodeVersion` are deferred until `packages/schemas` declares its `engines` field ([#1491](https://github.com/antoinezanardi/goat-it-api/issues/1491)); `pnpm audit engines` already gates incompatible packages. Install policy lives in the workspace file; `.npmrc` is reserved for auth, registry, TLS and proxy settings, and the repository has none.
+
+## Renovate alignment
+
+Renovate sets `minimumReleaseAge: "3 days"`, `osvVulnerabilityAlerts`, `rangeStrategy: "bump"` and `baseBranchPatterns: ["develop"]`. The pnpm floor is the install-time counterpart and the backstop:
+
+- Renovate does not apply `minimumReleaseAge` to lockfile maintenance, `bump`, `lockfileUpdate` or `rollback` updates. With `rangeStrategy: "bump"`, in-range moves are `bump` updates, so pnpm's frozen verification is the effective install-time floor, not only a backstop: a too-new entry fails CI instead of landing silently.
+- Security updates bypass Renovate's age check and are raised immediately; pnpm still rejects a fixed version younger than three days, so the PR stays red until the version matures. For an actively exploited critical, run `pnpm audit --fix`: pnpm writes an `overrides` entry for the patched version and, when the age floor would block it, a `minimumReleaseAgeExclude` entry. Record the override's advisory ID and exit condition in the scoped-overrides table; `minimumReleaseAgeExcludePrune` removes a stale exclusion when it no longer resolves. Do not enable `toolSettings.pnpmMinimumReleaseAgeExcludeSecurityUpdates` by default.
+- Renovate's lockfile write goes through pnpm, so `autoDedupe` applies to that non-frozen update; the CI `pnpm dedupe --check` gate is the backstop. No `postUpdateOptions: ["pnpmDedupe"]` entry is needed.
 
 ## Scoped overrides
 
@@ -122,11 +161,34 @@ Reason: Vitest, Vite, Stryker, webpack and Babel each pin a different parser/ins
 
 Reason: `pino` and `pino-pretty` pin different majors of their transport helpers. Exit when `pino-pretty` declares the same majors as `pino`.
 
+## Version ranges and pinning
+
+Runtime `dependencies` use `^` ranges; `devDependencies` are exact. The split is not manual: Renovate's `config:best-practices` includes `:pinDevDependencies` (exact devDependencies) and the repository sets `rangeStrategy: "bump"` for everything else.
+
+- **Exact devDependencies** keep the lint/test/build toolchain reproducible. A dev tool never ships, and its drift breaks gates.
+- **Runtime ranges** express semver intent, leave pnpm room to deduplicate shared Nest/Fastify packages, and allow lockfile-only patches. The committed lockfile is the deployment pin, and every frozen install re-verifies the 3-day age floor and trust policy.
+- **Exact runtime pins** would add manifest churn, remove dedupe room and turn a security patch into a manifest change for little gain in a private app built from the lockfile.
+- **Revisit** when an in-range runtime move causes a regression: pin that package exact and record why. A published library keeps ranges/peers for its consumers; `@goat-it/schemas` declares only peers.
+
+## Known gap: unmet peer dependencies
+
+`pnpm peers check` exits 1 today, tracked in [#1554](https://github.com/antoinezanardi/goat-it-api/issues/1554). It is not a CI gate until the upstream ranges align.
+
+| Installed | Peer wants | Cause |
+|---|---|---|
+| `@nestjs/common@12.6.3`, `@nestjs/swagger@12.1.3` | `nestjs-zod@5.6.0` wants `@nestjs/common ^10 \|\| ^11` and `@nestjs/swagger ^7.4.2 \|\| ^8 \|\| ^11` | `nestjs-zod` has no Nest 12 release yet. |
+| `@fastify/static@11.0.0` | `@nestjs/serve-static@12.1.1` wants `^10`, `@nestjs/platform-fastify@12.6.3` wants `^10.1.10`, `@nestjs/swagger@12.1.3` wants `^8 \|\| ^9 \|\| ^10` | The Nest 12 peer line still declares `^10` while the repository runs `^11`. |
+
+Exit conditions and acceptance criteria are in [#1554](https://github.com/antoinezanardi/goat-it-api/issues/1554).
+
 ## Re-check procedure
 
 Before a dependency-review PR:
 
-1. Run `pnpm audit --prod --audit-level=low` and `pnpm audit --audit-level=high`; both must exit 0.
-2. Run `pnpm dedupe --check`; it must exit 0.
-3. For an override whose parent lower bound has reached its exit threshold, remove the override, run `pnpm install`, then repeat both audit commands from step 1; both must still exit 0 before committing the removal and deleting its row above.
-4. For a new duplicate major, add it to the matching group or create a group with a reason and exit condition. Do not add a dedupe override unless the parent ranges are semver-compatible.
+1. Run `pnpm install --frozen-lockfile`; the supply-chain policies must pass.
+2. Run `pnpm audit --prod --audit-level=low` and `pnpm audit --audit-level=high`; both must exit 0.
+3. Run `pnpm audit deprecations` and `pnpm audit engines`; both must exit 0.
+4. Run `pnpm dedupe --check`; it must exit 0.
+5. Run `pnpm peers check`; compare with the known gap above and expect exit 0 once #1554 closes.
+6. For an override whose parent lower bound has reached its exit threshold, remove the override, run `pnpm install`, then repeat steps 1-4; all must still exit 0 before committing the removal and deleting its row above.
+7. For a new duplicate major, add it to the matching group or create a group with a reason and exit condition. Do not add a dedupe override unless the parent ranges are semver-compatible.

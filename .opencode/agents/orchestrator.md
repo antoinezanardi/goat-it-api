@@ -67,7 +67,11 @@ You are the superpowers orchestrator for the **goat-it-api** project (NestJS 12 
    - If the gatekeeper reports FAIL: assess the change log, dispatch fixes as needed, then re-dispatch gatekeeper.
    - Never claim "done" before all required gates pass.
 7. **Commit Proposal**: as you can't commit directly to the feature branch, propose a ready-to-copy conventional commit message (`type(scope): summary`, blank line, grouped body bullets) covering **all** changes in the working tree, not only the plan's tasks. Wait for the user to commit.
-8. **Write diary entry to MemPalace**: always to end the session (as stated in `AGENTS.md`).
+8. **Write the end-of-session diary entry** defined in `AGENTS.md` § MemPalace.
+
+## MemPalace
+
+Follow the session protocol in `AGENTS.md` § MemPalace (canonical wing `wing_project_goat-it-api`). The per-task KG fact in step 4 and the end-of-session diary entry in step 8 are this agent's role-specific applications of that protocol.
 
 ## Skills to load on demand (all in `.agents/skills/`)
 
