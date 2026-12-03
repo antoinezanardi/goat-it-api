@@ -69,7 +69,7 @@ The remaining full-tree findings at the last full review (2026-12-03) are all de
 
 `autoDedupe` applies when a non-frozen install writes the lockfile; the v9 lockfile does not record it, so non-frozen installs re-resolve the graph. The frozen CI install and the `pnpm dedupe --check` gate stay authoritative.
 
-`verifyDepsBeforeRun` keeps its default `install`: every CI job runs the frozen install first, and local auto-install remains convenient. `engineStrict`/`nodeVersion` are deferred until `packages/schemas` declares its `engines` field ([#1491](https://github.com/antoinezanardi/goat-it-api/issues/1491)); `pnpm audit engines` already gates incompatible packages. Install policy lives in the workspace file; `.npmrc` is reserved for auth, registry, TLS and proxy settings, and the repository has none.
+`verifyDepsBeforeRun` keeps its default `install`: CI installs from the lockfile, and the `node_modules` cache is keyed on `pnpm-lock.yaml`, `pnpm-workspace.yaml`, both `package.json` files and `configs/node/.node-version`, so a manifest, lockfile, install-policy or Node change forces a fresh `pnpm install --frozen-lockfile`; local auto-install remains convenient. `engineStrict`/`nodeVersion` are deferred until `packages/schemas` declares its `engines` field ([#1491](https://github.com/antoinezanardi/goat-it-api/issues/1491)); `pnpm audit engines` already gates incompatible packages. Install policy lives in the workspace file; `.npmrc` is reserved for auth, registry, TLS and proxy settings, and the repository has none.
 
 ## Renovate alignment
 

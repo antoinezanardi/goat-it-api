@@ -256,7 +256,7 @@ The GOAT audit ("Greatest Of All Time" × Goat It) is the repository-wide, evide
 - `docs/release.md`          – Step-by-step maintainer release checklist.
 - `docs/operations.md`       – Health/readiness contract, deployment runtime, release and rollback, failure modes and uptime monitoring.
 - `docs/security.md`         – Security posture: authentication, validation, CORS, secrets, disclosure policy and known limitations.
-- `docs/dependencies.md`     – Scoped overrides, duplicate-major inventory and dependency-audit policy.
+- `docs/dependencies.md`     – Install-time supply-chain policy, scoped overrides, duplicate-major inventory and dependency-audit policy.
 - `docs/privacy.md`          – Data inventory, logging/telemetry PII policy, external processors, retention and legal posture.
 - `docs/domain-logic.md`     – Question and question-theme domain rules, invariants and error contracts.
 - `docs/performance.md`      – Indexing, query patterns, pagination and payload bounds.
@@ -278,19 +278,19 @@ The `tests/**/README.md` files are short pointers to these guides.
 The `mempalace` MCP server (`mempalace-mcp`, configured globally in
 `~/.config/opencode/opencode.json`) stores project context locally.
 
-OpenCode exposes each tool as `<server>_<tool>`, so these are callable as `mempalace_<tool>` (Code Mode: `tools.mempalace.<tool>`); the names below are the server-side tool names. The server is optional machine-local tooling, not a project dependency: it needs the `mempalace-mcp` executable on your `PATH` and a `mcp.servers.mempalace` entry (`{"type": "local", "command": ["mempalace-mcp"]}`) in your global OpenCode config.
+OpenCode exposes each MCP tool as `<server>_<tool>`. The server is registered as `mempalace` and its tools already carry the `mempalace_` prefix, so a server-side tool such as `mempalace_search` is called as `mempalace_mempalace_search` when OpenCode lists it as a direct tool, and as `tools.mempalace.mempalace_search` in Code Mode (the default). The protocol below uses the server-side names; apply the same mapping to each of them. The server is optional machine-local tooling, not a project dependency: it needs the `mempalace-mcp` executable on your `PATH` and a `mcp.servers.mempalace` entry (`{"type": "local", "command": ["mempalace-mcp"]}`) in your global OpenCode config.
 
 ### Session protocol
 
-Every agent follows this protocol when the `mempalace_*` tools are available. This section is the only source of the protocol; agent files reference it instead of restating the tools.
+Every agent follows this protocol when the MemPalace tools are available. This section is the only source of the protocol; agent files reference it instead of restating the tools.
 
 - **Start**: call `mempalace_status` for the palace overview and a targeted `mempalace_search` on wing `wing_project_goat-it-api` for the task; use the relevant results. A single narrow lookup may skip the status call.
-- **During**: persist a durable decision, bug, convention or setup fact with `mempalace_add_drawer` (verbatim content) or `mempalace_kg_add` (subject, predicate, object). Do not file transient status or speculation.
+- **During**: persist a durable decision, bug, convention or setup fact with `mempalace_add_drawer` (verbatim content); use `mempalace_kg_add` (subject, predicate, object) for structured relationships, but the session-start search covers drawers only, so also file a drawer copy of any fact the next session must recall. Do not file transient status or speculation.
 - **End**: call `mempalace_diary_write` with `agent_name` set to the agent, `wing` set to `wing_project_goat-it-api`, and `entry` set to a short summary of what was done, learned and left open. Required for every primary agent and for `plan-writer`, `implementer` and `final-reviewer`; `gatekeeper` and `docs-fetcher` write only when the session produced a durable learning.
 - **Availability**: when the tools are unavailable, skip the protocol silently and continue. Never block work, tests or gates, and never claim a write that was not made.
 - **Safety**: never store secrets, credentials, personal data or customer data; file project facts only.
 - **Wing**: `wing_project_goat-it-api` is the only canonical wing. Agent rooms are `architecture`, `workflow`, `decisions`, `bugs`, `setup` and `diary`; the code-index rooms declared in `mempalace.yaml` live in the same wing. `mempalace.yaml` is machine-local and gitignored: keep its `wing` field on the canonical wing, but this section is the tracked contract.
-- **Tools**: `mempalace_status`; `mempalace_search` (`wing`, optional `room`, `query`); `mempalace_add_drawer` (`wing`, `room`, verbatim `content`); `mempalace_kg_add`; `mempalace_diary_write` (`agent_name`, `wing`, `entry`).
+- **Tools** (server-side names, mapped as above): `mempalace_status`; `mempalace_search` (`wing`, optional `room`, `query`); `mempalace_add_drawer` (`wing`, `room`, verbatim `content`); `mempalace_kg_add`; `mempalace_diary_write` (`agent_name`, `wing`, `entry`).
 
 ## Useful paths
 

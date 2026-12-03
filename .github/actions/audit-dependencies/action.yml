@@ -1,5 +1,5 @@
 name: Audit Dependencies 🛡️
-description: Audits the production dependencies for any advisory, the full dependency tree for high or critical advisories and the production licenses against the allowlist.
+description: Checks lockfile deduplication, audits the production dependencies for any advisory and the full dependency tree for high or critical advisories, fails on deprecated packages or incompatible engines, and checks the production licenses against the allowlist.
 author: Antoine ZANARDI
 
 runs:
