@@ -1,5 +1,5 @@
 name: Build Schemas ✨
-description: Builds and validates the @goat-it/schemas package (build, pack and basic checks)
+description: Builds and validates the @goat-it/schemas package (build, lint, size and packed-consumer checks)
 author: Antoine ZANARDI
 
 runs:
@@ -20,9 +20,25 @@ runs:
       shell: bash
       run: test -d packages/schemas/dist
 
-    - name: Pack package (sanity check) 📦
+    - name: Verify generated exports are committed ✅
       shell: bash
-      run: pnpm --filter @goat-it/schemas pack
+      run: git diff --exit-code -- packages/schemas/package.json
+
+    - name: Check package size budgets 📏
+      shell: bash
+      run: pnpm run check:schemas-package:size
+
+    - name: Validate packed package in a consumer project 🔬
+      shell: bash
+      run: pnpm run check:schemas-package:consumer
+
+    - name: Upload package size report 📊
+      uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7
+      if: always()
+      with:
+        name: schemas-package-size-report
+        path: ${{ runner.temp }}/schemas-size-report.json
+        retention-days: 2
 
     - name: Save build artifacts 💎
       uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7

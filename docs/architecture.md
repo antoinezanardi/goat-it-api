@@ -38,6 +38,7 @@ Contributors, reviewers and agents.
 - [faketories.md](faketories.md) — shared test-data factories.
 - [mocks.md](mocks.md) — typed unit-test mock factories.
 - [bruno.md](bruno.md) — Bruno API collection.
+- [schemas-package.md](schemas-package.md) — `@goat-it/schemas` versioning, channels and size budgets.
 - [packages/schemas/README.md](../packages/schemas/README.md) — `@goat-it/schemas` entrypoints and usage.
 
 ## 1. Purpose and vocabulary
@@ -102,10 +103,12 @@ src/
 packages/schemas/                 # publishable facade re-exporting pure DTO shapes and faketories
 configs/                          # lint, test, build, release and tool configuration
 scripts/                          # standalone repository tools
+  ci/                             # CI-only helper scripts invoked by workflows and composite actions
 tests/{unit,shared,acceptance,mutation}/
 docs/                             # maintained documentation
 env/                              # environment files
 docker/                           # acceptance-test containers
+.changeset/                       # Changesets release metadata for the workspace
 .github/                          # contribution docs, templates and workflows
 .opencode/                        # OpenCode agents and commands
 .agents/                          # agent skills
@@ -124,7 +127,7 @@ docker/                           # acceptance-test containers
 | `src/infrastructure`                    | Cross-cutting adapters: auth, config, health, server bootstrap, database.                                                                  |
 | `packages/schemas`                      | Publishable facade over pure contracts and faketories.                                                                                     |
 | `tests`                                 | Unit, shared utilities, acceptance and mutation state.                                                                                     |
-| `configs`, `scripts`                    | Standalone tooling.                                                                                                                        |
+| `configs`, `scripts`                    | Standalone tooling; `scripts/ci/` holds CI-only helpers invoked by workflows and composite actions.                                         |
 
 Context and domain directory names are **singular** (`question-theme/`, not `question-themes/`). Do not invent a new top-level folder or a `misc` bucket; propose the boundary through an approved design.
 
@@ -139,7 +142,7 @@ Apply the first matching rule:
 5. **Reusable, context-free building block?** `src/shared/**`, following the shared-kernel layer rules and the two-context promotion rule.
 6. **Application shell?** `src/app/**` — root controller, app metadata, logger, shell service, global HTTP exception filter.
 7. **Test or test infrastructure?** Colocated `*.spec.ts`; shared faketories, mocks and helpers under `tests/`.
-8. **Tooling, configuration or documentation?** `configs/`, `scripts/`, `docs/`, `env/`, `docker/`, `.github/`, `.husky/`, `.opencode/`, `.agents/` or `.run/`.
+8. **Tooling, configuration or documentation?** `configs/`, `scripts/` (standalone tools) or `scripts/ci/` (CI-only helpers invoked by workflows), `docs/`, `env/`, `docker/`, `.changeset/`, `.github/`, `.husky/`, `.opencode/`, `.agents/` or `.run/`.
 9. **Nothing fits?** Stop and propose the new boundary through an approved design. Do not invent a new top-level folder or a `misc` bucket.
 
 ### 2.3 Repository file classes
@@ -148,10 +151,12 @@ Apply the first matching rule:
 |------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `configs/`                               | ESLint, Vitest, Stryker, Cucumber, SWC, TypeScript, Nest, Node, lint-staged, commitlint, semantic-release, Bruno and branch-name configuration (the Oxlint config lives at the repository root, `oxlint.config.jsonc`; semantic-release discovers the repository config through the root `release.config.ts`) |
 | `scripts/`                               | Standalone maintenance and validation scripts (`check-eslint-rules`, `check-oxlint-rules`, branch/PR/release helpers)                                                                                                  |
+| `scripts/ci/`                            | CI-only helper scripts (bash or TypeScript) invoked by workflows and composite actions; a `run:` block longer than 15 lines or embedding a heredoc/multi-line embedded program delegates to them; smaller inline orchestration stays in the workflow  |
 | `docs/`                                  | Maintained documentation, including this guide and the local (git-ignored) agent workflow artifacts under `docs/superpowers/`                                                                                          |
 | `configs/bruno/`                         | Bruno API collection (`configs/bruno/Goat It/`)                                                                                                                                                                        |
 | `env/`                                   | `.env.example` and `.env.test` (tracked); other `.env*` files are local-only and git-ignored |
 | `docker/`                                | Acceptance-test Docker Compose configuration                                                                                                                                                                           |
+| `.changeset/`                            | Changesets release metadata and pending changesets for the workspace; only `@goat-it/schemas` is versioned                                                                                                              |
 | `Dockerfile`, `.dockerignore`            | Production image build                                                                                                                                                                                                 |
 | `.github/`                               | Contribution docs, PR template, Copilot instructions, Renovate config and workflows                                                                                                                                    |
 | `.opencode/`                             | OpenCode agents and slash commands                                                                                                                                                                                     |
@@ -706,11 +711,12 @@ Rules:
 - Only pure, framework-free modules may be re-exported: DTO shapes from `application/dto` or `contracts/dto`, constants, value objects, pure helpers and faketories.
 - The shared API exception shape lives in `shared/application/dto`; it is pure. Its Nest wrapper stays in `shared/infrastructure/http/dto` and is never re-exported.
 - Never export DTO wrappers, controllers, Nest modules, Mongoose schemas/repositories, application use cases or internal mappers.
-- When a shape moves from `application/dto` to `contracts/dto`, the entrypoint source path updates but the exported symbol stays stable. That is not a breaking API change.
+- When a shape moves from `application/dto` to `contracts/dto`, the entrypoint source path updates but the exported symbol stays stable. That is not a breaking API change, but it changes the packed source-map paths and therefore still requires a **patch** changeset.
 - Entrypoint `index.ts` files are the only allowed barrels. Use explicit named exports; no `export *`.
 - `./testing/*` entrypoints and the `@faker-js/faker` peer dependency are intentional. Faketories must stay framework-free.
-- Bump the **patch** version when an existing export changes. Ask the user before adding a new export (see [AGENTS.md](../AGENTS.md) DOD items 4 and 5).
-- The package declares `zod` and `@faker-js/faker` as peer dependencies.
+- The package bundles each entrypoint with tsdown and generates the `exports` map from the entry object. Never hand-edit the generated `exports` field.
+- The changeset type is the decision; no per-change maintainer approval is required. Add a **patch** changeset for a fix to an existing export, a manifest-only change, or any change that alters the packed tarball without adding or removing API (including moving a shape between `application/dto` and `contracts/dto`); a **minor** changeset for a new export or subpath, a new optional field on a published shape, a new exported constant or value, or a new testing faketory; a **major** changeset for a removed or renamed export, a removed value from a published list, an optional field made required, or an incompatible type change. A major changeset is allowed on `0.x` and moves the package to `1.0.0`. Never edit the package `version` by hand. The full decision flow and the tarball gate live in [schemas-package.md](schemas-package.md).
+- The package declares `zod` as a required peer and `@faker-js/faker` as an optional peer used only by `./testing/*`.
 
 ## 12. Enforcement
 
@@ -796,7 +802,7 @@ Every accepted exception MUST name a removal condition. Do not add a silent exce
 - [Cucumber.js](https://github.com/cucumber/cucumber-js).
 - [eslint-plugin-import-x `no-restricted-paths`](https://github.com/un-ts/eslint-plugin-import-x/blob/master/docs/rules/no-restricted-paths.md).
 
-This guide owns placement, naming, dependency and boundary rules. Test mechanics live in `unit-tests.md`, `mocks.md`, `faketories.md` and `acceptance-tests.md`; CI in `ci-cd.md`; the release checklist in `release.md`; operations in `operations.md`; package usage in `packages/schemas/README.md`. Do not duplicate them here.
+This guide owns placement, naming, dependency and boundary rules. Test mechanics live in `unit-tests.md`, `mocks.md`, `faketories.md` and `acceptance-tests.md`; CI in `ci-cd.md`; the release checklist in `release.md`; operations in `operations.md`; package usage in `packages/schemas/README.md` and its release lifecycle in `schemas-package.md`. Do not duplicate them here.
 
 ## 15. Agent and workflow compliance
 

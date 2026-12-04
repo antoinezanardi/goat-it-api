@@ -69,11 +69,17 @@ jobs:
         env:
           RELEASE_VERSION: ${{ needs.resolve-release-version.outputs.new-release-version }}
         run: |
-          if bash scripts/check-release-changelog.sh --quiet; then
+          pending_schemas_changesets=$(pnpm run --silent script:apply-schemas-changesets -- --check-pending)
+          if bash scripts/check-release-changelog.sh --quiet && [[ "$pending_schemas_changesets" != "pending" ]]; then
             echo "prepare=false" >> "$GITHUB_OUTPUT"
-            echo "release commit already matches v${RELEASE_VERSION}."
+            echo "The release commit already matches v${RELEASE_VERSION} and no @goat-it/schemas changeset is pending."
           else
             echo "prepare=true" >> "$GITHUB_OUTPUT"
+            if [[ "$pending_schemas_changesets" == "pending" ]]; then
+              echo "A @goat-it/schemas changeset is pending; preparing the release commit."
+            else
+              echo "The release commit does not match v${RELEASE_VERSION}; preparing the release commit."
+            fi
           fi
 
       - name: Prepare release commit 🧾
@@ -81,11 +87,13 @@ jobs:
         if: steps.release-manifest.outputs.prepare == 'true'
         env:
           RELEASE_VERSION: ${{ needs.resolve-release-version.outputs.new-release-version }}
+          GITHUB_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
         run: |
           branch="chore/release"
           git config user.email "actions@github.com"
           git config user.name "GitHub Actions"
           git checkout -B "$branch" origin/develop
+          pnpm run script:apply-schemas-changesets
           pnpm run script:prepare-release-commit
           if [[ "$(git rev-list --count origin/develop..HEAD)" == "0" ]]; then
             echo "prepared=false" >> "$GITHUB_OUTPUT"

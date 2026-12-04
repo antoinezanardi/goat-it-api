@@ -39,6 +39,10 @@ supportedArchitectures:
   libc:
     - glibc
     - musl
+
+# Enforce the Node floor declared by the workspace and its dependencies.
+engineStrict: true
+
 # 3 days, in minutes. Mirrors Renovate's update floor; frozen installs re-verify
 # every loaded lockfile entry against it (trustLockfile stays false).
 minimumReleaseAge: 4320

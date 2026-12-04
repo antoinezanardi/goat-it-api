@@ -7,82 +7,117 @@ on:
       - main
     paths:
       - 'packages/schemas/**'
+      - 'src/contexts/question/application/dto/**'
+      - 'src/contexts/question/contracts/dto/**'
+      - 'src/contexts/question/domain/**'
+      - 'src/contexts/question-theme/application/dto/**'
+      - 'src/contexts/question-theme/contracts/dto/**'
+      - 'src/contexts/question-theme/domain/**'
+      - 'src/shared/application/dto/**'
+      - 'src/shared/domain/**'
+      - 'tests/shared/utils/faketories/**'
+  workflow_dispatch:
+    inputs:
+      channel:
+        description: Publication channel
+        required: true
+        type: choice
+        options:
+          - auto
+          - beta
+          - latest
+        default: auto
+      dry_run:
+        description: Build and report without publishing
+        required: true
+        type: boolean
+        default: false
 
 concurrency:
   group: ${{ github.workflow }}-${{ github.ref_name }}
-  cancel-in-progress: true
+  cancel-in-progress: false
 
 permissions:
   contents: read
 
 jobs:
-  check-and-publish:
-    name: Check and publish @goat-it/schemas 📦
+  publish:
+    name: Publish @goat-it/schemas 📦
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     permissions:
       id-token: write
       contents: read
     steps:
       - name: Checkout repository 📡
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          fetch-depth: 0
 
       - name: Install project 📦
         uses: ./.github/actions/install-project
 
-      - name: Compute version and dist-tag 🔢
-        id: compute-version
+      - name: Resolve version and channel 🔢
+        id: version
         shell: bash
         env:
           REF_NAME: ${{ github.ref_name }}
-        run: |
-          BASE_VERSION=$(node -p "require('./packages/schemas/package.json').version")
-          if [ "$REF_NAME" = "develop" ]; then
-            echo "version=${BASE_VERSION}-beta" >> "$GITHUB_OUTPUT"
-            echo "dist-tag=beta" >> "$GITHUB_OUTPUT"
-          else
-            echo "version=${BASE_VERSION}" >> "$GITHUB_OUTPUT"
-            echo "dist-tag=latest" >> "$GITHUB_OUTPUT"
-          fi
+          INPUT_CHANNEL: ${{ inputs.channel }}
+          RUN_NUMBER: ${{ github.run_number }}
+          RUN_ATTEMPT: ${{ github.run_attempt }}
+        run: pnpm run --silent script:resolve-schemas-publish
 
-      - name: Check if version already exists on npm 🔍
-        id: check-version
-        shell: bash
-        env:
-          VERSION: ${{ steps.compute-version.outputs.version }}
-        run: |
-          if npm view "@goat-it/schemas@$VERSION" version --json 2>/dev/null; then
-            echo "exists=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "exists=false" >> "$GITHUB_OUTPUT"
-          fi
+      - name: Build and validate @goat-it/schemas 📚
+        if: steps.version.outputs.publish == 'true'
+        uses: ./.github/actions/build-schemas-package
 
-      - name: Skip publication (version already published) ⏭️
-        if: steps.check-version.outputs.exists == 'true'
-        shell: bash
+      - name: Set beta package version 🏷️
+        if: steps.version.outputs.publish == 'true' && steps.version.outputs.channel == 'beta'
+        working-directory: packages/schemas
         env:
-          VERSION: ${{ steps.compute-version.outputs.version }}
-        run: echo "Version $VERSION already exists on npm – skipping publication."
+          VERSION: ${{ steps.version.outputs.version }}
+        run: npm version "$VERSION" --no-git-tag-version
 
       - name: Setup Node.js for npm publish 🔧
-        if: steps.check-version.outputs.exists == 'false'
+        if: steps.version.outputs.publish == 'true' && inputs.dry_run != true
         uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
         with:
           node-version-file: configs/node/.node-version
           registry-url: https://registry.npmjs.org
 
-      - name: Patch package.json version if necessary 🔧
-        if: steps.check-version.outputs.exists == 'false'
-        shell: bash
-        working-directory: packages/schemas
-        env:
-          VERSION: ${{ steps.compute-version.outputs.version }}
-        run: npm version "$VERSION" --no-git-tag-version --allow-same-version
-
       - name: Publish @goat-it/schemas to npm 🚀
-        if: steps.check-version.outputs.exists == 'false'
+        if: steps.version.outputs.publish == 'true' && inputs.dry_run != true
         shell: bash
         working-directory: packages/schemas
         env:
-          DIST_TAG: ${{ steps.compute-version.outputs.dist-tag }}
-        run: pnpm publish --tag "$DIST_TAG" --no-git-checks --access public --provenance
+          DIST_TAG: ${{ steps.version.outputs.dist-tag }}
+        run: pnpm publish --tag "$DIST_TAG" --no-git-checks --access public --provenance --ignore-scripts
+
+      - name: Report dry run 🧾
+        if: steps.version.outputs.publish == 'true' && inputs.dry_run == true
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DIST_TAG: ${{ steps.version.outputs.dist-tag }}
+        run: |
+          echo "Dry run: would publish @goat-it/schemas@$VERSION with dist-tag $DIST_TAG."
+
+      - name: Write publication summary 📝
+        if: always()
+        shell: bash
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+          DIST_TAG: ${{ steps.version.outputs.dist-tag }}
+          CHANNEL: ${{ steps.version.outputs.channel }}
+          PUBLISH: ${{ steps.version.outputs.publish }}
+        run: |
+          {
+            echo "### @goat-it/schemas publication"
+            echo
+            echo "| Field | Value |"
+            echo "| --- | --- |"
+            echo "| Channel | ${CHANNEL:-n/a} |"
+            echo "| Dist-tag | ${DIST_TAG:-n/a} |"
+            echo "| Version | ${VERSION:-n/a} |"
+            echo "| Publish | ${PUBLISH:-false} |"
+          } >> "$GITHUB_STEP_SUMMARY"
