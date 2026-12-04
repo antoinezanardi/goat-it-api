@@ -47,7 +47,7 @@ Feature files live under `tests/acceptance/features/`. Support code (hooks, worl
 
 - **Framework**: [Cucumber.js](https://github.com/cucumber/cucumber-js) with BDD/Gherkin `.feature` files.
 - **TypeScript transpilation**: `tsx/esm` (via `requireModule` in Cucumber config) — no separate compilation step required.
-- **HTTP client**: `ofetch` (auto-serializes JSON, captures responses regardless of HTTP status).
+- **HTTP client**: `ofetch` (auto-serializes JSON, captures responses regardless of HTTP status). Oversized-body requests use a raw `node:http` request instead so they can read the early `413` before the body is written; see [Request Helpers](#request-helpers).
 - **Assertions**: `expect` from the `expect` package (same API as Vitest/Jest).
 - **Payload patching**: `radashi` (`crush` + `construct`) for deep-path overrides.
 - **Cucumber config**: `configs/cucumber/cucumber.config.ts` holds the shared settings plus two profiles: the `default` profile for the standard phase (it excludes the `@rate-limit-429` scenario) and the `lowLimit` profile for the serial low-limit phase (`parallel: 1`, selects only `@rate-limit-429`).
@@ -92,7 +92,7 @@ tests/acceptance/
     helpers/
       datatable.helpers.ts           # zCoerceOptional* validators, validateDataTable* helpers
       openapi-baseline.helpers.ts    # normalize, read and write the OpenAPI contract baseline
-      request.helpers.ts             # createFetchOptions(), createFetchHeaders()
+      request.helpers.ts             # createFetchOptions(), createFetchHeaders(), fetchOversizedBodyResponse()
       setup/
         app.helpers.ts               # getAppBaseUrl(), getServerPort()
         build.helpers.ts             # buildAppForAcceptanceTests()
@@ -216,7 +216,7 @@ All step function bodies must declare `this: GoatItWorld`.
 
 | Property            | Type                                          | Description                                                                                               |
 |---------------------|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------|
-| `lastFetchResponse` | `FetchResponse<unknown> \| undefined`         | The raw `ofetch` response from the last HTTP call.                                                        |
+| `lastFetchResponse` | `FetchResponse<unknown> \| undefined`         | The response from the last HTTP call: an `ofetch` response, or the early-response `node:http` response for oversized-body requests. |
 | `appProcess`        | `ChildProcessWithoutNullStreams \| undefined` | Reference to the running app child process.                                                               |
 | `models`            | `{ questions, questionThemes }`               | Mongoose `Model` instances for direct DB access in fixtures.                                              |
 | `payload`           | `Record<string, unknown>`                     | The pending request body. Built by Given steps, consumed by When steps. Reset to `{}` after each request. |
@@ -227,6 +227,7 @@ All step function bodies must declare `this: GoatItWorld`.
 | Method                                                    | Description                                                                                                                                                            |
 |-----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `fetchAndStoreResponse(endpoint, fetchOptions?)`          | Fires the request via the `ofetch` instance. Swallows `ofetch` errors so that non-2xx responses are still stored in `lastFetchResponse` without throwing.              |
+| `fetchOversizedBodyAndStoreResponse(endpoint, options)`   | Sends only the request headers with a declared `Content-Length` above the body limit, then stores the early `413` response. Used by the oversized-body scenario to avoid the transport-level `EPIPE` race. |
 | `expectLastResponseJson<T>(schema)`                       | Parses `lastFetchResponse._data` through the provided Zod schema and returns typed `T`. Throws if no response is stored.                                               |
 | `expectLastResponseText()`                                | Returns `lastFetchResponse._data` as a raw string. Throws if the data is not a string.                                                                                 |
 | `expectLastResponseHeaderToBe(headerName, value)`         | Reads the stored response's header and throws when it differs from the expected value, or when no response is stored. Used by HEAD scenarios that cannot parse a body. |
@@ -389,7 +390,7 @@ This shared step looks up `PAYLOADS[scope][type][name]` and assigns the result t
 
 ### When Steps
 
-`When` steps fire HTTP requests. Each step builds a `FetchOptions` object via `createFetchOptions()` and calls `this.fetchAndStoreResponse(endpoint, options)`. When a step must send a header the typed options do not cover (for example `X-Forwarded-For` or a caller-supplied request ID), pass it through `extraHeaders`; overrides are applied last and case-insensitively, so they replace a generated header with the same name.
+`When` steps fire HTTP requests. Each step builds a `FetchOptions` object via `createFetchOptions()` and calls `this.fetchAndStoreResponse(endpoint, options)`, except the documented oversized-body step, which uses the raw transport described in [Request Helpers](#request-helpers). When a step must send a header the typed options do not cover (for example `X-Forwarded-For` or a caller-supplied request ID), pass it through `extraHeaders`; overrides are applied last and case-insensitively, so they replace a generated header with the same name.
 
 **Typical pattern:**
 
@@ -593,6 +594,12 @@ createFetchOptions({
 });
 ```
 
+### `fetchOversizedBodyResponse(endpoint, options)`
+
+Sends only the request headers with a declared `Content-Length` derived from `rawBody`, then reads the response without transmitting the body. The scenario step calls `world.fetchOversizedBodyAndStoreResponse(...)`, which stores the resulting `413` response on the World like any other request.
+
+This is deliberately not an `ofetch` call. When a client streams an oversized body, Fastify rejects it as soon as the declared `Content-Length` exceeds the body limit and closes the connection; a transport that is still writing can then fail with `write EPIPE` before it reads the `413`, making the scenario flaky. Fastify rejects on the declared length before parsing any body byte, so sending the headers alone exercises the same guard without the write-vs-response race. Do not replace this helper with a regular `fetch`/`ofetch` call for an oversized body.
+
 ---
 
 ## Feature Files
@@ -718,7 +725,7 @@ If the feature uses steps not yet implemented:
   - For DB setup: call `loadFixture(world, domain, name)`.
 - **When steps**: add to `tests/acceptance/features/step-definitions/contexts/<context>/<audience>/*.when-steps.ts`.
   - Build fetch options via `createFetchOptions({ apiKey, method, body })`; add `rawBody` (and `contentType`) when the exact bytes or the media type matter, and `extraHeaders` when a step must send a header the typed options do not cover.
-  - Call `this.fetchAndStoreResponse(endpoint, fetchOptions)`.
+  - Call `this.fetchAndStoreResponse(endpoint, fetchOptions)`. For an oversized body, use the raw `node:http` path documented in [Request Helpers](#request-helpers) instead.
 - **Then steps**: add to `tests/acceptance/features/step-definitions/contexts/<context>/<audience>/*.then-steps.ts`.
   - Parse response with `this.expectLastResponseJson<T>(ZOD_SCHEMA)`.
   - Assert with `expect(actual).toStrictEqual(expected)` or a helper from `helpers/`.
