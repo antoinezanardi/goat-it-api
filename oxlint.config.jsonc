@@ -42,6 +42,8 @@
     "console": "readonly",
     "AbortSignal": "readonly",
     "URL": "readonly",
+    "Headers": "readonly",
+    "Response": "readonly",
     "structuredClone": "readonly"
   },
   "rules": {

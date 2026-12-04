@@ -7,10 +7,12 @@ import { QUESTION_MONGOOSE_SCHEMA, QuestionMongooseSchema } from "@question/infr
 import { QUESTION_THEME_MONGOOSE_SCHEMA, QuestionThemeMongooseSchema } from "@question-theme/infrastructure/persistence/mongoose/schemas/question-theme.mongoose.schema";
 
 import { getAppBaseUrl } from "@acceptance-support/helpers/setup/app.helpers";
+import { fetchOversizedBodyResponse } from "@acceptance-support/helpers/request.helpers";
 
 import type { Model } from "mongoose";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import type { FetchResponse, $Fetch, FetchOptions } from "ofetch";
+import type { AppOversizedBodyFetchOptions } from "@acceptance-support/types/app.types";
 
 class GoatItWorld extends World {
   public lastFetchResponse?: FetchResponse<unknown>;
@@ -37,9 +39,7 @@ class GoatItWorld extends World {
     this.fetchInstance = ofetch.create({
       baseURL: getAppBaseUrl(),
       onRequest: () => {
-        this.lastFetchResponse = undefined;
-        this.lastPayload = { ...this.payload };
-        this.payload = {};
+        this.prepareForRequest();
       },
       onResponse: ({ response }) => {
         this.lastFetchResponse = response;
@@ -55,6 +55,11 @@ class GoatItWorld extends World {
         throw error;
       }
     }
+  }
+
+  public async fetchOversizedBodyAndStoreResponse(endpoint: string, options: AppOversizedBodyFetchOptions): Promise<void> {
+    this.prepareForRequest();
+    this.lastFetchResponse = await fetchOversizedBodyResponse(endpoint, options);
   }
 
   public expectLastResponseText(): string {
@@ -147,6 +152,12 @@ class GoatItWorld extends World {
     const { _data: data } = this.lastFetchResponse;
 
     return schema.parse(data);
+  }
+
+  private prepareForRequest(): void {
+    this.lastFetchResponse = undefined;
+    this.lastPayload = { ...this.payload };
+    this.payload = {};
   }
 }
 
