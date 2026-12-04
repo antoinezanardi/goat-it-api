@@ -12,7 +12,10 @@ function shuffleArray<T>(items: readonly T[], generateRandomIndex: RandomIndexGe
 
   for (let currentIndex = shuffledItems.length - 1; currentIndex > 0; currentIndex -= 1) {
     const swapIndex = generateRandomIndex(currentIndex + 1);
-    [shuffledItems[currentIndex], shuffledItems[swapIndex]] = [shuffledItems[swapIndex], shuffledItems[currentIndex]];
+    const currentItem = shuffledItems[currentIndex];
+
+    shuffledItems[currentIndex] = shuffledItems[swapIndex];
+    shuffledItems[swapIndex] = currentItem;
   }
   return shuffledItems;
 }

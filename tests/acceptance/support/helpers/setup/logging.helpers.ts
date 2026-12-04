@@ -32,7 +32,7 @@ class RingBuffer {
 
     this.carryBuffer = lines.pop() ?? "";
 
-    if (lines.length <= 0) {
+    if (lines.length === 0) {
       return;
     }
 
