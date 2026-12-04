@@ -109,6 +109,11 @@ jobs:
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
+        run: pnpm run check:schemas-package:changeset
+
+      - name: Compare schemas tarball with published beta 📊
+        if: ${{ !cancelled() && github.base_ref == 'develop' && !(github.head_ref == 'chore/release' && github.event.pull_request.head.repo.full_name == github.repository) }}
+        shell: bash
         run: pnpm run check:schemas-package:tarball
 
   lint-codebase:

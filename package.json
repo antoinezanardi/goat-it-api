@@ -64,6 +64,7 @@
     "check:dockerignore": "sh scripts/check-dockerignore.sh",
     "check:tracked-env-files": "sh scripts/check-tracked-env-files.sh",
     "check:licenses": "tsx scripts/check-licenses.ts",
+    "check:schemas-package:changeset": "tsx scripts/check-schemas-tarball-changeset.ts",
     "check:schemas-package:consumer": "tsx scripts/ci/validate-schemas-package-consumer.ts",
     "check:schemas-package:size": "tsx scripts/check-schemas-package-size.ts",
     "check:schemas-package:tarball": "tsx scripts/check-schemas-tarball.ts",
