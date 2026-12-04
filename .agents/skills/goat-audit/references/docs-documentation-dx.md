@@ -93,6 +93,8 @@ Human-facing documentation and contributor experience of the Goat It API reposit
   Evidence: `command` · Diff: ✗ · Severity: high · Src: [3], [4]
 - **[DOCS-30] Documentation moves with the behaviour it describes** — A diff that adds, renames or removes a script, environment variable, config path, route, workflow or documented behaviour updates every document that mentions it (README, contributing guide, guides, API contract) in the same diff.
   Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `README.md`, `.github/CONTRIBUTING.md`, `docs/*.md`, `package.json` · Src: [3], [8], project: AGENTS.md
+- **[DOCS-31] Machine-readable versions are cited, not copied** — Maintained docs never restate the **exact** Node.js, pnpm or dependency versions/ranges that already have a single machine-readable source (`package.json` `engines`/`packageManager`/`peerDependencies`, `configs/node/.node-version`, `pnpm-workspace.yaml`); they name the source file and field instead. Major-version stack descriptors in a scope paragraph (e.g. "NestJS 12 + Fastify 5") are allowed, as are version values that are the subject of the document (security override pins, advisory ranges, changelog evidence, audit snapshots under `docs/audits/`).
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `docs/**`, `README.md`, `packages/schemas/README.md`, `.github/*.md`, `AGENTS.md` · Src: [12], [13], project: docs/dependencies.md
 
 ## Sources
 
@@ -107,3 +109,5 @@ Human-facing documentation and contributor experience of the Goat It API reposit
 [9] GitHub Docs — About issue and pull request templates: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates (fetched 2026-11-04)
 [10] Bruno — Documentation: https://docs.usebruno.com/ (fetched 2026-11-04)
 [11] OpenAPI Specification: https://spec.openapis.org/oas/latest.html (fetched 2026-11-04)
+[12] Renovate — nodenv manager: https://docs.renovatebot.com/modules/manager/nodenv/ (fetched 2026-12-04)
+[13] pnpm — Settings (nodeVersion): https://pnpm.io/settings (fetched 2026-12-04)

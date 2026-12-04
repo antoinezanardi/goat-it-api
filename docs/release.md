@@ -22,6 +22,7 @@ Maintainers preparing a release.
 - [ci-cd.md](ci-cd.md) — release automation, rulesets and break-glass procedure.
 - [operations.md](operations.md) — release and rollback contract.
 - [scripts.md](scripts.md) — release scripts.
+- [schemas-package.md](schemas-package.md) — `@goat-it/schemas` release lifecycle, changeset decisions and publication channels.
 
 The host runtime, deployment and rollback procedure are owned by the private `goat-it-infra` repository (maintainer access only).
 
@@ -43,7 +44,7 @@ never chooses the version:
 
 The release run on `main` creates the Git tag and the GitHub release. It does not push a release commit.
 
-`@goat-it/schemas` follows its own Changesets plan. Patch, minor and major changesets merged to `develop` are consumed by `script:version-schemas-package` during release preparation, so the app version and the package version are independent even though they ship in the same release pull request.
+`@goat-it/schemas` follows its own Changesets plan. Patch, minor and major changesets merged to `develop` are consumed by `script:apply-schemas-changesets` during release preparation, so the app version and the package version are independent even though they ship in the same release pull request.
 
 ## Release checklist
 
@@ -62,11 +63,16 @@ Run the preparation from `develop`:
 - Actions → `🧾 Prepare Release Workflow` → **Run workflow** → branch `develop`;
 - or `gh workflow run prepare-release.yml --ref develop`.
 
-The workflow computes the version, runs `script:version-schemas-package` to apply any pending
+The workflow computes the version, runs `script:apply-schemas-changesets` to apply any pending
 `@goat-it/schemas` changesets, creates or updates the `chore(release): v<version>` pull request
 (`chore/release` → `develop`) containing the generated `CHANGELOG.md` section and the root `package.json`
 version bump, plus `packages/schemas/package.json` and `packages/schemas/CHANGELOG.md` when the package is
 being released, and arms it for squash auto-merge.
+
+Preparation also runs when a `@goat-it/schemas` changeset is pending even if the app version and generated
+notes are unchanged, so a package-only release is not skipped. The resulting `chore/release` pull request is
+exempt from the tarball changeset gate: it is automation-owned and consumes the pending changesets, so the
+tarball check is skipped for that branch when it comes from this repository (`github.head_ref == 'chore/release' && github.event.pull_request.head.repo.full_name == github.repository`).
 
 Wait for that pull request to merge. The resulting push to `develop` runs `check-release-changelog.yml`, and
 the release pull request's `Verify release commit is merged 🛡️` check turns **green**. If `develop` moves

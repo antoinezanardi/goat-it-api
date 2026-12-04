@@ -28,6 +28,7 @@ Contributors, reviewers and API consumers.
 - [architecture.md](architecture.md) — placement and layer boundaries.
 - [security.md](security.md) — authentication, headers and rate limits.
 - [operations.md](operations.md) — runtime behaviour and health endpoints.
+- [schemas-package.md](schemas-package.md) — versioning, publication channels, size budgets and changeset flow for `@goat-it/schemas`.
 - [packages/schemas/README.md](../packages/schemas/README.md) — the published `@goat-it/schemas` package.
 
 ## Framework and bootstrap
@@ -181,11 +182,11 @@ The guard throws an `HttpException`, so `GlobalExceptionFilter` sends the body v
 
 ## Published package `@goat-it/schemas`
 
-- Package root `packages/schemas/` (version source: its `package.json`). Entrypoints (`packages/schemas/package.json` `exports` + `packages/schemas/src/*/index.ts`, built by `packages/schemas/tsdown.config.ts`): `./question`, `./question-theme`, `./shared/locale`, `./shared/error`, `./shared/constants`, `./testing/question`, `./testing/question-theme`, `./testing/shared`.
-- It re-exports only pure, framework-free modules: DTO shapes (value + inferred types) such as `QUESTION_DTO`, `ADMIN_QUESTION_DTO`, `QUESTION_CREATION_DTO`, `QUESTION_THEME_DTO`, the query shapes, the `API_RESPONSE_EXCEPTION_DTO`, domain constants (`QUESTION_STATUSES`, `QUESTION_CATEGORIES`, `SORT_ORDERS`, `LOCALES`, …), validator constants, and the `createFake*` faketories under `./testing/*` (see the entrypoint files listed above; policy in `docs/architecture.md` §11).
+- Package root `packages/schemas/` (`@goat-it/schemas`). Entrypoints: `packages/schemas/package.json` `exports`, generated from the `packages/schemas/tsdown.config.ts` entry object and sourced from `packages/schemas/src/*/index.ts` — `./question`, `./question-theme`, `./shared/locale`, `./shared/error`, `./shared/constants`, `./testing/question`, `./testing/question-theme`, `./testing/shared`.
+- It re-exports only pure, framework-free modules: DTO shapes (value + inferred types) such as `QUESTION_DTO`, `ADMIN_QUESTION_DTO`, `QUESTION_CREATION_DTO`, `QUESTION_THEME_DTO`, the query shapes, the `API_RESPONSE_EXCEPTION_DTO`, domain constants (`QUESTION_STATUSES`, `QUESTION_CATEGORIES`, `SORT_ORDERS`, `LOCALES`, …), validator constants, and the `createFake*` faketories under `./testing/*`. DTO wrappers, controllers, NestJS modules, Mongoose schemas and use cases are never exported (policy in `docs/architecture.md` §11).
 - Declared consumers: `goat-it-web-game` and `goat-it-web-admin` — sibling repositories outside this repo, verified in their respective `package.json` files.
-- Versioning policy: Changesets. Add a patch changeset when an existing export or the package manifest changes, and ask the user before adding a new export (which uses a minor changeset). `develop` publishes `<next>-beta.<run>.<attempt>`; the stable version is committed during release preparation and published from `main`. Never edit the package `version` by hand (`docs/architecture.md` §11, `AGENTS.md` DOD items 4-5).
-- `zod` is a required peer; `@faker-js/faker` is an optional peer used only by `./testing/*`. The tsdown build bundles each entrypoint, runs `publint` and `attw` at error level, and regenerates the `exports` map from the entry object.
+- Compatibility is declared in the manifest: `zod` is a required peer (`peerDependencies`), `@faker-js/faker` is an optional peer (`peerDependenciesMeta`) needed only by `./testing/*`, and the Node.js range is `engines.node`.
+- Versioning, the patch/minor/major changeset decision flow, publication channels, size budgets and build validation are documented in [schemas-package.md](schemas-package.md).
 
 ## Known limitations
 

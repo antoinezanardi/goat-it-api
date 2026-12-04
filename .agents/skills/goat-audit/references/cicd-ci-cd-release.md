@@ -112,7 +112,7 @@ Covers how code reaches production for this NestJS 12 + Fastify 5 API: GitHub Ac
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `.github/workflows/publish-schemas-package.yml` · Src: [17], project: docs/ci-cd.md
 - **[CICD-37] Schemas publish uses OIDC provenance and never republishes** — The publication publishes with `--provenance` under a job-scoped `id-token: write`, and skips when the version already exists on npm instead of republishing the same version.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `.github/workflows/publish-schemas-package.yml` · Src: [3], [17]
-- **[CICD-38] Schemas version-bump discipline** — The patch version of the published package is bumped when an existing export changes and a new export is only added after explicit approval, per the `AGENTS.md` definition of done.
+- **[CICD-38] Schemas version-bump discipline** — The published package follows the Changesets decision flow: a **patch** changeset for a fix to an existing export, a manifest-only change or any packed-output change that adds or removes no API; a **minor** changeset for a new export or subpath, a new optional field, a new exported constant/value or a new testing faketory; a **major** changeset for a removed or renamed export, a removed value from a published list, an optional field made required or an incompatible type change. The package `version` is never edited by hand; release preparation applies the pending changesets. No per-change maintainer approval is required.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `packages/schemas/package.json`, `AGENTS.md` · Src: [9], project: AGENTS.md
 
 ## 8. Renovate and automation alignment
@@ -121,6 +121,8 @@ Covers how code reaches production for this NestJS 12 + Fastify 5 API: GitHub Ac
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `.github/renovate.json` · Src: [6], project: docs/ci-cd.md
 - **[CICD-40] Bot conditions not spoofable** — Conditions that skip or trust bots test `github.event.pull_request.user.login` or an app id, never `github.actor` (e.g. `if: github.actor != 'renovate[bot]'`).
   Evidence: `static` · Diff: ✓ · Severity: low · Look: `.github/workflows/build.yml` · Src: [7]
+- **[CICD-41] Inline pipeline logic lives in `scripts/ci`** — Any `run:` block in `.github/workflows/*.yml` or `.github/actions/*/action.yml` longer than 15 lines, or embedding a heredoc or a multi-line embedded program (`node -e`, `python -c`), delegates to a script under `scripts/ci/` (bash or TypeScript); a one-line value extraction such as `node -p` is allowed.
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `.github/workflows/*.yml`, `.github/actions/*/action.yml`, `scripts/ci/**` · Src: [8], project: docs/architecture.md
 
 ## Sources
 

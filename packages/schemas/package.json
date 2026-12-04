@@ -49,7 +49,7 @@
     "build": "tsdown && pnpm run check:dts",
     "typecheck": "tsc --noEmit",
     "check:dts": "! grep -rn ': any' dist/ --include='*.d.mts'",
-    "size": "size-limit",
+    "size:check": "size-limit",
     "prepublishOnly": "pnpm run build"
   },
   "devDependencies": {

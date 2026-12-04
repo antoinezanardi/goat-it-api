@@ -105,11 +105,11 @@ jobs:
         uses: ./.github/actions/build-schemas-package
 
       - name: Check schemas tarball changeset 📦
-        if: github.base_ref == 'develop'
+        if: github.base_ref == 'develop' && !(github.head_ref == 'chore/release' && github.event.pull_request.head.repo.full_name == github.repository)
         shell: bash
         env:
           BASE_REF: ${{ github.base_ref }}
-        run: pnpm run check:schemas:tarball
+        run: pnpm run check:schemas-package:tarball
 
   lint-codebase:
     name: Lint Codebase 🔍

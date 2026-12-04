@@ -24,6 +24,7 @@ Maintainers who update dependencies or triage an advisory.
 - [ci-cd.md](ci-cd.md) — CI audit jobs and versioning rules.
 - [security.md](security.md) — disclosure posture and the production dependency policy.
 - [operations.md](operations.md) — release verification.
+- [schemas-package.md](schemas-package.md) — `@goat-it/schemas` versioning, channels and size budgets.
 
 ## Audit policy
 
@@ -63,7 +64,6 @@ The remaining full-tree findings at the last full review (2026-12-03) are all de
 | `trustPolicyExcludePrune`        | `true`                   | Removes stale trust exclusions; no exclusion exists today.                                        |
 | `blockExoticSubdeps`             | `true`                   | Rejects transitive git, tarball and out-of-archive file sources.                                  |
 | `engineStrict`                   | `true`                   | Fails the install when the running Node does not satisfy a declared engine range.                  |
-| `nodeVersion`                    | `"26.14.0"`              | Exact Node version used for engine checks; keep it in sync with `configs/node/.node-version`.     |
 | `strictDepBuilds`                | `true`                   | An unreviewed build/postinstall script fails the install; `allowBuilds` is the only approval list.|
 | `dangerouslyAllowAllBuilds`      | `false`                  | No blanket build approval.                                                                        |
 | `autoDedupe`                     | `true`                   | Non-frozen installs keep the lockfile deduplicated; frozen installs never rewrite it.             |
@@ -71,7 +71,7 @@ The remaining full-tree findings at the last full review (2026-12-03) are all de
 
 `autoDedupe` applies when a non-frozen install writes the lockfile; the v9 lockfile does not record it, so non-frozen installs re-resolve the graph. The frozen CI install and the `pnpm dedupe --check` gate stay authoritative.
 
-`verifyDepsBeforeRun` keeps its default `install`: CI installs from the lockfile, and the `node_modules` cache is keyed on `pnpm-lock.yaml`, `pnpm-workspace.yaml`, both `package.json` files and `configs/node/.node-version`, so a manifest, lockfile, install-policy or Node change forces a fresh `pnpm install --frozen-lockfile`; local auto-install remains convenient. `engineStrict: true` and the exact `nodeVersion: "26.14.0"` enforce the Node floor declared by the root manifest and `packages/schemas`; `pnpm audit engines` remains the registry-free lockfile check. Install policy lives in the workspace file; `.npmrc` is reserved for auth, registry, TLS and proxy settings, and the repository has none.
+`verifyDepsBeforeRun` keeps its default `install`: CI installs from the lockfile, and the `node_modules` cache is keyed on `pnpm-lock.yaml`, `pnpm-workspace.yaml`, both `package.json` files and `configs/node/.node-version`, so a manifest, lockfile, install-policy or Node change forces a fresh `pnpm install --frozen-lockfile`; local auto-install remains convenient. `engineStrict: true` enforces the Node floor declared by the root manifest and `packages/schemas` against the running Node; CI pins that Node from `configs/node/.node-version` and the production image from its `Dockerfile` `FROM` image, and `pnpm audit engines` remains the registry-free lockfile check. Install policy lives in the workspace file; `.npmrc` is reserved for auth, registry, TLS and proxy settings, and the repository has none.
 
 ## Renovate alignment
 

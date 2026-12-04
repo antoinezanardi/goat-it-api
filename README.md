@@ -307,6 +307,7 @@ This script removes numbered diffhunk links (e.g., `[[1]](diffhunk://...)`) from
 - **[Architecture and file-placement conventions](docs/architecture.md)** — where every file belongs, how it is named and what may depend on it.
 - **[JSDoc guide](docs/jsdoc.md)** — JSDoc scope, concise-TSDoc style, examples and enforcement.
 - **[API contract](docs/api-contract.md)** — HTTP surface, DTO and error conventions, Swagger and the published schemas package.
+- **[Schemas package](docs/schemas-package.md)** — `@goat-it/schemas` entrypoints, compatibility, changeset decisions, channels and size budgets.
 - **[Data model](docs/data-model.md)** — MongoDB collections, fields, indexes, references, topology and migration posture.
 - **[Domain logic](docs/domain-logic.md)** — question and question-theme domain rules, invariants and error contracts.
 - **[Performance](docs/performance.md)** — indexing, query patterns, pagination and payload bounds.

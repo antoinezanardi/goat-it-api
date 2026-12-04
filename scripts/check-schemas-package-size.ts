@@ -1,5 +1,5 @@
 import { execFileSync } from "node:child_process";
-import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
+import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, readdirSync, rmSync, statSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import path from "node:path";
 
@@ -29,6 +29,8 @@ type PnpmPackOutput = {
 
 const SCHEMAS_PACKAGE_DIRECTORY = "packages/schemas";
 const SIZE_BASELINE_FILENAME = "size-baseline.json";
+const SIZE_REPORT_FILENAME = "schemas-size-report.json";
+const JSON_INDENTATION = 2;
 const BYTES_PER_KILOBYTE = 1000;
 const DECIMAL_PLACES = 2;
 const PERCENT_DIVISOR = 100;
@@ -235,6 +237,13 @@ function enforcePackBudget(packSummary: PackedTarballSummary, baseline: SizeBase
   process.exitCode = 1;
 }
 
+function writeJsonReport(checks: SizeLimitCheck[], packSummary: PackedTarballSummary, baseline: SizeBaseline): void {
+  const reportPath = path.join(process.env.RUNNER_TEMP ?? tmpdir(), SIZE_REPORT_FILENAME);
+
+  writeFileSync(reportPath, `${JSON.stringify({ checks, packSummary, baseline }, undefined, JSON_INDENTATION)}\n`);
+  console.log(`::notice::The schemas package size report was written to ${reportPath}.`);
+}
+
 function reportSizeChecks(packageDirectory: string, temporaryDirectory: string): void {
   const checks = readSizeLimitChecks(packageDirectory);
   const packSummary = readPackSummary(packageDirectory, temporaryDirectory);
@@ -248,6 +257,8 @@ function reportSizeChecks(packageDirectory: string, temporaryDirectory: string):
   if (summaryPath !== undefined && summaryPath.length > 0) {
     appendFileSync(summaryPath, `${reportLines.join("\n")}\n`);
   }
+
+  writeJsonReport(checks, packSummary, baseline);
 
   if (checks.some(check => check.passed === false)) {
     console.error("::error::A size-limit entry budget is exceeded.");

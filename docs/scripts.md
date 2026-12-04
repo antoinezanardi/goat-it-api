@@ -62,11 +62,12 @@ Contributors adding or changing package scripts.
 | `check:dockerignore` | **Internal.** Verify `.dockerignore` still excludes the required paths and secret-file patterns. |
 | `check:tracked-env-files` | **Internal.** Fail when a tracked `.env*` file is not one of the two intentionally tracked ones. |
 | `check:licenses` | Verify dependency licenses against `configs/licenses/allowed-licenses.json`. |
-| `check:schemas:size` | **Internal.** Enforce the per-entry `size-limit` budgets and the packed-tarball budget of `@goat-it/schemas`, and write the CI summary. |
-| `check:schemas:tarball` | **Internal.** Compare the packed `@goat-it/schemas` tarball with the last published beta and require a changeset when the package content changed. |
+| `check:schemas-package:size` | **Internal.** Enforce the per-entry `size-limit` budgets and the packed-tarball budget of `@goat-it/schemas`, write the CI summary and a JSON size report uploaded as the `schemas-package-size-report` artifact. |
+| `check:schemas-package:tarball` | **Internal.** Compare the packed `@goat-it/schemas` tarball with the last published beta and require a changeset when the package content changed. |
+| `check:schemas-package:consumer` | **Internal.** Pack `@goat-it/schemas`, install it with its declared peer dependencies in a throwaway consumer project, import every subpath and typecheck the consumer. |
 | `check:workflows:expressions` | **Internal.** Verify GitHub Actions expressions are not interpolated into shell scripts. |
 
-`packages/schemas` also exposes its own `size` script (`size-limit`), documented in [packages/schemas/README.md](../packages/schemas/README.md).
+`packages/schemas` also exposes its own `size:check` script (`size-limit`), documented in [packages/schemas/README.md](../packages/schemas/README.md).
 
 ## Tests
 
@@ -93,7 +94,8 @@ Contributors adding or changing package scripts.
 | `script:create-release-changelog` | **Internal.** Generate the release notes with semantic-release into `RELEASE.md` and `CHANGELOG_SECTION.md` (release workflows). |
 | `script:check-release-changelog` | **Internal.** Verify `package.json` and the top `CHANGELOG.md` section match the computed release version and generated notes (release workflows). |
 | `script:prepare-release-commit` | **Internal.** Write the changelog section and version bump, then commit them (release workflow). |
-| `script:version-schemas-package` | **Internal.** Apply the pending `@goat-it/schemas` changesets during release preparation; prints a no-op notice when none are pending. |
+| `script:apply-schemas-changesets` | **Internal.** Apply the pending `@goat-it/schemas` changesets during release preparation; prints a no-op notice when none are pending. `--check-pending` prints `pending` or `none` without applying. |
+| `script:resolve-schemas-publish` | **Internal.** Resolve the publication channel, dist-tag, version and publish flag for `@goat-it/schemas` and write the publication workflow outputs. |
 | `script:clean-pr-description` | Remove numbered diffhunk links from a pull request description. |
 
 ## Docker

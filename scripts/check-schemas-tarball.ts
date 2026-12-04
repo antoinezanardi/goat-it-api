@@ -18,6 +18,9 @@ const SCHEMAS_PACKAGE_NAME = "@goat-it/schemas";
 const SCHEMAS_PACKAGE_DIRECTORY = "packages/schemas";
 const CHANGELOG_FILE_NAME = "CHANGELOG.md";
 const MAX_DISPLAYED_CHANGED_FILES = 40;
+const OPENING_BRACKETS = new Set(["{", "(", "["]);
+const CLOSING_BRACKETS = new Set(["}", ")", "]"]);
+const COMMENT_OR_STRING_PATTERN = /\/\*[\s\S]*?\*\/|\/\/[^\n]*|"(?:\\.|[^"\\])*"|'(?:\\.|[^'\\])*'|`(?:\\.|[^`\\])*`/gu;
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value);
@@ -113,8 +116,56 @@ function normalizePackageJson(packageJsonPath: string): string {
   return stableStringify(normalizedPackageJson);
 }
 
-function normalizeDeclarationFile(content: string): string {
-  return content.split("\n").toSorted((firstLine, secondLine) => firstLine.localeCompare(secondLine)).join("\n");
+function stripCommentsAndStrings(content: string): string {
+  return content.replaceAll(COMMENT_OR_STRING_PATTERN, match => match.replaceAll(/[^\n]/gu, " "));
+}
+
+function countBracketDepth(cleanedLine: string): number {
+  let depth = 0;
+
+  for (const character of cleanedLine) {
+    if (OPENING_BRACKETS.has(character)) {
+      depth += 1;
+    } else if (CLOSING_BRACKETS.has(character)) {
+      depth -= 1;
+    }
+  }
+  return depth;
+}
+
+function isDeclarationTerminated(cleanedLine: string, depth: number): boolean {
+  const trimmedLine = cleanedLine.trim();
+
+  return depth <= 0 && (trimmedLine.endsWith(";") || trimmedLine.endsWith("}"));
+}
+
+function canonicalizeDeclarationFile(content: string): string {
+  const originalLines = content.split("\n");
+  const cleanedLines = stripCommentsAndStrings(content).split("\n");
+  const groups: string[][] = [];
+  let currentGroup: string[] = [];
+  let depth = 0;
+
+  for (const [index, line] of originalLines.entries()) {
+    if (line.trim().length > 0) {
+      currentGroup.push(line);
+    }
+    const cleanedLine = cleanedLines[index] ?? "";
+    depth += countBracketDepth(cleanedLine);
+
+    if (currentGroup.length > 0 && isDeclarationTerminated(cleanedLine, depth)) {
+      groups.push(currentGroup);
+      currentGroup = [];
+    }
+  }
+
+  if (currentGroup.length > 0) {
+    groups.push(currentGroup);
+  }
+  return groups
+    .map(group => group.join("\n"))
+    .toSorted((firstGroup, secondGroup) => firstGroup.localeCompare(secondGroup))
+    .join("\n");
 }
 
 function readFileContent(filePath: string, relativePath: string): string | Buffer {
@@ -123,7 +174,7 @@ function readFileContent(filePath: string, relativePath: string): string | Buffe
   }
 
   if (relativePath.endsWith(".d.mts")) {
-    return normalizeDeclarationFile(readFileSync(filePath, "utf8"));
+    return canonicalizeDeclarationFile(readFileSync(filePath, "utf8"));
   }
   return readFileSync(filePath);
 }

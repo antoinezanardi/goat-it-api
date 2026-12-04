@@ -8,10 +8,10 @@ This package is a small, framework-agnostic collection of DTO shapes, value-obje
 
 - Package: `@goat-it/schemas`
 - Runtime dependencies: none.
-- Required peer: `zod` 4.
-- Optional peer: `@faker-js/faker` 10, needed only by the `./testing/*` entrypoints.
+- Required peer: `zod` (range in `peerDependencies`).
+- Optional peer: `@faker-js/faker` for `./testing/*` (see `peerDependenciesMeta`).
 - Module format: ESM only.
-- Node.js: `^20.19.0 || ^22.13.0 || >=24.0.0`.
+- Node.js: the range declared by `engines.node` in `package.json`.
 - License: MIT.
 
 ## 📦 Installation
@@ -70,6 +70,8 @@ The package follows the repository release train:
 - `beta` is published from `develop` and contains `<next>-beta.<run>.<attempt>` prereleases.
 - Stable versions are computed from Changesets during release preparation; never edit the `version` field by hand.
 
+The changeset decision flow, publication channels and the tarball gate are documented in [`docs/schemas-package.md`](../../docs/schemas-package.md).
+
 Install the stable channel:
 
 ```sh
@@ -84,13 +86,13 @@ pnpm add @goat-it/schemas@beta
 
 ## 📏 Size budgets
 
-Every public entrypoint has a `size-limit` brotli budget, measured after `@size-limit/preset-small-lib` rebundles and minifies the entry with rolldown. The packed tarball has packed-byte, unpacked-byte and entry-count budgets with a 2% tolerance. The CI build fails when a budget is exceeded. Deliberate growth requires updating `.size-limit.json` or `size-baseline.json` in the same pull request, with a changeset.
+Every public entrypoint has a `size-limit` brotli budget, measured after `@size-limit/preset-small-lib` rebundles and minifies the entry with rolldown. The packed tarball has packed-byte, unpacked-byte and entry-count budgets with the tolerance declared in `size-baseline.json`. The CI build fails when a budget is exceeded. Deliberate growth requires updating `.size-limit.json` or `size-baseline.json` in the same pull request, with a changeset. Run the budget locally with `pnpm --filter @goat-it/schemas run size:check`. See [`docs/schemas-package.md`](../../docs/schemas-package.md#size-budgets) for the budget contract.
 
 ## 🧩 Compatibility
 
 - TypeScript with `moduleResolution: "bundler"` or `"node16"`/`"nodenext"`.
-- `zod` 4 (`^4.6.7`).
-- `@faker-js/faker` 10 (`^10.6.0`) for `./testing/*` only.
+- Required peer: `zod` (range in `peerDependencies`).
+- Optional peer: `@faker-js/faker` for `./testing/*` only (see `peerDependenciesMeta`).
 - ESM-only; there is no CommonJS entrypoint.
 
 ## 📝 Notes
