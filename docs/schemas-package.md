@@ -69,10 +69,11 @@ The changeset type **is** the decision. No per-change maintainer approval is req
 | **minor** | A backwards-compatible addition. | A new export or subpath; a new optional field on a published shape; a new exported constant or value; a new `createFake*` testing faketory. |
 | **major** | An incompatible change. | An export removed or renamed; a value removed from a published list; an optional field made required; a type change that breaks assignability. A major changeset is allowed while the package is on `0.x`; it moves the version to `1.0.0`. |
 
-Two rules back the table:
+Three rules back the table:
 
 - Moving a shape from `application/dto` to `contracts/dto` keeps the exported symbol stable and is therefore **not** a breaking API change, but it still requires a **patch** changeset because the packed source-map paths change.
-- The pull-request tarball gate (`pnpm run check:schemas-package:tarball`, wired in `.github/workflows/build.yml`) packs the head and compares it with the last published `@goat-it/schemas@beta` tarball; it fails when the packed content changed and the pull request adds no changeset naming `@goat-it/schemas`. The `chore/release` release-preparation PR is exempt because its changesets were already consumed. A manifest-only edit is caught here too, because the manifest ships in the tarball.
+- The pull-request changeset gate (`pnpm run check:schemas-package:changeset`, wired in `.github/workflows/build.yml`) compares the packed head with the packed pull request base (built in a temporary tree from `git merge-base` with `origin/develop`); it fails when the pull request's own change alters the packed content and the pull request adds no changeset naming `@goat-it/schemas`. A manifest-only edit is caught here too, because the manifest ships in the tarball. The `chore/release` release-preparation PR is exempt because its changesets were already consumed.
+- The registry comparison (`pnpm run check:schemas-package:tarball`) is a separate, report-only step: it compares the packed head with the last published `@goat-it/schemas@beta` tarball and warns in the step summary, because publication can lag behind `develop`. It fails only on an operational error and never gates the pull request.
 
 ## Publication channels
 
@@ -99,7 +100,8 @@ Before a publication or a pull-request gate, the build goes through `.github/act
 - `publint` and `attw` run at error level, so an invalid package layout or declaration resolution fails the build.
 - `pnpm run check:schemas-package:size` enforces the budgets above and writes `schemas-size-report.json`; the action uploads it as the `schemas-package-size-report` artifact with `if: always()`, so a failed check can be triaged from the report.
 - A consumer sandbox packs the tarball, installs it into a temporary project, imports every subpath, runs a TypeScript typecheck against the published declarations, and fails if any entrypoint is missing.
-- `pnpm run check:schemas-package:tarball` compares the packed head with the last published `@goat-it/schemas@beta` tarball and requires a changeset naming `@goat-it/schemas` when the packed content changed; the `chore/release` pull request is exempt because its changesets were already consumed.
+- `pnpm run check:schemas-package:changeset` builds the pull request base and the head, compares their packed tarballs and requires a changeset naming `@goat-it/schemas` when the pull request's own change alters the packed content; the `chore/release` pull request is exempt because its changesets were already consumed.
+- `pnpm run check:schemas-package:tarball` compares the packed head with the last published `@goat-it/schemas@beta` tarball and reports differences as a warning; it does not fail the pull request on content.
 
 ## Release boundary and known limitations
 
@@ -108,4 +110,5 @@ Before a publication or a pull-request gate, the build goes through `.github/act
 - The package stays on `0.x` until a breaking change is published; a major changeset moves the version to `1.0.0`.
 - The published artifact contains only the pure facade. It does not carry the NestJS DTO wrappers, the Mongoose schemas and repositories or any application use case; consumers that need runtime API behavior depend on the HTTP contract, not on this package.
 - The changeset type records intent, and the tarball gate catches an unreleased artifact, but neither can detect a semantic breaking change that was mislabeled as a patch or minor. The reviewer owns that judgment.
+- The registry comparison is report-only: a delayed or failed beta publication is visible as a warning in the build job but never fails a pull request.
 - The consumer sandbox verifies imports and types against the packed tarball; it is not a behavioural canary for each consumer application.

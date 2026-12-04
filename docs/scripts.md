@@ -62,8 +62,9 @@ Contributors adding or changing package scripts.
 | `check:dockerignore` | **Internal.** Verify `.dockerignore` still excludes the required paths and secret-file patterns. |
 | `check:tracked-env-files` | **Internal.** Fail when a tracked `.env*` file is not one of the two intentionally tracked ones. |
 | `check:licenses` | Verify dependency licenses against `configs/licenses/allowed-licenses.json`. |
+| `check:schemas-package:changeset` | **Internal.** Build the pull request base and the head, compare their packed `@goat-it/schemas` tarballs and require a changeset when the pull request's own change alters the package content. |
 | `check:schemas-package:size` | **Internal.** Enforce the per-entry `size-limit` budgets and the packed-tarball budget of `@goat-it/schemas`, write the CI summary and a JSON size report uploaded as the `schemas-package-size-report` artifact. |
-| `check:schemas-package:tarball` | **Internal.** Compare the packed `@goat-it/schemas` tarball with the last published beta and require a changeset when the package content changed. |
+| `check:schemas-package:tarball` | **Internal.** Compare the packed `@goat-it/schemas` tarball with the last published beta and report differences as a warning without failing the pull request. |
 | `check:schemas-package:consumer` | **Internal.** Pack `@goat-it/schemas`, install it with its declared peer dependencies in a throwaway consumer project, import every subpath and typecheck the consumer. |
 | `check:workflows:expressions` | **Internal.** Verify GitHub Actions expressions are not interpolated into shell scripts. |
 
