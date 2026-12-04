@@ -121,19 +121,14 @@ function doesVersionExist(version: string): boolean {
   }
 }
 
-function shouldPublish(version: string, isDryRun: boolean): boolean {
+function shouldPublish(version: string): boolean {
   if (!doesVersionExist(version)) {
     return true;
   }
 
-  if (isDryRun) {
-    console.log(`::notice::${SCHEMAS_PACKAGE_NAME}@${version} is already published; the dry run reports no publication.`);
+  console.log(`::notice::${SCHEMAS_PACKAGE_NAME}@${version} is already published; skipping publication.`);
 
-    return false;
-  }
-  throw new Error(
-    `${SCHEMAS_PACKAGE_NAME}@${version} is already published. Bump the package version through the release changeset flow before publishing.`,
-  );
+  return false;
 }
 
 function writeOutputs(decision: PublishDecision): void {
@@ -164,7 +159,7 @@ function readBetaVersion(runNumber: string, runAttempt: string): string | undefi
   }
 }
 
-function resolveBetaDecision(channel: PublishChannel, isDryRun: boolean, runNumber: string, runAttempt: string): PublishDecision {
+function resolveBetaDecision(channel: PublishChannel, runNumber: string, runAttempt: string): PublishDecision {
   const version = readBetaVersion(runNumber, runAttempt);
 
   if (version === undefined) {
@@ -172,13 +167,13 @@ function resolveBetaDecision(channel: PublishChannel, isDryRun: boolean, runNumb
 
     return { channel, distTag: channel, version: "", isPublish: false };
   }
-  return { channel, distTag: channel, version, isPublish: shouldPublish(version, isDryRun) };
+  return { channel, distTag: channel, version, isPublish: shouldPublish(version) };
 }
 
-function resolveLatestDecision(channel: PublishChannel, isDryRun: boolean): PublishDecision {
+function resolveLatestDecision(channel: PublishChannel): PublishDecision {
   const version = readLatestVersion();
 
-  return { channel, distTag: channel, version, isPublish: shouldPublish(version, isDryRun) };
+  return { channel, distTag: channel, version, isPublish: shouldPublish(version) };
 }
 
 function main(): void {
@@ -186,12 +181,11 @@ function main(): void {
   const inputChannel = process.env.INPUT_CHANNEL ?? "";
   const runNumber = process.env.RUN_NUMBER ?? "";
   const runAttempt = process.env.RUN_ATTEMPT ?? "";
-  const isDryRun = process.env.DRY_RUN === "true";
   const channel = resolveChannel(referenceName, inputChannel);
 
   assertLatestChannelIsMain(channel, referenceName);
 
-  const decision = channel === "beta" ? resolveBetaDecision(channel, isDryRun, runNumber, runAttempt) : resolveLatestDecision(channel, isDryRun);
+  const decision = channel === "beta" ? resolveBetaDecision(channel, runNumber, runAttempt) : resolveLatestDecision(channel);
 
   writeOutputs(decision);
 }

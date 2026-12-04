@@ -89,7 +89,7 @@ const CONSUMER_TSCONFIG = `{
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "strict": true,
-    "skipLibCheck": true,
+    "skipLibCheck": false,
     "noEmit": true
   },
   "include": ["consumer.ts"]

@@ -69,10 +69,11 @@ The workflow computes the version, runs `script:apply-schemas-changesets` to app
 version bump, plus `packages/schemas/package.json` and `packages/schemas/CHANGELOG.md` when the package is
 being released, and arms it for squash auto-merge.
 
-Preparation also runs when a `@goat-it/schemas` changeset is pending even if the app version and generated
-notes are unchanged, so a package-only release is not skipped. The resulting `chore/release` pull request is
-exempt from the tarball changeset gate: it is automation-owned and consumes the pending changesets, so the
-tarball check is skipped for that branch when it comes from this repository (`github.head_ref == 'chore/release' && github.event.pull_request.head.repo.full_name == github.repository`).
+Preparation requires a new app release version: the Prepare Release job runs only when semantic-release computes
+one. When it runs, it also applies a pending `@goat-it/schemas` changeset even if the generated notes are
+unchanged; a schemas-only changeset with no app release waits for the next release preparation. The resulting
+`chore/release` pull request is exempt from the tarball changeset gate: it is automation-owned and consumes the
+pending changesets, so the tarball check is skipped for that branch when it comes from this repository (`github.head_ref == 'chore/release' && github.event.pull_request.head.repo.full_name == github.repository`).
 
 Wait for that pull request to merge. The resulting push to `develop` runs `check-release-changelog.yml`, and
 the release pull request's `Verify release commit is merged 🛡️` check turns **green**. If `develop` moves

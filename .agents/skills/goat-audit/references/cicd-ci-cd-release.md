@@ -108,7 +108,7 @@ Covers how code reaches production for this NestJS 12 + Fastify 5 API: GitHub Ac
 
 ## 7. Schemas package publication
 
-- **[CICD-36] Schemas publication path-filtered and branch-scoped** — The schemas publication workflow runs only on push to `develop` or `main` when `packages/schemas/**` changed, and picks the `beta` dist-tag on `develop` and `latest` on `main`.
+- **[CICD-36] Schemas publication path-filtered and branch-scoped** — The schemas publication workflow runs only on push to `develop` or `main` when `packages/schemas/**`, a re-exported source path (`src/contexts/*/application/dto/**`, `src/contexts/*/contracts/dto/**`, `src/contexts/*/domain/**`, `src/shared/application/dto/**`, `src/shared/domain/**`) or `tests/shared/utils/faketories/**` changed, and picks the `beta` dist-tag on `develop` and `latest` on `main`. A manual dispatch selects the channel explicitly.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `.github/workflows/publish-schemas-package.yml` · Src: [17], project: docs/ci-cd.md
 - **[CICD-37] Schemas publish uses OIDC provenance and never republishes** — The publication publishes with `--provenance` under a job-scoped `id-token: write`, and skips when the version already exists on npm instead of republishing the same version.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `.github/workflows/publish-schemas-package.yml` · Src: [3], [17]

@@ -71,12 +71,6 @@ function applySchemasRelease(statusFilePath: string): void {
 
   console.log(`Applying the ${SCHEMAS_PACKAGE_NAME} changesets for stable version ${nextVersionLabel}.`);
 
-  if (process.env.DRY_RUN === "true") {
-    console.log("Dry run: skipping changeset version.");
-
-    return;
-  }
-
   execFileSync("pnpm", ["exec", "changeset", "version"], { stdio: "inherit" });
 }
 

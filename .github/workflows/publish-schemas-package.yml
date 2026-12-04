@@ -65,7 +65,6 @@ jobs:
           INPUT_CHANNEL: ${{ inputs.channel }}
           RUN_NUMBER: ${{ github.run_number }}
           RUN_ATTEMPT: ${{ github.run_attempt }}
-          DRY_RUN: ${{ inputs.dry_run }}
         run: pnpm run --silent script:resolve-schemas-publish
 
       - name: Build and validate @goat-it/schemas 📚
