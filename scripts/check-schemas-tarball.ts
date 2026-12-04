@@ -5,6 +5,7 @@ import path from "node:path";
 
 import {
   SCHEMAS_PACKAGE_DIRECTORY,
+  SCHEMAS_PACKAGE_NAME,
   appendToSummary,
   assertDistributionExists,
   buildChangedFilesSummary,
@@ -18,7 +19,6 @@ type NpmPackEntry = {
   filename: string;
 };
 
-const SCHEMAS_PACKAGE_NAME = "@goat-it/schemas";
 const REGISTRY_WORKING_DIRECTORY_NAME = "registry";
 const BETA_PACK_DIRECTORY_NAME = "beta-pack";
 const HEAD_PACK_DIRECTORY_NAME = "head-pack";

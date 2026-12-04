@@ -3,13 +3,17 @@ import { existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, symlinkSync }
 import { tmpdir } from "node:os";
 import path from "node:path";
 
+import { parse as parseYaml } from "yaml";
+
 import {
   CHANGELOG_FILE_NAME,
   SCHEMAS_PACKAGE_DIRECTORY,
+  SCHEMAS_PACKAGE_NAME,
   appendToSummary,
   assertDistributionExists,
   buildChangedFilesSummary,
   comparePackedTarballs,
+  isRecord,
   packWorkspacePackage,
   printChangedFiles,
 } from "./helpers/schemas-tarball";
@@ -24,6 +28,7 @@ const DEPENDENCY_MANIFEST_FILES = ["pnpm-lock.yaml", "pnpm-workspace.yaml"];
 const GIT_DIFF_STATUS_NO_DIFFERENCES = 0;
 const GIT_DIFF_STATUS_DIFFERENCES = 1;
 const SHORT_SHA_LENGTH = 7;
+const QUALIFYING_CHANGESET_BUMPS: ReadonlySet<string> = new Set(["patch", "minor", "major"]);
 
 function hasGitReference(reference: string): boolean {
   try {
@@ -174,13 +179,38 @@ function listChangedChangesetFiles(baseRevision: string): string[] {
   return changesetFiles;
 }
 
+function parseChangesetFrontmatter(frontmatterContent: string, filePath: string): unknown {
+  try {
+    return parseYaml(frontmatterContent);
+  } catch(error) {
+    console.error(`::warning::Cannot parse the changeset frontmatter of ${filePath}: ${describeError(error)}`);
+
+    return undefined;
+  }
+}
+
+function isQualifyingSchemasChangeset(frontmatterContent: string | undefined, filePath: string): boolean {
+  if (frontmatterContent === undefined) {
+    return false;
+  }
+
+  const parsedFrontmatter = parseChangesetFrontmatter(frontmatterContent, filePath);
+
+  if (!isRecord(parsedFrontmatter)) {
+    return false;
+  }
+
+  const schemasBump = Reflect.get(parsedFrontmatter, SCHEMAS_PACKAGE_NAME);
+
+  return typeof schemasBump === "string" && QUALIFYING_CHANGESET_BUMPS.has(schemasBump);
+}
+
 function hasSchemasChangeset(baseRevision: string): boolean {
   return listChangedChangesetFiles(baseRevision).some(filePath => {
     const changesetContent = readFileSync(filePath, "utf8");
     const frontmatter = (/^---\s*\n(?<frontmatter>[\s\S]*?)\n---/u).exec(changesetContent);
-    const frontmatterContent = frontmatter?.groups?.frontmatter;
 
-    return frontmatterContent !== undefined && (/"@goat-it\/schemas"\s*:\s*(?:patch|minor|major)/u).test(frontmatterContent);
+    return isQualifyingSchemasChangeset(frontmatter?.groups?.frontmatter, filePath);
   });
 }
 

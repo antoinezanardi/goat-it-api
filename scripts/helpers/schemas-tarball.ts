@@ -9,6 +9,10 @@ import {
   ScriptTarget,
   createPrinter,
   createSourceFile,
+  isCallSignatureDeclaration,
+  isConstructSignatureDeclaration,
+  isFunctionDeclaration,
+  isIndexSignatureDeclaration,
   isIntersectionTypeNode,
   isTypeLiteralNode,
   isUnionTypeNode,
@@ -16,7 +20,7 @@ import {
   visitEachChild,
 } from "typescript";
 
-import type { Node, SourceFile, TransformerFactory } from "typescript";
+import type { Node, SourceFile, Statement, TransformerFactory, TypeElement } from "typescript";
 
 type PnpmPackOutput = {
   filename: string;
@@ -25,6 +29,7 @@ type PnpmPackOutput = {
 type FileDigests = Map<string, string>;
 
 const SCHEMAS_PACKAGE_DIRECTORY = "packages/schemas";
+const SCHEMAS_PACKAGE_NAME = "@goat-it/schemas";
 const CHANGELOG_FILE_NAME = "CHANGELOG.md";
 const HEAD_EXTRACTED_DIRECTORY_NAME = "head-extracted";
 const BASELINE_EXTRACTED_DIRECTORY_NAME = "baseline-extracted";
@@ -85,17 +90,34 @@ function sortNodesByText<TNode extends Node>(nodes: readonly TNode[], printNodeT
   return [...nodes].toSorted((firstNode, secondNode) => printNodeText(firstNode).localeCompare(printNodeText(secondNode)));
 }
 
-function canonicalizeDeclarationFile(content: string): string {
-  const sourceFile = createSourceFile(DECLARATION_FILE_NAME, content, ScriptTarget.Latest, true, ScriptKind.TS);
-  const printer = createPrinter();
-  const printNodeText = (node: Node): string => printer.printNode(EmitHint.Unspecified, node, sourceFile);
+function getTypeElementSortKey(node: TypeElement, printNodeText: (node: Node) => string): string {
+  if (isCallSignatureDeclaration(node) || isConstructSignatureDeclaration(node) || isIndexSignatureDeclaration(node) || node.name === undefined) {
+    return "";
+  }
+  return printNodeText(node.name);
+}
 
-  const transformer: TransformerFactory<SourceFile> = context => rootNode => {
+function getStatementSortKey(node: Statement, printNodeText: (node: Node) => string): string {
+  if (isFunctionDeclaration(node) && node.name !== undefined) {
+    return printNodeText(node.name);
+  }
+  return printNodeText(node);
+}
+
+function sortNodesByKey<TNode extends Node>(nodes: readonly TNode[], getKey: (node: TNode) => string): TNode[] {
+  return [...nodes].toSorted((firstNode, secondNode) => getKey(firstNode).localeCompare(getKey(secondNode)));
+}
+
+function createDeclarationSortingTransformer(printNodeText: (node: Node) => string): TransformerFactory<SourceFile> {
+  return context => rootNode => {
     const visitNode = (node: Node): Node => {
       const visitedNode = visitEachChild(node, visitNode, context);
 
       if (isTypeLiteralNode(visitedNode)) {
-        return context.factory.updateTypeLiteralNode(visitedNode, context.factory.createNodeArray(sortNodesByText(visitedNode.members, printNodeText)));
+        return context.factory.updateTypeLiteralNode(
+          visitedNode,
+          context.factory.createNodeArray(sortNodesByKey(visitedNode.members, member => getTypeElementSortKey(member, printNodeText))),
+        );
       }
 
       if (isUnionTypeNode(visitedNode)) {
@@ -109,11 +131,17 @@ function canonicalizeDeclarationFile(content: string): string {
     };
 
     const visitedRootNode = visitEachChild(rootNode, visitNode, context);
+    const sortedStatements = sortNodesByKey(visitedRootNode.statements, statement => getStatementSortKey(statement, printNodeText));
 
-    return context.factory.updateSourceFile(visitedRootNode, sortNodesByText(visitedRootNode.statements, printNodeText));
+    return context.factory.updateSourceFile(visitedRootNode, sortedStatements);
   };
+}
 
-  const transformationResult = transform(sourceFile, [transformer]);
+function canonicalizeDeclarationFile(content: string): string {
+  const sourceFile = createSourceFile(DECLARATION_FILE_NAME, content, ScriptTarget.Latest, true, ScriptKind.TS);
+  const printer = createPrinter();
+  const printNodeText = (node: Node): string => printer.printNode(EmitHint.Unspecified, node, sourceFile);
+  const transformationResult = transform(sourceFile, [createDeclarationSortingTransformer(printNodeText)]);
 
   try {
     return printer.printFile(transformationResult.transformed[0]);
@@ -248,6 +276,7 @@ function buildChangedFilesSummary(changedFiles: string[]): string[] {
 
 export {
   SCHEMAS_PACKAGE_DIRECTORY,
+  SCHEMAS_PACKAGE_NAME,
   CHANGELOG_FILE_NAME,
   isRecord,
   assertDistributionExists,
