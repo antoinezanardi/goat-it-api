@@ -30,11 +30,11 @@ pnpm add -D @faker-js/faker
 
 | Subpath | Contents |
 |---|---|
-| `@goat-it/schemas/question` | Question DTO shapes and types, question constants, sort and filter defaults. |
-| `@goat-it/schemas/question-theme` | Question-theme DTO shapes and types, theme status constants, sort defaults. |
+| `@goat-it/schemas/question` | Question DTO shapes and types, question constants, sort and filter defaults, and runtime union guards. |
+| `@goat-it/schemas/question-theme` | Question-theme DTO shapes and types, theme status constants, sort defaults, and the theme-status runtime guard. |
 | `@goat-it/schemas/shared/locale` | `LOCALES`, locale types, localized-text types and `isValidLocale`. |
 | `@goat-it/schemas/shared/error` | API error response shapes and types. |
-| `@goat-it/schemas/shared/constants` | Shared validator limits, regexes and sort constants. |
+| `@goat-it/schemas/shared/constants` | Shared validator limits, regexes, sort constants and the sort-order runtime guard. |
 | `@goat-it/schemas/testing/question` | `createFakeQuestion*` faketories. |
 | `@goat-it/schemas/testing/question-theme` | `createFakeQuestionTheme*` faketories. |
 | `@goat-it/schemas/testing/shared` | Shared locale and API error faketories. |
@@ -53,6 +53,18 @@ import { LOCALES } from "@goat-it/schemas/shared/locale";
 import { API_RESPONSE_EXCEPTION_DTO } from "@goat-it/schemas/shared/error";
 import { SLUG_MIN_LENGTH } from "@goat-it/schemas/shared/constants";
 ```
+
+Runtime guards narrow untrusted values on the consumer side:
+
+```ts
+import { isQuestionStatus } from "@goat-it/schemas/question";
+import type { QuestionStatus } from "@goat-it/schemas/question";
+
+const value: unknown = "active";
+const status: QuestionStatus | undefined = isQuestionStatus(value) ? value : undefined;
+```
+
+Guards accept `unknown`, return a type predicate and match exactly and case-sensitively, so a wrong-case or padded value never narrows.
 
 Testing faketories:
 

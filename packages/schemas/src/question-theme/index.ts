@@ -6,6 +6,8 @@ export {
   QUESTION_THEME_STATUSES,
 } from "@question-theme/domain/constants/question-theme.constants";
 
+export { isQuestionThemeStatus } from "@question-theme/domain/rules/question-theme.rules";
+
 export { ADMIN_FIND_QUESTION_THEMES_QUERY_DTO } from "@question-theme/application/dto/admin-find-question-themes-query/admin-find-question-themes-query.dto.shape";
 export { ADMIN_QUESTION_THEME_DTO } from "@question-theme/contracts/dto/admin-question-theme/admin-question-theme.dto.shape";
 export { FIND_QUESTION_THEMES_QUERY_DTO } from "@question-theme/application/dto/find-question-themes-query/find-question-themes-query.dto.shape";

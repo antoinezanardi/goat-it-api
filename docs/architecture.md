@@ -709,6 +709,7 @@ Context `contracts/` are for **inter-context runtime** imports. `packages/schema
 Rules:
 
 - Only pure, framework-free modules may be re-exported: DTO shapes from `application/dto` or `contracts/dto`, constants, value objects, pure helpers and faketories.
+- Every string-union type exported by the package ships with a matching `is<Concept>` runtime guard from the same entrypoint; guards accept `unknown`, match exactly and case-sensitively, and are covered by a spec.
 - The shared API exception shape lives in `shared/application/dto`; it is pure. Its Nest wrapper stays in `shared/infrastructure/http/dto` and is never re-exported.
 - Never export DTO wrappers, controllers, Nest modules, Mongoose schemas/repositories, application use cases or internal mappers.
 - When a shape moves from `application/dto` to `contracts/dto`, the entrypoint source path updates but the exported symbol stays stable. That is not a breaking API change, but it changes the packed source-map paths and therefore still requires a **patch** changeset.

@@ -1,8 +1,8 @@
 import { BadRequestException, Inject, Injectable } from "@nestjs/common";
-import { z } from "zod";
 
 import { AppConfigService } from "@src/infrastructure/api/config/providers/services/app-config.service";
 
+import { isValidLocale } from "@shared/domain/value-objects/locale/helpers/locale.helpers";
 import { LOCALES } from "@shared/domain/value-objects/locale/locale.constants";
 
 import type { FastifyReply } from "fastify";
@@ -37,13 +37,12 @@ export class LocalizationMiddleware implements NestMiddleware {
 
       return;
     }
-    const parsedLocale = z.enum(LOCALES).safeParse(headerLocale);
-    if (!parsedLocale.success) {
+    if (!isValidLocale(headerLocale)) {
       throw new BadRequestException(`Invalid locale '${headerLocale}' in 'Accept-Language' header, supported locales are: ${LOCALES.join(", ")} (only the first locale is considered)`);
     }
 
     requestRaw.localizationOptions = {
-      locale: parsedLocale.data,
+      locale: headerLocale,
       fallbackLocale,
     };
     next();

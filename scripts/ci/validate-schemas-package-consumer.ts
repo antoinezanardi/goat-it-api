@@ -46,15 +46,16 @@ for (const subpath of subpaths) {
 }
 `;
 
-const CONSUMER_TYPESCRIPT = `import { QUESTION_DTO, QUESTION_STATUS_ACTIVE } from "@goat-it/schemas/question";
-import type { QuestionDto } from "@goat-it/schemas/question";
-import { QUESTION_THEME_DTO } from "@goat-it/schemas/question-theme";
-import type { QuestionThemeDto } from "@goat-it/schemas/question-theme";
-import { LOCALES } from "@goat-it/schemas/shared/locale";
+const CONSUMER_TYPESCRIPT = `import { QUESTION_DTO, QUESTION_STATUS_ACTIVE, isQuestionAuthorRole, isQuestionCategory, isQuestionCognitiveDifficulty, isQuestionCreationAuthorRole, isQuestionCreationStatus, isQuestionRejectionType, isQuestionStatus } from "@goat-it/schemas/question";
+import type { QuestionDto, QuestionStatus } from "@goat-it/schemas/question";
+import { QUESTION_THEME_DTO, isQuestionThemeStatus } from "@goat-it/schemas/question-theme";
+import type { QuestionThemeDto, QuestionThemeStatus } from "@goat-it/schemas/question-theme";
+import { LOCALES, isValidLocale } from "@goat-it/schemas/shared/locale";
 import type { Locale } from "@goat-it/schemas/shared/locale";
 import { API_RESPONSE_EXCEPTION_DTO } from "@goat-it/schemas/shared/error";
 import type { ApiResponseExceptionDto } from "@goat-it/schemas/shared/error";
-import { SLUG_MIN_LENGTH } from "@goat-it/schemas/shared/constants";
+import { SLUG_MIN_LENGTH, isSortOrder } from "@goat-it/schemas/shared/constants";
+import type { SortOrder } from "@goat-it/schemas/shared/constants";
 import { createFakeQuestionDto } from "@goat-it/schemas/testing/question";
 import { createFakeQuestionThemeDto } from "@goat-it/schemas/testing/question-theme";
 import { createFakeLocalizedText } from "@goat-it/schemas/testing/shared";
@@ -68,6 +69,22 @@ const exception: ApiResponseExceptionDto = {
   message: "Bad request",
   error: "Bad Request",
 };
+const rawStatus: unknown = QUESTION_STATUS_ACTIVE;
+const questionStatus: QuestionStatus | undefined = isQuestionStatus(rawStatus) ? rawStatus : undefined;
+const rawThemeStatus: unknown = "active";
+const questionThemeStatus: QuestionThemeStatus | undefined = isQuestionThemeStatus(rawThemeStatus) ? rawThemeStatus : undefined;
+const rawSortOrder: unknown = "asc";
+const sortOrder: SortOrder | undefined = isSortOrder(rawSortOrder) ? rawSortOrder : undefined;
+const rawLocale: unknown = "en";
+const validatedLocale: Locale | undefined = isValidLocale(rawLocale) ? rawLocale : undefined;
+const guards = [
+  isQuestionAuthorRole("game"),
+  isQuestionCreationAuthorRole("ai"),
+  isQuestionCategory("trivia"),
+  isQuestionCognitiveDifficulty("easy"),
+  isQuestionCreationStatus("pending"),
+  isQuestionRejectionType("other"),
+] as const;
 
 export const schemas = [
   QUESTION_DTO,
@@ -80,6 +97,11 @@ export const schemas = [
   questionTheme,
   localizedText,
   exception,
+  questionStatus,
+  questionThemeStatus,
+  sortOrder,
+  validatedLocale,
+  guards,
 ] as const;
 `;
 

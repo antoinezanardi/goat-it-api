@@ -111,6 +111,8 @@ The HTTP contract of the Goat It API as a NestJS 12 + Fastify 5 service: route i
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `packages/schemas/src/**`, `packages/schemas/package.json`, `packages/schemas/tsdown.config.ts` · Src: [10], project: docs/architecture.md §11
 - **[API-38] Deprecation precedes removal** — Removing or renaming a public field or export requires a deprecation window or a major version; no field disappears silently from a DTO shape, an error code or the published package.
   Evidence: `static` · Diff: ✓ · Severity: low · Look: `packages/schemas/**`, `src/contexts/**/contracts/dto/**` · Src: [10], project: docs/architecture.md §11
+- **[API-46] Published union types ship with runtime guards** — Every string-union type exported by `@goat-it/schemas` has a matching runtime type guard exported from the same entrypoint; the guard accepts `unknown`, returns a type predicate, matches exactly and case-sensitively, and is covered by a spec, so consumers can narrow untrusted values without re-implementing the membership check.
+  Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: medium · Look: `packages/schemas/src/**`, `src/contexts/**/domain/types/**`, `src/contexts/**/domain/rules/**`, `src/shared/domain/types/**`, `src/shared/domain/rules/**`, `src/shared/domain/value-objects/**` · Src: project: docs/architecture.md §11, project: AGENTS.md, project: docs/api-contract.md
 
 ## 7. Client tooling
 
