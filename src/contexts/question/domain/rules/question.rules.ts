@@ -1,10 +1,33 @@
+import { isOneOf } from "@shared/domain/rules/one-of/one-of.rules";
+
 import { QuestionPrimaryThemeAssignmentNotRemovableError } from "@question/domain/errors/question-primary-theme-assignment-not-removable/question-primary-theme-assignment-not-removable.error";
 import { QuestionThemeAssignmentAbsentError } from "@question/domain/errors/question-theme-assignment-absent/question-theme-assignment-absent.error";
 import { QuestionMaximumThemesError } from "@question/domain/errors/question-maximum-themes/question-maximum-themes.error";
-import { QUESTION_AUTHOR_ROLE_ADMIN, QUESTION_STATUS_ACTIVE, QUESTION_STATUS_PENDING, QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS } from "@question/domain/constants/question.constants";
+import {
+  QUESTION_AUTHOR_ROLE_ADMIN,
+  QUESTION_AUTHOR_ROLES,
+  QUESTION_CATEGORIES,
+  QUESTION_COGNITIVE_DIFFICULTIES,
+  QUESTION_CREATION_AUTHOR_ROLES,
+  QUESTION_CREATION_STATUSES,
+  QUESTION_REJECTION_TYPES,
+  QUESTION_STATUS_ACTIVE,
+  QUESTION_STATUS_PENDING,
+  QUESTION_STATUSES,
+  QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS,
+} from "@question/domain/constants/question.constants";
 
 import type { Question } from "@question/domain/types/question.entities";
-import type { QuestionCreationAuthorRole, QuestionCreationStatus, QuestionThemeAssignment } from "@question/domain/types/question.value-objects";
+import type {
+  QuestionAuthorRole,
+  QuestionCategory,
+  QuestionCognitiveDifficulty,
+  QuestionCreationAuthorRole,
+  QuestionCreationStatus,
+  QuestionRejectionType,
+  QuestionStatus,
+  QuestionThemeAssignment,
+} from "@question/domain/types/question.value-objects";
 
 /**
  * Derives the stored status from the author role: an admin-authored question is active, every other role yields a pending question.
@@ -62,10 +85,80 @@ function ensureQuestionThemeAssignmentsLimit(question: Question): void {
   }
 }
 
+/**
+ * Narrows a raw value to a stored question author role.
+ *
+ * Every role a persisted question can hold matches, including `game`; the match is exact and case-sensitive, and non-string values never match.
+ */
+function isQuestionAuthorRole(value: unknown): value is QuestionAuthorRole {
+  return isOneOf(QUESTION_AUTHOR_ROLES, value);
+}
+
+/**
+ * Narrows a raw value to a question author role accepted at creation time.
+ *
+ * The `game` role is excluded because a game cannot create a question; the match is exact and case-sensitive, and non-string values never match.
+ */
+function isQuestionCreationAuthorRole(value: unknown): value is QuestionCreationAuthorRole {
+  return isOneOf(QUESTION_CREATION_AUTHOR_ROLES, value);
+}
+
+/**
+ * Narrows a raw value to a supported question category.
+ *
+ * The match is exact and case-sensitive, and non-string values never match.
+ */
+function isQuestionCategory(value: unknown): value is QuestionCategory {
+  return isOneOf(QUESTION_CATEGORIES, value);
+}
+
+/**
+ * Narrows a raw value to a supported cognitive difficulty.
+ *
+ * The match is exact and case-sensitive, and non-string values never match.
+ */
+function isQuestionCognitiveDifficulty(value: unknown): value is QuestionCognitiveDifficulty {
+  return isOneOf(QUESTION_COGNITIVE_DIFFICULTIES, value);
+}
+
+/**
+ * Narrows a raw value to a status an author role can produce at creation time.
+ *
+ * Only `pending` and `active` match; the match is exact and case-sensitive, and non-string values never match.
+ */
+function isQuestionCreationStatus(value: unknown): value is QuestionCreationStatus {
+  return isOneOf(QUESTION_CREATION_STATUSES, value);
+}
+
+/**
+ * Narrows a raw value to a supported question rejection type.
+ *
+ * The match is exact and case-sensitive, and non-string values never match.
+ */
+function isQuestionRejectionType(value: unknown): value is QuestionRejectionType {
+  return isOneOf(QUESTION_REJECTION_TYPES, value);
+}
+
+/**
+ * Narrows a raw value to a stored question status.
+ *
+ * Every persisted status matches, including `archived` and `rejected`; the match is exact and case-sensitive, and non-string values never match.
+ */
+function isQuestionStatus(value: unknown): value is QuestionStatus {
+  return isOneOf(QUESTION_STATUSES, value);
+}
+
 export {
   computeQuestionStatusFromAuthorRole,
   findQuestionThemeAssignmentInQuestionByThemeId,
   ensureQuestionThemeAssignmentIsRemovable,
   ensureQuestionThemeAssignmentIsModifiable,
   ensureQuestionThemeAssignmentsLimit,
+  isQuestionAuthorRole,
+  isQuestionCreationAuthorRole,
+  isQuestionCategory,
+  isQuestionCognitiveDifficulty,
+  isQuestionCreationStatus,
+  isQuestionRejectionType,
+  isQuestionStatus,
 };

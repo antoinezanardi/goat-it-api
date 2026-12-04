@@ -47,6 +47,8 @@ The manifest `exports` map in `packages/schemas/package.json` is generated from 
 
 Each entrypoint index is an explicit named-export barrel. Only pure, framework-free modules may appear behind it — DTO shapes from `application/dto` or `contracts/dto`, constants, value objects, pure helpers and `createFake*` faketories. DTO wrappers, controllers, NestJS modules, Mongoose schemas and repositories, use cases and internal mappers are never exported (see [architecture.md §11](architecture.md#11-published-package)).
 
+Every exported string-union type is paired with a runtime guard from the same entrypoint; guards accept `unknown`, match exactly and case-sensitively, and are covered by a spec.
+
 ## Consumer compatibility
 
 The manifest is the single source of truth for compatibility; this guide names the fields instead of copying their values.
