@@ -1,5 +1,3 @@
-// Acceptable as @typescript-eslint/parser is CommonJS and Node synthesizes its default export at runtime
-// eslint-disable-next-line import-x/default
 import TypescriptParser from "@typescript-eslint/parser";
 import TypeScriptPlugin from "@typescript-eslint/eslint-plugin";
 
