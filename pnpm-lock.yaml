@@ -255,8 +255,8 @@ importers:
         specifier: ^5.6.0
         version: 5.6.0(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@11.0.0))(@nestjs/swagger@12.1.3(@fastify/static@11.0.0)(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@11.0.0))(@nestjs/core@12.6.3(@nestjs/common@12.6.3(reflect-metadata@0.2.2)(rxjs@7.8.2)(supports-color@11.0.0))(reflect-metadata@0.2.2)(rxjs@7.8.2))(reflect-metadata@0.2.2)(typescript@6.0.3))(rxjs@7.8.2)(zod@4.6.7)
       radashi:
-        specifier: ^13.1.1
-        version: 13.1.1
+        specifier: ^13.1.2
+        version: 13.1.2
       reflect-metadata:
         specifier: ^0.2.2
         version: 0.2.2
@@ -5293,8 +5293,8 @@ packages:
     resolution: {integrity: sha512-Y3NoRtprEEZQD8RfxMCfS0ZTqc4e+i18OrXEXAvpM6TfC/3y+0L5rNbZiSnbBBEkDfFzbpd8o+cE8q3/anjMGA==}
     engines: {node: '>=22'}
 
-  radashi@13.1.1:
-    resolution: {integrity: sha512-oHRpBrO14lNQbk6bTzRpYPKPwmLljlk1dgDT5ktWGPxv1Z11Y/jNiRVnSb9YdrkWHvVsudCAT6uakn2LkSfGNw==}
+  radashi@13.1.2:
+    resolution: {integrity: sha512-wztRX1OEGrtCCG/CNnhbo7KwSasGvSQ5+u/P7WvEVOaclJHbk5zYWwv3qcU9Mexeq1aoZQI/lkrN9Vz39FRI8Q==}
     engines: {node: '>=18.0.0'}
 
   rc@1.2.8:
@@ -10900,7 +10900,7 @@ snapshots:
 
   quote-js-string@0.1.0: {}
 
-  radashi@13.1.1: {}
+  radashi@13.1.2: {}
 
   rc@1.2.8:
     dependencies:
