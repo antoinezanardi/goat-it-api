@@ -37,7 +37,7 @@ Contributors writing migrations, reviewers approving them, and maintainers runni
 
 ## Why versioned migrations
 
-Schema evolution used to rely on hand-coordinated data steps, defaults and manual index drops. A required field added to an existing collection, a backfill or a superseded index had no versioned, repeatable record. The repository now ships a non-interactive runner, a migration changelog and a CI test, so every data or index change is a committed file with a tested `down`.
+Without versioned migrations, schema evolution relies on hand-coordinated data steps, defaults and manual index drops, and a required field added to an existing collection, a backfill or a superseded index has no versioned, repeatable record. The repository ships a non-interactive runner, a migration changelog and a CI test, so every data or index change is a committed file with a tested `down`.
 
 ## Tool and layout
 
@@ -132,7 +132,7 @@ The one-shot step runs `scripts/backup-mongodb.sh <environment>` **before every 
 
 ## CI test
 
-`pnpm run test:migrations` runs inside `pnpm run test:acceptance` (gate 5) against the acceptance MongoDB on `27019`. It has two scenarios: the committed migrations on a disposable database (seed the pre-migration state, apply them, assert the post-state and one changelog row per real migration, run `up` again to prove the runner skips applied files, then run `down`), and a permanent synthetic fixture on a second disposable database via `--migrations-dir` (apply it, delete its changelog row, run `up` again to prove replay, then run `down`). The fixture never ships. The amd64 image smoke runs in the `docker-builds` job: it loads the production image, starts the MongoDB image pinned in the acceptance compose file, runs `status`/`up` against a disposable database and asserts the changelog row count matches the real migrations. It proves the image contains the runner, the config and `migrations/` after `pnpm prune --prod`.
+`pnpm run test:migrations` runs inside `pnpm run test:acceptance` (gate 5) against the acceptance MongoDB on `27019`. It has three scenarios: the committed migrations on a disposable database (seed the pre-migration state, apply them, assert the post-state and one changelog row per real migration, run `up` again to prove the runner skips applied files, then run `down` once per applied migration), a pre-corrected document on a disposable database (seed a document that already holds the corrected source URL, apply the migrations, revert every migration and assert the URL is unchanged), and a permanent synthetic fixture on its own disposable database via `--migrations-dir` (apply it, delete its changelog row, run `up` again to prove replay, then run `down`). The fixture never ships. The amd64 image smoke runs in the `docker-builds` job: it loads the production image, starts the MongoDB image pinned in the acceptance compose file, runs `status`/`up` against a disposable database and asserts the changelog row count matches the real migrations. It proves the image contains the runner, the config and `migrations/` after `pnpm prune --prod`.
 
 ## Failure and rollback
 
@@ -153,7 +153,7 @@ The one-shot step runs `scripts/backup-mongodb.sh <environment>` **before every 
 A schema change is not complete until all four steps exist:
 
 1. **Data step** — a migration that transforms existing documents (safe backfill, two-release rename, or a no-op file with a reason).
-2. **Compatibility step** — expand/contract: new fields optional or with a fallback; removed fields first optional and unread for a deprecation window. The previous image must tolerate the migrated data.
+2. **Compatibility step** — expand/contract: new fields optional or with a fallback; removed fields first optional and unread for a deprecation window. The previous image must tolerate the migrated data. A required field added to an existing collection ships with a backfill (`$set` where the field is missing) or a safe default plus an aggregate read fallback: Mongoose defaults never apply to `aggregate()` results and are not applied to matched documents by `updateMany`. Tightening a response-validated field ships with a data migration that corrects stored values, because the strict response DTO answers 500 on a value that fails it.
 3. **Consumer step** — reader/mapper/DTO changes, the `@goat-it/schemas` patch/minor/major bump when a published shape changes, and any index change evaluated with `explain`.
 4. **Release step** — the migration ships in the same image as the code that needs it; the PR description records the three steps.
 

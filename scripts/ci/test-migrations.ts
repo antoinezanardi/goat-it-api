@@ -10,6 +10,7 @@ import type { Db } from "mongodb";
 const MONGODB_HOST = "127.0.0.1";
 const MONGODB_PORT = "27019";
 const REAL_DATABASE = "goat-it-migrations-test";
+const PRE_CORRECTED_DATABASE = "goat-it-migrations-pre-corrected";
 const FIXTURE_DATABASE = "goat-it-migrations-fixture";
 const MIGRATE_MONGO_BIN = path.resolve("node_modules/.bin/migrate-mongo");
 const CONFIG_FILE = "configs/migrations/migrate-mongo.config.mjs";
@@ -109,6 +110,12 @@ async function assertRealMigrationsReverted(database: Db): Promise<void> {
   assert.equal(changelogCount, 0);
 }
 
+function revertAllMigrations(databaseName: string): void {
+  for (let index = 0; index < EXPECTED_REAL_MIGRATIONS; index += 1) {
+    runMigrateMongo(databaseName, "down");
+  }
+}
+
 async function runRealMigrationsScenario(): Promise<void> {
   await resetDatabase(REAL_DATABASE);
   const { client, database } = await connectDatabase(REAL_DATABASE);
@@ -122,15 +129,37 @@ async function runRealMigrationsScenario(): Promise<void> {
     runMigrateMongo(REAL_DATABASE, "up");
     await assertRealMigrationsApplied(database);
 
-    runMigrateMongo(REAL_DATABASE, "down");
-    runMigrateMongo(REAL_DATABASE, "down");
-    runMigrateMongo(REAL_DATABASE, "down");
+    revertAllMigrations(REAL_DATABASE);
     await assertRealMigrationsReverted(database);
   } finally {
     await client.close();
   }
 
   await resetDatabase(REAL_DATABASE);
+}
+
+async function assertPreCorrectedQuestionUnchanged(database: Db): Promise<void> {
+  const question = await database.collection("questions").findOne({ _id: LEGACY_QUESTION_ID });
+  assert.deepStrictEqual(question?.sourceUrls, [CORRECTED_SOURCE_URL]);
+}
+
+async function runPreCorrectedScenario(): Promise<void> {
+  await resetDatabase(PRE_CORRECTED_DATABASE);
+  const { client, database } = await connectDatabase(PRE_CORRECTED_DATABASE);
+  try {
+    await database.collection("questions").insertOne({
+      _id: LEGACY_QUESTION_ID,
+      sourceUrls: [CORRECTED_SOURCE_URL],
+      status: "active",
+    });
+    runMigrateMongo(PRE_CORRECTED_DATABASE, "up");
+    revertAllMigrations(PRE_CORRECTED_DATABASE);
+    await assertPreCorrectedQuestionUnchanged(database);
+  } finally {
+    await client.close();
+  }
+
+  await resetDatabase(PRE_CORRECTED_DATABASE);
 }
 
 async function seedFixture(database: Db): Promise<void> {
@@ -189,6 +218,7 @@ async function runFixtureScenario(): Promise<void> {
 
 async function main(): Promise<void> {
   await runRealMigrationsScenario();
+  await runPreCorrectedScenario();
   await runFixtureScenario();
   console.log("Migration tests passed.");
 }
