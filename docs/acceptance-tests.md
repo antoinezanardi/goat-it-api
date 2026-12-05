@@ -50,7 +50,7 @@ Feature files live under `tests/acceptance/features/`. Support code (hooks, worl
 - **HTTP client**: `ofetch` (auto-serializes JSON, captures responses regardless of HTTP status). Oversized-body requests use a raw `node:http` request instead so they can read the early `413` before the body is written; see [Request Helpers](#request-helpers).
 - **Assertions**: `expect` from the `expect` package (same API as Vitest/Jest).
 - **Payload patching**: `radashi` (`crush` + `construct`) for deep-path overrides.
-- **Cucumber config**: `configs/cucumber/cucumber.config.ts` holds the shared settings plus three profiles: the `default` profile for the standard phase (it excludes the `@rate-limit-429` and `@health-failure` scenarios), the `lowLimit` profile for the serial low-limit phase (`parallel: 1`, selects only `@rate-limit-429`) and the `healthFailure` profile for the serial readiness-failure phase (`parallel: 1`, selects only `@health-failure`).
+- **Cucumber config**: `configs/cucumber/cucumber.config.ts` composes the profiles defined in `cucumber.standard.config.ts` (the `default` profile for the standard phase, which excludes the `@rate-limit-429` and `@health-failure` scenarios), `cucumber.low-limit.config.ts` (the `lowLimit` profile for the serial low-limit phase, `parallel: 1`, selects only `@rate-limit-429`) and `cucumber.health-failure.config.ts` (the `healthFailure` profile for the serial readiness-failure phase, `parallel: 1`, selects only `@health-failure`), all sharing the settings in `cucumber.common.config.ts`. Cucumber loads this `.ts` config with Node's native type stripping before `tsx` is registered, so sibling imports must keep explicit `.ts` extensions and `cucumber.config.ts` must expose only the default profile function; `configs/typescript/tsconfig.spec.json` sets `allowImportingTsExtensions` and `rewriteRelativeImportExtensions` to typecheck that graph.
 - **TypeScript config**: `configs/typescript/tsconfig.acceptance.json` (extends `tsconfig.app.json`; includes `src/**`, faketories, shared helpers, mock type stubs, and `tests/acceptance/**`).
 - **Parallelism**: 4 Cucumber workers in the standard phase (`"parallel": 4`); the serial low-limit and health-failure phases each run one worker. Each worker spawns its own app process on port `4242 + CUCUMBER_WORKER_ID` and uses its own `goat-it-test-<workerId>` database; scenarios within a worker share that app process and database.
 - **Reports output**: `tests/acceptance/reports/` — JUnit XML (`junit.xml`), JSON (`report.json`), and Cucumber message format (`message.json`). The low-limit phase writes the same three files under `tests/acceptance/reports/rate-limit/` and the health-failure phase under `tests/acceptance/reports/health-failure/`; `scripts/transform-cucumber-report-as-env-variables.sh` aggregates all three JUnit reports.
@@ -100,7 +100,7 @@ tests/acceptance/
         http.helpers.ts              # waitForAppToBeReady()
         logging.helpers.ts           # RingBuffer, flushAndPrintLogTail, log handlers
         process.helpers.ts           # killAppProcess()
-        setup.helpers.ts             # serveAppForAcceptanceTests(), printDebugOnScenarioFailure()
+        setup.helpers.ts             # serveAppForAcceptanceTests(), printDebugOnScenarioFailure(), flushAndPrintScenarioFailureDebug()
       test-database.helpers.ts       # connectToTestDatabase, resetTestDatabase, closeTestDatabaseConnection
     payloads/
       constants/payload.constants.ts # PAYLOADS registry keyed by scope/type/name
@@ -168,7 +168,7 @@ The 429 scenario reuses the shared public client steps; `ofetch` retries a `429`
 
 ### Health-failure injection
 
-The `@health-failure` scenarios exercise the `503` branch without stopping MongoDB or replacing the application. The Given step `the application readiness probe is failing` calls `world.enableMongoReadinessFailpoint()`, which installs a one-shot MongoDB `failCommand` failpoint on the `ping` command with error code `2`. The real `MongooseHealthIndicator` then reports the database as down, and the real `GlobalExceptionFilter` returns the sanitized `503` response. `errorCode: 2` is a command error that leaves the connection usable, so the next ping succeeds and the app stays healthy for later scenarios; the `After` hook calls `world.disableMongoReadinessFailpoint()` to turn the failpoint off if a scenario fails before consuming it.
+The `@health-failure` scenarios exercise the `503` branch without stopping MongoDB or replacing the application. The Given step `the application readiness probe is failing` calls `world.enableMongoReadinessFailpoint()`, which installs a one-shot MongoDB `failCommand` failpoint on the `ping` command with error code `2`. The real `MongooseHealthIndicator` then reports the database as down, and the real `GlobalExceptionFilter` returns the sanitized `503` response. `errorCode: 2` is a command error that leaves the connection usable, so the next ping succeeds and the app stays healthy for later scenarios; the `After` hook runs for every scenario and calls `world.disableMongoReadinessFailpoint()` to turn an unconsumed failpoint off.
 
 The failpoint is server-wide, which is why the `healthFailure` profile runs serially. The health GET and HEAD steps set `retry: 0` so `ofetch` does not retry the first `503` and store a later `200`. The `503` scenarios assert the sanitized body and `Cache-Control: no-store`; the HEAD variant asserts the status and headers without a body.
 
@@ -208,9 +208,8 @@ All hooks live in `tests/acceptance/support/hooks.ts`. They execute in this orde
 
 ### `After` (each scenario)
 
-1. Turns off the Mongo readiness failpoint when a health-failure scenario left it active (`disableMongoReadinessFailpoint()`).
-2. If the scenario **failed**, flushes the app's stdout/stderr ring buffer and prints the tail to the console via `flushAndPrintLogTail()`.
-3. Calls `printDebugOnScenarioFailure(world, scenario)` to print the World state (last request, last payload, last response) for debugging.
+1. If the scenario **failed**, flushes the app's stdout/stderr ring buffer and prints the tail to the console, then prints the World state (last request, last payload, last response) via `flushAndPrintScenarioFailureDebug()`.
+2. In a `finally` block, turns off the Mongo readiness failpoint when a health-failure scenario left it active (`disableMongoReadinessFailpoint()`), so cleanup runs even when diagnostics fail.
 
 ### `AfterAll`
 
@@ -685,7 +684,7 @@ The acceptance suite captures the app's stdout and stderr into a fixed-size ring
 
 Log files written to `tests/acceptance/logs/` during a run contain the full stdout/stderr of the spawned app process.
 
-To force log output even on passing scenarios, add a breakpoint or temporarily change the condition in the `After` hook (`hooks.ts`).
+To force log output even on passing scenarios, add a breakpoint or temporarily change the condition in `flushAndPrintScenarioFailureDebug()` (`tests/acceptance/support/helpers/setup/setup.helpers.ts`).
 
 ---
 

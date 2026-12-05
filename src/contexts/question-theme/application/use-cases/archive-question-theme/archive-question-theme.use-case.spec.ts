@@ -24,6 +24,8 @@ import { createFakeQuestionCreationContract } from "@faketories/contexts/questio
 import { createFakeQuestionThemeAssignmentCreationContract } from "@faketories/contexts/question/repository-contracts/question-theme-assignment/question-theme-assignment.repository-contracts.faketory";
 import { createFakeQuestionTheme } from "@faketories/contexts/question-theme/entity/question-theme.entity.faketory";
 
+import type { Question } from "@question/domain/types/question.entities";
+import type { QuestionThemeAssignment } from "@question/domain/types/question.value-objects";
 import type { QuestionTheme } from "@question-theme/domain/types/question-theme.entities";
 
 describe(ArchiveQuestionThemeUseCase, () => {
@@ -150,14 +152,27 @@ describe(ArchiveQuestionThemeUseCase, () => {
 
   describe("best-effort theme archive races", () => {
     const questionThemeId = "question-theme-race";
+    let activeQuestionTheme: QuestionTheme;
+    let liveQuestions: Question[];
     let countLiveQuestionsByThemeIdUseCase: CountLiveQuestionsByThemeIdUseCase;
     let raceArchiveQuestionThemeUseCase: ArchiveQuestionThemeUseCase;
     let findQuestionByIdUseCase: ReturnType<typeof createMockedFindQuestionByIdUseCase>;
     let findQuestionThemeByIdUseCase: ReturnType<typeof createMockedFindQuestionThemeByIdUseCase>;
     let questionRepository: ReturnType<typeof createMockedQuestionRepository>;
 
+    const countLiveQuestionsReferencingTheme = (themeId: string): number => liveQuestions.filter(
+      (question): boolean => (question.status === "active" || question.status === "pending") && question.themes.some((assignment): boolean => assignment.theme.id === themeId),
+    ).length;
+
     beforeEach(() => {
+      activeQuestionTheme = createFakeQuestionTheme({ id: questionThemeId, status: "active" });
+      liveQuestions = [];
       questionRepository = createMockedQuestionRepository();
+      questionRepository.countLiveByThemeId.mockImplementation(async(themeId: string): Promise<number> => {
+        await Promise.resolve();
+
+        return countLiveQuestionsReferencingTheme(themeId);
+      });
       findQuestionByIdUseCase = createMockedFindQuestionByIdUseCase();
       findQuestionThemeByIdUseCase = createMockedFindQuestionThemeByIdUseCase();
       countLiveQuestionsByThemeIdUseCase = new CountLiveQuestionsByThemeIdUseCase(questionRepository);
@@ -165,12 +180,13 @@ describe(ArchiveQuestionThemeUseCase, () => {
     });
 
     it("should archive a theme made live by a concurrent assignment when the live count was read first, pinning the best-effort archive-vs-assign race.", async() => {
-      const activeQuestionTheme = createFakeQuestionTheme({ id: questionThemeId, status: "active" });
       const archivedQuestionTheme = createFakeQuestionTheme({ id: questionThemeId, status: "archived" });
       const questionBeforeAssignment = createFakeQuestion({
         id: "question-race",
+        status: "active",
         themes: [createFakeQuestionThemeAssignment({ theme: createFakeQuestionTheme({ id: "other-theme" }) })],
       });
+      liveQuestions = [questionBeforeAssignment];
       const archiveWrite = Promise.withResolvers<QuestionTheme | undefined>();
       let liveCountCallsBeforeArchive = 0;
       mocks.repositories.questionTheme.findById.mockResolvedValue(activeQuestionTheme);
@@ -178,6 +194,12 @@ describe(ArchiveQuestionThemeUseCase, () => {
         liveCountCallsBeforeArchive = questionRepository.countLiveByThemeId.mock.calls.length;
 
         return archiveWrite.promise;
+      });
+      questionRepository.assignTheme.mockImplementation(async(_questionId: string, contract): Promise<Question | undefined> => {
+        await Promise.resolve();
+        questionBeforeAssignment.themes.push(createFakeQuestionThemeAssignment({ theme: activeQuestionTheme, isPrimary: contract.isPrimary, isHint: contract.isHint }));
+
+        return questionBeforeAssignment;
       });
       findQuestionByIdUseCase.getById.mockResolvedValue(questionBeforeAssignment);
       findQuestionThemeByIdUseCase.getById.mockResolvedValue(activeQuestionTheme);
@@ -188,7 +210,6 @@ describe(ArchiveQuestionThemeUseCase, () => {
       );
       const archivePromise = raceArchiveQuestionThemeUseCase.archive(questionThemeId);
       await vi.waitUntil(() => mocks.repositories.questionTheme.archive.mock.calls.length === 1);
-      questionRepository.countLiveByThemeId.mockResolvedValue(1);
       await assignThemeToQuestionUseCase.assign(createFakeQuestionThemeAssignmentCreationCommand({
         questionId: "question-race",
         payload: createFakeQuestionThemeAssignmentCreationContract({ themeId: questionThemeId }),
@@ -208,7 +229,6 @@ describe(ArchiveQuestionThemeUseCase, () => {
     });
 
     it("should archive a theme made live by a concurrent creation when the live count was read first, pinning the best-effort archive-vs-create race.", async() => {
-      const activeQuestionTheme = createFakeQuestionTheme({ id: questionThemeId, status: "active" });
       const archivedQuestionTheme = createFakeQuestionTheme({ id: questionThemeId, status: "archived" });
       const getQuestionThemesByIdsOrThrowUseCase = createMockedGetQuestionThemesByIdsOrThrowUseCase();
       getQuestionThemesByIdsOrThrowUseCase.getByIdsOrThrow.mockResolvedValue([activeQuestionTheme]);
@@ -220,15 +240,29 @@ describe(ArchiveQuestionThemeUseCase, () => {
 
         return archiveWrite.promise;
       });
+      questionRepository.create.mockImplementation(async(contract): Promise<Question | undefined> => {
+        await Promise.resolve();
+        const createdQuestion = createFakeQuestion({
+          status: contract.status,
+          themes: contract.themes.map((themeAssignment): QuestionThemeAssignment => createFakeQuestionThemeAssignment({
+            theme: activeQuestionTheme,
+            isPrimary: themeAssignment.isPrimary,
+            isHint: themeAssignment.isHint,
+          })),
+        });
+        liveQuestions.push(createdQuestion);
+
+        return createdQuestion;
+      });
       const createQuestionUseCase = new CreateQuestionUseCase(
         questionRepository,
         getQuestionThemesByIdsOrThrowUseCase as unknown as GetQuestionThemesByIdsOrThrowUseCase,
       );
       const archivePromise = raceArchiveQuestionThemeUseCase.archive(questionThemeId);
       await vi.waitUntil(() => mocks.repositories.questionTheme.archive.mock.calls.length === 1);
-      questionRepository.countLiveByThemeId.mockResolvedValue(1);
       await createQuestionUseCase.create(createFakeQuestionCreationCommand({
         payload: createFakeQuestionCreationContract({
+          status: "active",
           themes: [createFakeQuestionThemeAssignmentCreationContract({ themeId: questionThemeId })],
         }),
       }));
