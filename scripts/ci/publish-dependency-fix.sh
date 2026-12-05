@@ -3,9 +3,10 @@
 # publish-dependency-fix.sh
 #
 # CI-only helper for the dependency security fix workflow. Publishes the
-# candidate lockfile as one stable pull request, or records an unfixable
-# advisory set in one stable tracking issue, or closes the bot artifacts when
-# the audit is clean. The workflow binds DEPENDENCY_BOT_TOKEN to this step only.
+# candidate dependency change (lockfile plus manifests) as one stable pull
+# request, or records an unfixable advisory set in one stable tracking issue, or
+# closes the bot artifacts when the audit is clean. The workflow binds
+# DEPENDENCY_BOT_TOKEN to this step only.
 #
 # Inputs:
 #   STATUS=clean|fixable|unfixable
@@ -55,7 +56,7 @@ find_pr() {
 find_issue() {
   gh issue list --state open --limit 1000 --json number,title \
     | jq -r --arg title "$ISSUE_TITLE" '.[] | select(.title == $title) | .number' \
-    | awk 'NF { print; exit }'
+    | awk 'NF && !found { print; found = 1 }'
 }
 
 close_bot_pr() {
@@ -117,12 +118,16 @@ case "$STATUS" in
     [[ -n "$TITLE" ]] || fail "TITLE is required for a fixable status."
 
     CHANGED_FILES="$(git diff --name-only)"
-    [[ -n "$CHANGED_FILES" ]] || fail "No lockfile change is available to publish."
+    [[ -n "$CHANGED_FILES" ]] || fail "No dependency change is available to publish."
     while IFS= read -r changed_file; do
       [[ -z "$changed_file" ]] && continue
       case "$changed_file" in
-        pnpm-lock.yaml | pnpm-workspace.yaml) ;;
-        *) fail "Unexpected changed file: $changed_file" ;;
+        pnpm-lock.yaml | pnpm-workspace.yaml | package.json) ;;
+        *)
+          if [[ ! "$changed_file" =~ ^packages/[^/]+/package\.json$ ]]; then
+            fail "Unexpected changed file: $changed_file"
+          fi
+          ;;
       esac
     done <<< "$CHANGED_FILES"
 
@@ -141,9 +146,18 @@ case "$STATUS" in
     fi
 
     publish_pr
+    PR_NUMBER="$(find_pr)"
+    ISSUE_NUMBER="$(find_issue)"
+    if [[ -n "$ISSUE_NUMBER" ]]; then
+      close_tracking_issue "$ISSUE_NUMBER" "A verified automated fix pull request${PR_NUMBER:+ (#$PR_NUMBER)} now clears every blocking check; closing this issue as superseded."
+    fi
     ;;
   unfixable)
     publish_issue
+    PR_NUMBER="$(find_pr)"
+    if [[ -n "$PR_NUMBER" ]]; then
+      close_bot_pr "$PR_NUMBER" "The advisory set can no longer be cleared in range; closing the automated fix pull request because it is superseded and tracked in the manual-action issue."
+    fi
     exit 1
     ;;
   *)

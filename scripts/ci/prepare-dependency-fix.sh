@@ -4,9 +4,9 @@
 #
 # CI-only helper for the dependency security fix workflow. Audits the production
 # closure and the full dependency tree, applies pnpm's in-range --fix=update
-# resolution, verifies the candidate lockfile with the same blocking checks as
-# CI, and writes the Markdown summary consumed by the pull-request or issue
-# publisher.
+# resolution, verifies the candidate lockfile and manifests with the same
+# blocking checks as CI, and writes the Markdown summary consumed by the
+# pull-request or issue publisher.
 #
 # Outputs (to $GITHUB_OUTPUT when set, stdout otherwise):
 #   status=clean|fixable|unfixable
@@ -92,7 +92,16 @@ first_advisory_id() {
   {
     advisory_line "$PROD_BEFORE" all
     advisory_line "$FULL_BEFORE" blocking
-  } | awk -F'|' 'NF > 2 { gsub(/^ +| +$/, "", $2); if ($2 != "" && $2 != "n/a") { print $2; exit } }'
+  } | awk -F'|' '
+    NF > 2 {
+      gsub(/^ +| +$/, "", $2)
+      if (!found && $2 != "" && $2 != "n/a") {
+        id = $2
+        found = 1
+      }
+    }
+    END { if (found) print id }
+  '
 }
 
 verify_command() {
@@ -254,11 +263,13 @@ POLICY_EXCEPTION=false
 while IFS= read -r changed_file; do
   [[ -z "$changed_file" ]] && continue
   case "$changed_file" in
-    pnpm-lock.yaml) ;;
+    pnpm-lock.yaml | package.json) ;;
     pnpm-workspace.yaml) POLICY_EXCEPTION=true ;;
     *)
-      UNEXPECTED_CHANGE=true
-      printf 'Unexpected changed file: %s\n' "$changed_file" >&2
+      if [[ ! "$changed_file" =~ ^packages/[^/]+/package\.json$ ]]; then
+        UNEXPECTED_CHANGE=true
+        printf 'Unexpected changed file: %s\n' "$changed_file" >&2
+      fi
       ;;
   esac
 done <<< "$CHANGED_FILES"
