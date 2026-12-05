@@ -4,9 +4,9 @@ import { z } from "zod";
 
 import { ADMIN_QUESTION_THEME_DTO } from "@question-theme/contracts/dto/admin-question-theme/admin-question-theme.dto.shape";
 
-import { findQuestionThemeBySlugOrThrow } from "@acceptance-features/step-definitions/contexts/question/question-theme/public/helpers/question-theme.steps.helpers";
-import { expectAdminQuestionThemeDtoToMatch } from "@acceptance-features/step-definitions/contexts/question/question-theme/admin/helpers/admin-question-theme.steps.helpers";
-import { ADMIN_QUESTION_THEME_DATATABLE_ROW_SCHEMA, ADMIN_QUESTION_THEME_LOCALIZED_ALIASES_DATATABLE_ROW_SCHEMA, ADMIN_QUESTION_THEME_LOCALIZED_DESCRIPTION_DATATABLE_ROW_SCHEMA, ADMIN_QUESTION_THEME_LOCALIZED_LABEL_DATATABLE_ROW_SCHEMA } from "@acceptance-features/step-definitions/contexts/question/question-theme/admin/datatables/admin-question-theme.datatables.schemas";
+import { findQuestionThemeBySlugOrThrow } from "@acceptance-features/step-definitions/contexts/question-theme/public/helpers/question-theme.steps.helpers";
+import { expectAdminQuestionThemeDtoToMatch } from "@acceptance-features/step-definitions/contexts/question-theme/admin/helpers/admin-question-theme.steps.helpers";
+import { ADMIN_QUESTION_THEME_DATATABLE_ROW_SCHEMA, ADMIN_QUESTION_THEME_LOCALIZED_ALIASES_DATATABLE_ROW_SCHEMA, ADMIN_QUESTION_THEME_LOCALIZED_DESCRIPTION_DATATABLE_ROW_SCHEMA, ADMIN_QUESTION_THEME_LOCALIZED_LABEL_DATATABLE_ROW_SCHEMA } from "@acceptance-features/step-definitions/contexts/question-theme/admin/datatables/admin-question-theme.datatables.schemas";
 import { expectLocalizedTextFieldToBe, expectLocalizedTextsFieldToBe } from "@acceptance-features/step-definitions/shared/locale/helpers/locale.steps.helpers";
 
 import { validateDataTableAndGetFirstRow, validateDataTableAndGetRows } from "@acceptance-support/helpers/datatable.helpers";

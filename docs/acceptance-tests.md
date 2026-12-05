@@ -67,17 +67,21 @@ tests/acceptance/
       health/ docs/ metadata/        # Legacy nested folders (predate [FT8])
       openapi/                       # Committed OpenAPI contract baseline (golden file, not a feature)
     contexts/
-      question/                      # Domain features per audience
+      question/                      # Question context features per audience
         admin/                       # Admin-facing question scenarios
         public/                      # Public-facing question scenarios
-        question-theme/              # Question-theme management scenarios
+      question-theme/                # Question-theme context features per audience
+        admin/                       # Admin-facing question-theme scenarios
+        public/                      # Public-facing question-theme scenarios
     step-definitions/
       app/                           # Step implementations for app-level features
       contexts/
         question/
           admin/                     # Admin question Given/When/Then steps
           public/                    # Public question Given/When/Then steps
-          question-theme/            # Question-theme Given/When/Then steps
+        question-theme/
+          admin/                     # Admin question-theme Given/When/Then steps
+          public/                    # Public question-theme Given/When/Then steps
       shared/
         locale/                      # Locale assertion helpers and datatable schemas
         request/                     # Shared Given/When/Then steps for request setup
