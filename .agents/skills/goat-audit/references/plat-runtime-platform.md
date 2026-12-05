@@ -52,7 +52,7 @@ Runtime platform of the Goat It API: the multi-stage `Dockerfile` that turns the
 
 ## 3. Container and compose configuration
 
-- **[PLAT-14] Acceptance Mongo stack pinned and health-checked** — The acceptance-test compose pins the Mongo image to an exact tag and declares a healthcheck on the `ping` command that the CI job relies on before running the suite.
+- **[PLAT-14] Acceptance Mongo stack pinned and health-checked** — The acceptance-test compose pins the Mongo image to an exact tag and declares a healthcheck that does not consume the acceptance failpoints (currently `hello`, not `ping`) and that the CI job relies on before running the suite.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `docker/goat-it-api-acceptance-tests/**` · Src: [17]
 - **[PLAT-15] No production compose; runtime supervision documented** — The repository ships no production compose file pretending to define the production runtime; the restart policy, stop grace period and environment injection are documented in a repository doc with the external file they live in.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `docker/**`, `docs/operations.md` · Src: [9], [11], project: docs/operations.md

@@ -15,7 +15,7 @@
   <configuration default="false" name="Acceptance Tests" type="cucumber.js" factoryName="Cucumber.js">
     <option name="myFilePath" value="$PROJECT_DIR$/tests/acceptance" />
     <option name="myNameFilter" value="" />
-    <option name="cucumberJsArguments" value="--config configs/cucumber/cucumber.json" />
+    <option name="cucumberJsArguments" value="--config configs/cucumber/cucumber.config.ts" />
     <option name="workingDirectory" value="$PROJECT_DIR$" />
     <envs>
       <env name="NODE_ENV" value="test" />

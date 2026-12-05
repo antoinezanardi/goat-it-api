@@ -2,7 +2,7 @@
   <configuration default="false" name="Create Question Theme Admin" type="cucumber.js" factoryName="Cucumber.js" folderName="Question Themes">
     <option name="myFilePath" value="$PROJECT_DIR$/tests/acceptance" />
     <option name="myNameFilter" value="" />
-    <option name="cucumberJsArguments" value="--config configs/cucumber/cucumber.json --tags @create-question-theme --tags @admin" />
+    <option name="cucumberJsArguments" value="--config configs/cucumber/cucumber.config.ts --tags @create-question-theme --tags @admin" />
     <option name="workingDirectory" value="$PROJECT_DIR$" />
     <envs>
       <env name="NODE_ENV" value="test" />

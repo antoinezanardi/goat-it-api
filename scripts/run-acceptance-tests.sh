@@ -2,18 +2,20 @@
 # -----------------------------------------------------------------------------
 # run-acceptance-tests.sh
 #
-# Runs the versioned migration test, then the acceptance suite in two phases
+# Runs the versioned migration test, then the acceptance suite in three phases
 # against the built application:
 #   1. the versioned migration test against disposable databases;
-#   2. the standard profile, which excludes the @rate-limit-429 scenario;
+#   2. the standard profile, which excludes @rate-limit-429 and @health-failure;
 #   3. the serial low-limit profile, which selects only @rate-limit-429 with a
-#      2-requests-per-minute default tier.
+#      2-requests-per-minute default tier;
+#   4. the serial health-failure profile, which selects only @health-failure and
+#      injects a one-shot MongoDB ping failure.
 #
-# A scoped invocation runs both phases in order and passes the selector to each
-# phase unchanged, so each phase adds its own tag constraint and no matching
-# scenario is dropped. The only exception is the exact @rate-limit-429 tag,
-# which runs the low-limit profile alone. Each phase prints a banner so a
-# combined run stays readable.
+# A scoped invocation runs all three phases in order and passes the selector to
+# each phase unchanged, so each phase adds its own tag constraint and no
+# matching scenario is dropped. The only exception is the exact
+# @rate-limit-429 tag, which runs the low-limit profile alone. Each phase prints
+# a banner so a combined run stays readable.
 #
 # The script fails closed: a failing phase stops the run with a non-zero exit
 # status, so the acceptance gate can never pass on a partial run.
@@ -30,9 +32,11 @@ repository_root="$(cd "${script_directory}/.." && pwd)"
 cd "$repository_root"
 
 cucumber_config_path="configs/cucumber/cucumber.config.ts"
+health_failure_profile="healthFailure"
 low_limit_profile="lowLimit"
 tsx_tsconfig_path="configs/typescript/tsconfig.acceptance.json"
 rate_limit_tag="@rate-limit-429"
+health_failure_tag="@health-failure"
 
 print_phase_banner() {
   local phase_title="$1"
@@ -115,9 +119,9 @@ while (($# > 0)); do
 done
 
 run_standard_phase() {
-  local tags_expression="not ${rate_limit_tag}"
+  local tags_expression="not ${rate_limit_tag} and not ${health_failure_tag}"
   if [[ -n "$user_tags_expression" ]]; then
-    tags_expression="(${user_tags_expression}) and not ${rate_limit_tag}"
+    tags_expression="(${user_tags_expression}) and not ${rate_limit_tag} and not ${health_failure_tag}"
   fi
   print_phase_banner "STANDARD ACCEPTANCE PHASE" "profile: default | tags: ${tags_expression}"
   NODE_ENV=test TSX_TSCONFIG_PATH="$tsx_tsconfig_path" pnpm exec cucumber-js --config "$cucumber_config_path" --tags "$tags_expression" "$@"
@@ -135,6 +139,15 @@ run_rate_limit_phase() {
     THROTTLER_SUSTAINED_TTL_SECONDS=60 \
     THROTTLER_SUSTAINED_LIMIT=100000 \
     pnpm exec cucumber-js --config "$cucumber_config_path" --profile "$low_limit_profile" ${tags_arguments[@]+"${tags_arguments[@]}"} "$@"
+}
+
+run_health_failure_phase() {
+  local tags_arguments=()
+  if [[ -n "$user_tags_expression" ]]; then
+    tags_arguments=(--tags "$user_tags_expression")
+  fi
+  print_phase_banner "HEALTH FAILURE ACCEPTANCE PHASE" "profile: ${health_failure_profile} | tags: ${user_tags_expression:-$health_failure_tag}"
+  NODE_ENV=test TSX_TSCONFIG_PATH="$tsx_tsconfig_path" pnpm exec cucumber-js --config "$cucumber_config_path" --profile "$health_failure_profile" ${tags_arguments[@]+"${tags_arguments[@]}"} "$@"
 }
 
 if [[ "$skip_build" == false ]]; then
@@ -155,5 +168,10 @@ fi
 
 if ! run_rate_limit_phase ${passthrough_arguments[@]+"${passthrough_arguments[@]}"}; then
   echo "Error: the rate-limit acceptance phase failed." >&2
+  exit 1
+fi
+
+if ! run_health_failure_phase ${passthrough_arguments[@]+"${passthrough_arguments[@]}"}; then
+  echo "Error: the health failure acceptance phase failed." >&2
   exit 1
 fi

@@ -337,7 +337,7 @@ describe(QuestionMongooseRepository, () => {
       mocks.mappers.question.createQuestionThemeAssignmentMongooseInsertPayloadFromContract.mockReturnValue(createFakeQuestionThemeAssignmentMongooseInsertPayload());
     });
 
-    it("should call model.updateOne with the conditional push filter and push update when the contract is not primary.", async() => {
+    it("should call model.updateOne with the duplicate guard and 1–3 bound push filter and push update when the contract is not primary.", async() => {
       const questionId = "618c1f4b3a2f000000000020";
       const contract = createFakeQuestionThemeAssignmentCreationContract({ isPrimary: false });
       const expectedInsert = createFakeQuestionThemeAssignmentMongooseInsertPayload();
@@ -353,7 +353,7 @@ describe(QuestionMongooseRepository, () => {
       expect(mocks.models.question.updateOne).toHaveBeenCalledExactlyOnceWith(expectedFilter, { $push: { themes: expectedInsert } }, { updatePipeline: false });
     });
 
-    it("should call model.updateOne with the conditional push filter and atomic primary pipeline when the contract is primary.", async() => {
+    it("should call model.updateOne with the duplicate and 1–3 bound push filter and exactly-one-primary demote-and-append pipeline when the contract is primary.", async() => {
       const questionId = "618c1f4b3a2f000000000050";
       const contract = createFakeQuestionThemeAssignmentCreationContract({ isPrimary: true });
       const expectedInsert = createFakeQuestionThemeAssignmentMongooseInsertPayload();
@@ -437,7 +437,7 @@ describe(QuestionMongooseRepository, () => {
   });
 
   describe(QuestionMongooseRepository.prototype.removeTheme, () => {
-    it("should call model.updateOne with the conditional floor and non-primary filter and pull update when called.", async() => {
+    it("should call model.updateOne with the 1–3 floor and non-primary removal filter and pull update when called.", async() => {
       const questionId = "618c1f4b3a2f000000000030";
       const themeId = "618c1f4b3a2f000000000031";
       const themeObjectId = new Types.ObjectId(themeId);
@@ -527,7 +527,7 @@ describe(QuestionMongooseRepository, () => {
       expect(mocks.models.question.updateOne).not.toHaveBeenCalled();
     });
 
-    it("should call model.updateOne with the conditional assignment filter and atomic promotion pipeline when contract has isPrimary true.", async() => {
+    it("should call model.updateOne with the assignment filter and the exactly-one-primary promotion pipeline when contract has isPrimary true.", async() => {
       const questionId = "618c1f4b3a2f000000000042";
       const themeId = "618c1f4b3a2f000000000043";
       const contract = { isPrimary: true as const };
