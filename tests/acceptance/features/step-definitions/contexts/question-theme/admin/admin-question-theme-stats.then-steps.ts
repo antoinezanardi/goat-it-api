@@ -7,7 +7,7 @@ import {
   ADMIN_QUESTION_THEME_STATS_BY_QUESTION_COUNT_DATATABLE_ROW_SCHEMA,
   ADMIN_QUESTION_THEME_STATS_FIELD_VALUE_DATATABLE_ROW_SCHEMA,
   ADMIN_QUESTION_THEME_STATS_TOTAL_DATATABLE_ROW_SCHEMA,
-} from "@acceptance-features/step-definitions/contexts/question/question-theme/admin/datatables/admin-question-theme-stats.datatables.schemas";
+} from "@acceptance-features/step-definitions/contexts/question-theme/admin/datatables/admin-question-theme-stats.datatables.schemas";
 
 import { expectRecordFieldValues, validateDataTableAndGetRows } from "@acceptance-support/helpers/datatable.helpers";
 
