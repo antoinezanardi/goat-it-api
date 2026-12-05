@@ -45,8 +45,8 @@ Contributors adding or changing package scripts.
 
 | Script | Purpose |
 |--------|---------|
-| `lint` | Run Oxlint, ESLint and the GitHub Actions expression guard. |
-| `lint:fix` | Apply Oxlint and ESLint fixes; the expression guard is not part of the fix path. |
+| `lint` | Run Oxlint, ESLint, the GitHub Actions expression guard and the migration TypeScript check. |
+| `lint:fix` | Apply Oxlint and ESLint fixes; the expression and migration guards are not part of the fix path. |
 | `lint:oxlint` | Run Oxlint only. |
 | `lint:oxlint:fix` | Apply Oxlint fixes. |
 | `lint:oxlint:staged:fix` | **Internal.** Run Oxlint on staged files only (pre-commit hook). |
@@ -67,6 +67,7 @@ Contributors adding or changing package scripts.
 | `check:schemas-package:tarball` | **Internal.** Compare the packed `@goat-it/schemas` tarball with the last published beta and report differences as a warning without failing the pull request. |
 | `check:schemas-package:consumer` | **Internal.** Pack `@goat-it/schemas`, install it with its declared peer dependencies in a throwaway consumer project, import every subpath and typecheck the consumer. |
 | `check:workflows:expressions` | **Internal.** Verify GitHub Actions expressions are not interpolated into shell scripts. |
+| `check:migrations:typescript` | **Internal.** Fail when `migrations/**` or `scripts/ci/migrations/**` contains a `.js`, `.mjs` or `.cjs` file. |
 
 `packages/schemas` also exposes its own `size:check` script (`size-limit`), documented in [packages/schemas/README.md](../packages/schemas/README.md).
 
@@ -82,8 +83,20 @@ Contributors adding or changing package scripts.
 | `test:mutation` | Run Stryker with the committed incremental state. |
 | `test:mutation:force` | Run Stryker without the incremental state. |
 | `test:mutation:ci` | **Internal.** Run Stryker with the CI configuration. |
-| `test:acceptance` | Build the application and run the two-phase Cucumber suite against the acceptance MongoDB. |
-| `test:acceptance:skip-build` | Run the Cucumber suite without rebuilding. |
+| `test:acceptance` | Build the application, run the migration test, then run the two-phase Cucumber suite against the acceptance MongoDB. |
+| `test:acceptance:skip-build` | Run the migration test and the Cucumber suite without rebuilding. |
+| `test:migrations` | **Internal.** Run the real migrations against `goat-it-migrations-test` and the synthetic fixture against `goat-it-migrations-fixture` on the acceptance MongoDB. |
+
+## Migrations
+
+| Script | Purpose |
+|--------|---------|
+| `migrate:create` | Create a timestamped TypeScript migration in `migrations/`; pass the short description after `--`. |
+| `migrate:status` | Read-only preview of applied and pending migrations (the dry-run). |
+| `migrate:up` | Apply every pending migration in filename order. |
+| `migrate:down` | Revert the last applied migration; use only for the migration under review. |
+
+The procedure and the release path are in [migrations.md](migrations.md).
 
 ## Git, pull request and release helpers
 

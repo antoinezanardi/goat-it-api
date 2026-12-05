@@ -75,6 +75,12 @@ jobs:
         uses: ./.github/actions/docker-build
         with:
           platform: ${{ matrix.platform }}
+          load: ${{ matrix.platform == 'linux/amd64' }}
+
+      - name: Migrations image smoke 🧪
+        if: matrix.platform == 'linux/amd64'
+        shell: bash
+        run: scripts/ci/migrations-image-smoke.sh
 
   build:
     name: Build App ✨

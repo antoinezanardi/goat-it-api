@@ -154,7 +154,7 @@ Each check belongs to exactly one category. Diff triggers activate when a change
 | PERF | Performance | `references/perf-performance.md` | `docs/performance.md` | 35 | 7 | 1 | `src/contexts/**/infrastructure/persistence/**`, `src/contexts/**/application/use-cases/**`, `src/**/mappers/**` |
 | I18N | Localization & Accept-Language handling | `references/i18n-localization.md` | `docs/i18n.md` | 26 | 6 | 0 | `src/shared/infrastructure/http/middlewares/localization/**`, `src/shared/domain/value-objects/locale/**`, `src/shared/application/dto/zod/validators/translation-completeness/**` |
 | API | HTTP contract, OpenAPI, versioning, errors | `references/api-http-contract.md` | `docs/api-contract.md` | 46 | 10 | 1 | `src/contexts/**/application/dto/**`, `src/contexts/**/infrastructure/http/**`, `src/shared/application/dto/**`, `src/app/controllers/**`, `src/infrastructure/api/server/swagger/**`, `packages/schemas/**`, `configs/bruno/**` |
-| DATA | MongoDB schema, indexes, migrations, integrity | `references/data-mongodb-model.md` | `docs/data-model.md` | 40 | 8 | 1 | `src/contexts/**/infrastructure/persistence/**`, `src/infrastructure/database/**`, `src/**/mongoose/**`, `docker/**` |
+| DATA | MongoDB schema, indexes, migrations, integrity | `references/data-mongodb-model.md` | `docs/data-model.md`, `docs/migrations.md` | 40 | 8 | 1 | `src/contexts/**/infrastructure/persistence/**`, `src/infrastructure/database/**`, `src/**/mongoose/**`, `migrations/**`, `configs/migrations/**`, `scripts/ci/migrations/**`, `scripts/ci/test-migrations.ts`, `scripts/ci/migrations-image-smoke.sh`, `scripts/ci/check-migrations-are-typescript.ts`, `docker/**` |
 | ARCH | Architecture & design | `references/arch-architecture.md` | `docs/architecture.md` | 45 | 9 | 0 | any added, moved or deleted file under `src/`, `tests/`, `configs/`, `scripts/`, `packages/`; any changed import statement |
 | STACK | Framework & stack correctness | `references/stack-framework-stack.md` | `docs/architecture.md` | 40 | 8 | 0 | `src/**`, `package.json`, `configs/nest/**`, `configs/swc/**`, `configs/typescript/**` |
 | CODE | Code quality & conventions | `references/code-code-quality.md` | `docs/architecture.md` | 46 | 9 | 0 | any `*.ts` file, `tsconfig.json`, `eslint.config.ts`, `configs/eslint/**`, `oxlint.config.jsonc`, `docs/jsdoc.md` |
@@ -165,7 +165,7 @@ Each check belongs to exactly one category. Diff triggers activate when a change
 
 The category index totals **686 checks, 140 Core and 13 Target: reach checks**. [AGENT-31] verifies the `Checks`, `Core` and `Reach` columns against each reference file and [AGENT-32] verifies the check format, so a count change is a checklist change, not a report-only edit.
 
-**Decision-doc mapping.** A changed decision doc triggers every category mapped to it: `docs/security.md` → SEC + SUP; `docs/operations.md` → PLAT + OPS + REL; `docs/architecture.md` → ARCH + STACK + CODE + AGENT; `docs/unit-tests.md` / `docs/acceptance-tests.md` → TEST; `.github/CONTRIBUTING.md` → DOCS; `docs/ci-cd.md` → CICD; `docs/domain-logic.md` → LOGIC; `docs/performance.md` → PERF; `docs/i18n.md` → I18N; `docs/api-contract.md` → API; `docs/data-model.md` → DATA; `docs/privacy.md` → PRIV.
+**Decision-doc mapping.** A changed decision doc triggers every category mapped to it: `docs/security.md` → SEC + SUP; `docs/operations.md` → PLAT + OPS + REL; `docs/architecture.md` → ARCH + STACK + CODE + AGENT; `docs/unit-tests.md` / `docs/acceptance-tests.md` → TEST; `.github/CONTRIBUTING.md` → DOCS; `docs/ci-cd.md` → CICD; `docs/domain-logic.md` → LOGIC; `docs/performance.md` → PERF; `docs/i18n.md` → I18N; `docs/api-contract.md` → API; `docs/data-model.md` → DATA; `docs/migrations.md` → DATA; `docs/privacy.md` → PRIV.
 
 Boundaries worth repeating: query and response performance → PERF; input-validation attack surface and authentication → SEC while the HTTP error shape and status mapping → API; what may be logged (secrets) → SEC while log operation → OPS; error-tracker data collection/PII → PRIV; domain invariants → LOGIC while schema and index definitions → DATA; duplicate CI runs → CICD; timeouts/retries/cancellation → REL; agent instruction files → AGENT while human docs → DOCS.
 
@@ -191,7 +191,7 @@ Boundaries worth repeating: query and response performance → PERF; input-valid
 
 `Recorded GOAT audit decisions. /goat-audit, final-reviewer and plan-writer honor these entries until their revisit condition is met.`
 
-**New decision docs.** Every mapped decision doc exists today (`docs/security.md`, `docs/operations.md`, `docs/architecture.md`, `docs/ci-cd.md`, `docs/domain-logic.md`, `docs/performance.md`, `docs/i18n.md`, `docs/api-contract.md`, `docs/data-model.md`, `docs/privacy.md`, `docs/unit-tests.md`, `docs/acceptance-tests.md`, `.github/CONTRIBUTING.md`). If a future decision needs a missing doc, create it with an H1 title, one scope paragraph and the section, and register it in the `AGENTS.md` "Useful docs (`docs/`)" list — only when the agent's edit allowlist includes both files; otherwise stop and report the permission gap.
+**New decision docs.** Every mapped decision doc exists today (`docs/security.md`, `docs/operations.md`, `docs/architecture.md`, `docs/ci-cd.md`, `docs/domain-logic.md`, `docs/performance.md`, `docs/i18n.md`, `docs/api-contract.md`, `docs/data-model.md`, `docs/migrations.md`, `docs/privacy.md`, `docs/unit-tests.md`, `docs/acceptance-tests.md`, `.github/CONTRIBUTING.md`). If a future decision needs a missing doc, create it with an H1 title, one scope paragraph and the section, and register it in the `AGENTS.md` "Useful docs (`docs/`)" list — only when the agent's edit allowlist includes both files; otherwise stop and report the permission gap.
 
 **Entry template.**
 
@@ -222,7 +222,8 @@ Boundaries worth repeating: query and response performance → PERF; input-valid
 - `docs/performance.md` — Known limitations (unindexed filter fields, `$expr` completeness scans, read-after-write round trips, unbounded list limits).
 - `docs/i18n.md` — documented locale, fallback and applicability policy.
 - `docs/api-contract.md` — Known limitations (no versioning prefix, no pagination, 500 without `errorCode`, CORS header mismatch, unbounded `theme-ids` / random `themeIds`).
-- `docs/data-model.md` — migration posture and published persistence contracts.
+- `docs/data-model.md` — migrations and published persistence contracts.
+- `docs/migrations.md` — versioned migration procedure, release path and backup/rollback.
 - `docs/privacy.md` — data inventory, retention and logging policy, including the `pino-http` request-metadata limitation and log-retention ownership.
 - `docs/unit-tests.md` and `docs/acceptance-tests.md` — documented conventions and deliberate exceptions.
 - `.github/CONTRIBUTING.md` — documented workflow and hook exceptions.

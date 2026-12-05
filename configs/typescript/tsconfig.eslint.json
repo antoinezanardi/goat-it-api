@@ -18,6 +18,7 @@
     "../../tests/acceptance/",
     "../../configs/",
     "../../configs/**/*.json",
+    "../../migrations/",
     "../../scripts/"
   ],
   "exclude": [

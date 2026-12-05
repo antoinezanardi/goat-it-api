@@ -176,6 +176,8 @@ The acceptance suite needs the Mongo container defined in `docker/goat-it-api-ac
 
 `reset` is the only command that throws the acceptance database away. Per-scenario `resetTestDatabase()` still drops and recreates every collection, so scenarios never depend on data from a previous run even across a `stop`/`start`; use `reset` when the volume itself may be corrupted or was migrated unexpectedly.
 
+`pnpm run test:acceptance` also runs `pnpm run test:migrations` before the Cucumber phases. The migration test uses the acceptance MongoDB on port `27019` but its own databases, `goat-it-migrations-test` and `goat-it-migrations-fixture`; it never touches `goat-it-test`. A migration failure stops the acceptance gate. The procedure is in [migrations.md](migrations.md).
+
 ---
 
 ## Lifecycle & Hooks
