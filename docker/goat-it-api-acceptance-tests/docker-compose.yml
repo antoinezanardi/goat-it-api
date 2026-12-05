@@ -5,6 +5,8 @@ services:
   mongo:
     container_name: "mongo-acceptance-tests"
     image: mongo:9.0.8@sha256:b0c835c26e5997413e985000f1013c275377cd9607761c1784d486f6dd620b7f
+    # Acceptance-only: enables the Mongo test commands used by the health-failure profile.
+    command: ["--setParameter", "enableTestCommands=1"]
     environment:
       MONGO_INITDB_DATABASE: goat-it-api-acceptance-tests
     ports:
@@ -12,7 +14,7 @@ services:
     volumes:
       - mongodb_data_container:/data/db
     healthcheck:
-      test: mongosh localhost:27017 --eval 'db.adminCommand("ping")' --quiet
+      test: mongosh localhost:27017 --eval 'db.adminCommand("hello")' --quiet
       interval: 5s
       timeout: 5s
       retries: 5

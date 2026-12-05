@@ -8,6 +8,11 @@ import { QUESTION_THEME_MONGOOSE_SCHEMA, QuestionThemeMongooseSchema } from "@qu
 
 import { getAppBaseUrl } from "@acceptance-support/helpers/setup/app.helpers";
 import { fetchOversizedBodyResponse } from "@acceptance-support/helpers/request.helpers";
+import {
+  MONGO_READINESS_FAILPOINT,
+  MONGO_READINESS_FAILPOINT_ERROR_CODE,
+  MONGO_READINESS_FAILPOINT_FAIL_COMMANDS,
+} from "@acceptance-support/constants/mongo.constants";
 
 import type { Model } from "mongoose";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
@@ -33,6 +38,8 @@ class GoatItWorld extends World {
 
   private readonly fetchInstance: $Fetch;
 
+  private isMongoReadinessFailpointActive = false;
+
   public constructor(options: ConstructorParameters<typeof World>[0]) {
     super(options);
 
@@ -55,6 +62,29 @@ class GoatItWorld extends World {
         throw error;
       }
     }
+  }
+
+  public async enableMongoReadinessFailpoint(): Promise<void> {
+    await this.runMongoAdminCommand({
+      configureFailPoint: MONGO_READINESS_FAILPOINT,
+      mode: { times: 1 },
+      data: {
+        failCommands: [...MONGO_READINESS_FAILPOINT_FAIL_COMMANDS],
+        errorCode: MONGO_READINESS_FAILPOINT_ERROR_CODE,
+      },
+    });
+    this.isMongoReadinessFailpointActive = true;
+  }
+
+  public async disableMongoReadinessFailpoint(): Promise<void> {
+    if (!this.isMongoReadinessFailpointActive) {
+      return;
+    }
+    await this.runMongoAdminCommand({
+      configureFailPoint: MONGO_READINESS_FAILPOINT,
+      mode: "off",
+    });
+    this.isMongoReadinessFailpointActive = false;
   }
 
   public async fetchOversizedBodyAndStoreResponse(endpoint: string, options: AppOversizedBodyFetchOptions): Promise<void> {
@@ -152,6 +182,14 @@ class GoatItWorld extends World {
     const { _data: data } = this.lastFetchResponse;
 
     return schema.parse(data);
+  }
+
+  private async runMongoAdminCommand(command: Record<string, unknown>): Promise<void> {
+    const { db: mongoDatabase } = this.models.questions.db;
+    if (!mongoDatabase) {
+      throw new Error("The acceptance MongoDB connection is not established.");
+    }
+    await mongoDatabase.admin().command(command);
   }
 
   private prepareForRequest(): void {

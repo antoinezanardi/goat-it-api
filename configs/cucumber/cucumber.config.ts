@@ -20,7 +20,7 @@ const CUCUMBER_STANDARD_PROFILE = {
     "message:tests/acceptance/reports/message.json",
   ],
   parallel: 4,
-  tags: "not @rate-limit-429",
+  tags: "not @rate-limit-429 and not @health-failure",
 } satisfies Partial<IConfiguration>;
 
 const CUCUMBER_LOW_LIMIT_PROFILE = {
@@ -36,6 +36,19 @@ const CUCUMBER_LOW_LIMIT_PROFILE = {
   tags: "@rate-limit-429",
 } satisfies Partial<IConfiguration>;
 
-export { CUCUMBER_LOW_LIMIT_PROFILE as lowLimit };
+const CUCUMBER_HEALTH_FAILURE_PROFILE = {
+  ...CUCUMBER_COMMON_CONFIGURATION,
+  format: [
+    "summary",
+    "progress-bar",
+    "junit:tests/acceptance/reports/health-failure/junit.xml",
+    "json:tests/acceptance/reports/health-failure/report.json",
+    "message:tests/acceptance/reports/health-failure/message.json",
+  ],
+  parallel: 1,
+  tags: "@health-failure",
+} satisfies Partial<IConfiguration>;
+
+export { CUCUMBER_HEALTH_FAILURE_PROFILE as healthFailure, CUCUMBER_LOW_LIMIT_PROFILE as lowLimit };
 
 export default CUCUMBER_STANDARD_PROFILE;

@@ -9,6 +9,7 @@ import { flushAndPrintLogTail } from "@acceptance-support/helpers/setup/logging.
 import { printDebugOnScenarioFailure, serveAppForAcceptanceTests } from "@acceptance-support/helpers/setup/setup.helpers";
 import { closeTestDatabaseConnection, connectToTestDatabase, resetTestDatabase } from "@acceptance-support/helpers/test-database.helpers";
 
+import type { ITestCaseHookParameter as TestCaseHookParameter } from "@cucumber/cucumber";
 import type { AcceptanceHooksProcesses } from "@acceptance-support/types/hooks.types";
 
 import { GoatItWorld } from "@acceptance-support/types/world.types";
@@ -16,6 +17,20 @@ import { GoatItWorld } from "@acceptance-support/types/world.types";
 setWorldConstructor(GoatItWorld);
 
 const processes: AcceptanceHooksProcesses = {};
+
+async function flushAndPrintScenarioFailureDebug(world: GoatItWorld, scenario: TestCaseHookParameter): Promise<void> {
+  const status = scenario.result?.status;
+
+  if (status !== Status.FAILED) {
+    return;
+  }
+
+  if (processes.appLogs) {
+    await flushAndPrintLogTail(processes.appLogs, scenario);
+  }
+
+  printDebugOnScenarioFailure(world, scenario);
+}
 
 BeforeAll({ timeout: HOOKS_BEFORE_ALL_TIMEOUT_MS }, async() => {
   assertPayloadsAreDeterministic();
@@ -41,17 +56,11 @@ Before(async function(this: GoatItWorld) {
 });
 
 After(async function(this: GoatItWorld, scenario): Promise<void> {
-  const status = scenario.result?.status;
-
-  if (status !== Status.FAILED) {
-    return;
+  try {
+    await flushAndPrintScenarioFailureDebug(this, scenario);
+  } finally {
+    await this.disableMongoReadinessFailpoint();
   }
-
-  if (processes.appLogs) {
-    await flushAndPrintLogTail(processes.appLogs, scenario);
-  }
-
-  printDebugOnScenarioFailure(this, scenario);
 });
 
 AfterAll({ timeout: HOOKS_AFTER_ALL_TIMEOUT_MS }, async() => {

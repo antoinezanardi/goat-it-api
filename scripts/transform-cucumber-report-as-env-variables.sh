@@ -2,7 +2,7 @@
 # -----------------------------------------------------------------------------
 # transform-cucumber-report-as-env-variables.sh
 #
-# Reads the selected Cucumber JUnit XML reports (both phases by default, or the
+# Reads the selected Cucumber JUnit XML reports (all phases by default, or the
 # one path passed as an argument or in CUCUMBER_REPORT_PATH), sums their test
 # cases, and prints the count as an environment variable for CI/CD usage.
 #
@@ -16,10 +16,11 @@
 set -euo pipefail
 IFS=$'\n\t'
 
-# Explicit report path (argument or env) counts one file; otherwise both phases are aggregated.
+# Explicit report path (argument or env) counts one file; otherwise all phases are aggregated.
 default_report_files=(
   "tests/acceptance/reports/junit.xml"
   "tests/acceptance/reports/rate-limit/junit.xml"
+  "tests/acceptance/reports/health-failure/junit.xml"
 )
 
 if [[ $# -gt 0 || -n "${CUCUMBER_REPORT_PATH:-}" ]]; then

@@ -50,10 +50,10 @@ Feature files live under `tests/acceptance/features/`. Support code (hooks, worl
 - **HTTP client**: `ofetch` (auto-serializes JSON, captures responses regardless of HTTP status). Oversized-body requests use a raw `node:http` request instead so they can read the early `413` before the body is written; see [Request Helpers](#request-helpers).
 - **Assertions**: `expect` from the `expect` package (same API as Vitest/Jest).
 - **Payload patching**: `radashi` (`crush` + `construct`) for deep-path overrides.
-- **Cucumber config**: `configs/cucumber/cucumber.config.ts` holds the shared settings plus two profiles: the `default` profile for the standard phase (it excludes the `@rate-limit-429` scenario) and the `lowLimit` profile for the serial low-limit phase (`parallel: 1`, selects only `@rate-limit-429`).
+- **Cucumber config**: `configs/cucumber/cucumber.config.ts` holds the shared settings plus three profiles: the `default` profile for the standard phase (it excludes the `@rate-limit-429` and `@health-failure` scenarios), the `lowLimit` profile for the serial low-limit phase (`parallel: 1`, selects only `@rate-limit-429`) and the `healthFailure` profile for the serial readiness-failure phase (`parallel: 1`, selects only `@health-failure`).
 - **TypeScript config**: `configs/typescript/tsconfig.acceptance.json` (extends `tsconfig.app.json`; includes `src/**`, faketories, shared helpers, mock type stubs, and `tests/acceptance/**`).
-- **Parallelism**: 4 Cucumber workers in the standard phase (`"parallel": 4`); the serial low-limit phase runs one worker. Each worker spawns its own app process on port `4242 + CUCUMBER_WORKER_ID` and uses its own `goat-it-test-<workerId>` database; scenarios within a worker share that app process and database.
-- **Reports output**: `tests/acceptance/reports/` — JUnit XML (`junit.xml`), JSON (`report.json`), and Cucumber message format (`message.json`). The low-limit phase writes the same three files under `tests/acceptance/reports/rate-limit/`, and `scripts/transform-cucumber-report-as-env-variables.sh` aggregates both JUnit reports.
+- **Parallelism**: 4 Cucumber workers in the standard phase (`"parallel": 4`); the serial low-limit and health-failure phases each run one worker. Each worker spawns its own app process on port `4242 + CUCUMBER_WORKER_ID` and uses its own `goat-it-test-<workerId>` database; scenarios within a worker share that app process and database.
+- **Reports output**: `tests/acceptance/reports/` — JUnit XML (`junit.xml`), JSON (`report.json`), and Cucumber message format (`message.json`). The low-limit phase writes the same three files under `tests/acceptance/reports/rate-limit/` and the health-failure phase under `tests/acceptance/reports/health-failure/`; `scripts/transform-cucumber-report-as-env-variables.sh` aggregates all three JUnit reports.
 
 ---
 
@@ -82,7 +82,7 @@ tests/acceptance/
         locale/                      # Locale assertion helpers and datatable schemas
         request/                     # Shared Given/When/Then steps for request setup
   support/
-    constants/                       # App URL, API keys, OpenAPI baseline URL and schema, HTTP status lists, logging consts
+    constants/                       # App URL, API keys, OpenAPI baseline URL and schema, HTTP status lists, logging consts, Mongo failpoint consts
     fixtures/
       constants/fixture.constants.ts # FIXTURE_REGISTRY + FIXTURE_INSERTERS
       helpers/fixture.helpers.ts     # loadFixture() with dependency resolution
@@ -116,6 +116,7 @@ tests/acceptance/
   plugins/html-reporter/             # HTML reporter plugin
   reports/                           # JUnit/JSON/message output files
     rate-limit/                      # Same three files for the serial low-limit phase
+    health-failure/                  # Same three files for the serial health-failure phase
 ```
 
 ---
@@ -123,19 +124,19 @@ tests/acceptance/
 ## How to Run
 
 ```bash
-# Full acceptance suite: builds once, then runs both phases (requires Docker services)
+# Full acceptance suite: builds once, then runs all three phases (requires Docker services)
 pnpm run test:acceptance
 
-# Same two phases on the current dist/
+# Same three phases on the current dist/
 pnpm run test:acceptance:skip-build
 
-# Scoped run: both phases receive the selector and keep their own tag constraint
+# Scoped run: every phase receives the selector and keeps its own tag constraint
 pnpm run test:acceptance --tags "@app-rate-limit"
 
 # Low-limit phase only: the exact @rate-limit-429 tag runs the serial profile alone
 pnpm run test:acceptance --tags "@rate-limit-429"
 
-# One feature file or one scenario line: both phases are filtered by the path
+# One feature file or one scenario line: every phase is filtered by the path
 pnpm run test:acceptance tests/acceptance/features/app/app-rate-limit.feature:8
 ```
 
@@ -151,18 +152,25 @@ UPDATE_OPENAPI_BASELINE=1 pnpm run test:acceptance --tags @app-openapi-contract
 
 The write mode runs the same normalization as the check, so the generated file is directly comparable on the next run. The semantic scenario pins the API-key scheme and the common, 404 and 409 error responses on the guarded operations listed in `tests/acceptance/features/step-definitions/app/constants/app-openapi-contract.constants.ts`; adding, renaming or removing a guarded route updates `GUARDED_PATH_PREFIXES`, `NOT_FOUND_OPERATIONS` and `CONFLICT_OPERATIONS` there.
 
-### Two acceptance phases
+### Three acceptance phases
 
-`pnpm run test:acceptance` and `pnpm run test:acceptance:skip-build` both run the internal runner `scripts/run-acceptance-tests.sh`, which never substitutes an in-memory or development server: every phase spawns the built `dist/main` against the Dockerized MongoDB.
+`pnpm run test:acceptance` and `pnpm run test:acceptance:skip-build` both run the internal runner `scripts/run-acceptance-tests.sh`. Every phase spawns the built `dist/main` against the Dockerized MongoDB for the application under test.
 
-1. **Standard phase** — `configs/cucumber/cucumber.config.ts` with the `default` profile, four workers, every feature except the `@rate-limit-429` scenario. `env/.env.test` sets `THROTTLER_DEFAULT_*` to `1` second / `1,000` requests and `THROTTLER_SUSTAINED_*` to `60` seconds / `100,000` requests, so the suite cannot throttle itself.
+1. **Standard phase** — `configs/cucumber/cucumber.config.ts` with the `default` profile, four workers, every feature except the `@rate-limit-429` and `@health-failure` scenarios. `env/.env.test` sets `THROTTLER_DEFAULT_*` to `1` second / `1,000` requests and `THROTTLER_SUSTAINED_*` to `60` seconds / `100,000` requests, so the suite cannot throttle itself.
 2. **Low-limit phase** — the same config file with the `lowLimit` profile (`--profile lowLimit`), one worker, only `@rate-limit-429`, started as a fresh Cucumber process whose environment sets a `60` second / `2` request default tier and keeps the sustained tier high. `env/.env.test` is loaded with dotenv, which never overrides an already-set process variable, so the overrides win. This phase spawns its own app on port `4242` with the `goat-it-test-0` database.
+3. **Health-failure phase** — the same config file with the `healthFailure` profile (`--profile healthFailure`), one worker, only `@health-failure`, started as a fresh Cucumber process against the normal application and database. This phase is serial because the MongoDB failpoint it installs is server-wide.
 
 Each phase starts with a banner naming the phase, its profile and its tag expression, so a combined run stays readable.
 
-The runner fails closed: a non-zero exit from either phase fails the command. A scoped invocation runs both phases in order and passes the selector to each one unchanged; each phase adds its own tag constraint on top — the standard phase composes it with `and not @rate-limit-429`, the `lowLimit` profile composes it with `and @rate-limit-429` — so each matching scenario runs in exactly one phase and no selector is dropped. Repeated `--tags` flags are composed with `and`, matching Cucumber's own merge, and a phase that matches no scenario exits successfully. The only single-phase shortcut is the exact `@rate-limit-429` expression, which runs the serial low-limit profile alone.
+The runner fails closed: a non-zero exit from any phase fails the command. A scoped invocation runs all three phases in order and passes the selector to each one unchanged; each phase adds its own tag constraint on top — the standard phase composes it with `and not @rate-limit-429 and not @health-failure`, the `lowLimit` profile composes it with `and @rate-limit-429`, and the `healthFailure` profile composes it with `and @health-failure` — so each matching scenario runs in exactly one phase and no selector is dropped. Repeated `--tags` flags are composed with `and`, matching Cucumber's own merge, and a phase that matches no scenario exits successfully. The only single-phase shortcut is the exact `@rate-limit-429` expression, which runs the serial low-limit profile alone.
 
 The 429 scenario reuses the shared public client steps; `ofetch` retries a `429` GET once by default with no delay, so the blocked request is attempted twice and the last response is still the 429.
+
+### Health-failure injection
+
+The `@health-failure` scenarios exercise the `503` branch without stopping MongoDB or replacing the application. The Given step `the application readiness probe is failing` calls `world.enableMongoReadinessFailpoint()`, which installs a one-shot MongoDB `failCommand` failpoint on the `ping` command with error code `2`. The real `MongooseHealthIndicator` then reports the database as down, and the real `GlobalExceptionFilter` returns the sanitized `503` response. `errorCode: 2` is a command error that leaves the connection usable, so the next ping succeeds and the app stays healthy for later scenarios; the `After` hook calls `world.disableMongoReadinessFailpoint()` to turn the failpoint off if a scenario fails before consuming it.
+
+The failpoint is server-wide, which is why the `healthFailure` profile runs serially. The health GET and HEAD steps set `retry: 0` so `ofetch` does not retry the first `503` and store a later `200`. The `503` scenarios assert the sanitized body and `Cache-Control: no-store`; the HEAD variant asserts the status and headers without a body.
 
 ### Docker services
 
@@ -173,6 +181,8 @@ The acceptance suite needs the Mongo container defined in `docker/goat-it-api-ac
 | `pnpm run docker:acceptance-tests:start`     | Starts MongoDB, waits for its healthcheck (`docker compose up --wait`) and keeps the named `mongodb_data_container` volume.                                          |
 | `pnpm run docker:acceptance-tests:stop`      | Removes the container and network, but keeps the named volume, so a later `start` resumes with the same data.                                                       |
 | `pnpm run docker:acceptance-tests:reset`     | **Discards** the named `mongodb_data_container` volume (`docker compose down --volumes`), then starts a fresh MongoDB.                                              |
+
+The container starts `mongod` with `--setParameter enableTestCommands=1`, which exposes the `failCommand` failpoint used by the health-failure phase. This flag is acceptance-only and must never be set on a production deployment. Its healthcheck uses `hello`, not `ping`, so the container probe never consumes the one-shot failpoint.
 
 `reset` is the only command that throws the acceptance database away. Per-scenario `resetTestDatabase()` still drops and recreates every collection, so scenarios never depend on data from a previous run even across a `stop`/`start`; use `reset` when the volume itself may be corrupted or was migrated unexpectedly.
 
@@ -194,10 +204,11 @@ All hooks live in `tests/acceptance/support/hooks.ts`. They execute in this orde
 1. Drops and recreates all MongoDB collections via `resetTestDatabase()` — every scenario starts with a clean database.
 2. Attaches the app `ChildProcess` to `this.appProcess` on the `GoatItWorld` instance.
 
-### `After` (each scenario — failure only)
+### `After` (each scenario)
 
-1. If the scenario **failed**, flushes the app's stdout/stderr ring buffer and prints the tail to the console via `flushAndPrintLogTail()`.
-2. Calls `printDebugOnScenarioFailure(world, scenario)` to print the World state (last request, last payload, last response) for debugging.
+1. Turns off the Mongo readiness failpoint when a health-failure scenario left it active (`disableMongoReadinessFailpoint()`).
+2. If the scenario **failed**, flushes the app's stdout/stderr ring buffer and prints the tail to the console via `flushAndPrintLogTail()`.
+3. Calls `printDebugOnScenarioFailure(world, scenario)` to print the World state (last request, last payload, last response) for debugging.
 
 ### `AfterAll`
 
@@ -227,6 +238,8 @@ All step function bodies must declare `this: GoatItWorld`.
 | Method                                                    | Description                                                                                                                                                            |
 |-----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `fetchAndStoreResponse(endpoint, fetchOptions?)`          | Fires the request via the `ofetch` instance. Swallows `ofetch` errors so that non-2xx responses are still stored in `lastFetchResponse` without throwing.              |
+| `enableMongoReadinessFailpoint()`                         | Installs the one-shot `failCommand` failpoint on `ping` through the test-client MongoDB connection. Used by the health-failure scenarios.                             |
+| `disableMongoReadinessFailpoint()`                        | Turns the readiness failpoint off when it was active; a no-op otherwise.                                                                                              |
 | `fetchOversizedBodyAndStoreResponse(endpoint, options)`   | Sends only the request headers with a declared `Content-Length` above the body limit, then stores the early `413` response. Used by the oversized-body scenario to avoid the transport-level `EPIPE` race. |
 | `expectLastResponseJson<T>(schema)`                       | Parses `lastFetchResponse._data` through the provided Zod schema and returns typed `T`. Throws if no response is stored.                                               |
 | `expectLastResponseText()`                                | Returns `lastFetchResponse._data` as a raw string. Throws if the data is not a string.                                                                                 |
@@ -238,6 +251,7 @@ All step function bodies must declare `this: GoatItWorld`.
 ### Internal details
 
 - The `ofetch` instance is created once per world with `baseURL` from `getAppBaseUrl()` (`http://0.0.0.0:<4242 + CUCUMBER_WORKER_ID>`).
+- The readiness failpoint is installed through the test client's Mongoose connection (`models.questions.db.db.admin()`), not the application connection; the failpoint itself is server-wide.
 - The `onRequest` hook clears `lastFetchResponse`, snapshots `payload` into `lastPayload`, and resets `payload` to `{}`.
 - The `onResponse` hook stores the raw response in `lastFetchResponse`.
 - Mongoose models are registered directly from source schemas (`QUESTION_MONGOOSE_SCHEMA`, `QUESTION_THEME_MONGOOSE_SCHEMA`) so the same schema definitions used by the app are reused.

@@ -112,7 +112,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       await expect(assignThemeToQuestionUseCase.assign(command)).rejects.toThrow(expectedError);
     });
 
-    it("should throw QuestionThemeAssignmentAlreadyExistsError when the conditional write matches no document and the theme is now assigned.", async() => {
+    it("should throw QuestionThemeAssignmentAlreadyExistsError when a concurrent assignment added the theme and the conditional write matches no document.", async() => {
       const command = createFakeQuestionThemeAssignmentCreationCommand({
         questionId: "q-duplicate",
         payload: createFakeQuestionThemeAssignmentCreationContract({ themeId: "theme-1" }),
@@ -152,7 +152,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       await expect(assignThemeToQuestionUseCase.assign(command)).rejects.toThrow(expectedError);
     });
 
-    it("should map a concurrent assignment that lost the maximum-theme race to QuestionMaximumThemesError when the conditional write matches no document.", async() => {
+    it("should throw QuestionMaximumThemesError for the loser of a concurrent assignment at the 1–3 bound when the conditional write matches no document.", async() => {
       const firstCommand = createFakeQuestionThemeAssignmentCreationCommand({
         questionId: "q-race",
         payload: createFakeQuestionThemeAssignmentCreationContract({ themeId: "theme-a", isPrimary: false }),

@@ -82,7 +82,7 @@ Contributors adding or changing package scripts.
 | `test:mutation` | Run Stryker with the committed incremental state. |
 | `test:mutation:force` | Run Stryker without the incremental state. |
 | `test:mutation:ci` | **Internal.** Run Stryker with the CI configuration. |
-| `test:acceptance` | Build the application and run the two-phase Cucumber suite against the acceptance MongoDB. |
+| `test:acceptance` | Build the application and run the three-phase Cucumber suite against the acceptance MongoDB. |
 | `test:acceptance:skip-build` | Run the Cucumber suite without rebuilding. |
 
 ## Git, pull request and release helpers
