@@ -32,7 +32,7 @@ Contributors, reviewers and agents.
 - [ci-cd.md](ci-cd.md) — branching, commits, hooks, pull requests, CI and deployment.
 - [release.md](release.md) — maintainer release checklist.
 - [scripts.md](scripts.md) — every `pnpm run` script, grouped by purpose.
-- [migrations.md](migrations.md) — versioned MongoDB migrations, release path and migration log.
+- [migrations.md](migrations.md) — versioned MongoDB migrations and release path.
 - [jsdoc.md](jsdoc.md) — JSDoc scope and concise-TSDoc style.
 - [unit-tests.md](unit-tests.md) — Vitest unit-test conventions per file type.
 - [acceptance-tests.md](acceptance-tests.md) — Cucumber, fixtures, payloads and step definitions.
@@ -154,7 +154,7 @@ Apply the first matching rule:
 | `configs/`                               | ESLint, Vitest, Stryker, Cucumber, SWC, TypeScript, Nest, Node, lint-staged, commitlint, semantic-release, Bruno, branch-name and `migrate-mongo` configuration (the Oxlint config lives at the repository root, `oxlint.config.jsonc`; semantic-release discovers the repository config through the root `release.config.ts`) |
 | `scripts/`                               | Standalone maintenance and validation scripts (`check-eslint-rules`, `check-oxlint-rules`, branch/PR/release helpers)                                                                                                  |
 | `scripts/ci/`                            | CI-only helper scripts (bash or TypeScript) invoked by workflows and composite actions, including the migration test harness, the migration TypeScript check and the image smoke; a `run:` block longer than 15 lines or embedding a heredoc/multi-line embedded program delegates to them; smaller inline orchestration stays in the workflow  |
-| `migrations/`                            | Versioned, immutable MongoDB migrations (`<timestamp>-<slug>.ts`), run by `migrate-mongo` at deploy and never imported by application code.                                                                               |
+| `migrations/`                            | Versioned, immutable MongoDB migrations (`<timestamp>-<slug>.ts`), run by `migrate-mongo` at deploy and never imported by application code, plus the typed `sample-migration.ts` template that `migrate-mongo create` copies (the runner skips it).                                                                               |
 | `docs/`                                  | Maintained documentation, including this guide and the local (git-ignored) agent workflow artifacts under `docs/superpowers/`                                                                                          |
 | `configs/bruno/`                         | Bruno API collection (`configs/bruno/Goat It/`)                                                                                                                                                                        |
 | `env/`                                   | `.env.example` and `.env.test` (tracked); other `.env*` files are local-only and git-ignored |
@@ -793,7 +793,7 @@ Package bans use ESLint core `no-restricted-imports` in scoped flat-config block
 | Exception                                                                                       | Rule                                              | Removal condition                                                                                       |
 |-------------------------------------------------------------------------------------------------|---------------------------------------------------|---------------------------------------------------------------------------------------------------------|
 | `shared/infrastructure` localization middleware imports `src/infrastructure` `AppConfigService` | Accepted because there is one infrastructure area | A second infrastructure area appears; then move the middleware or introduce a narrow shared-owned token |
-| Root `migrations/` directory                                                                    | Approved top-level exception (#1412): the runner's default layout and the Docker `COPY` are simpler at the root, and the directory holds no application code | The runner supports a nested default layout without extra configuration |
+| Root `migrations/` directory                                                                    | Approved top-level exception: the runner's default layout and the Docker `COPY` are simpler at the root, and the directory holds no application code | The runner supports a nested default layout without extra configuration |
 
 Every accepted exception MUST name a removal condition. Do not add a silent exception to the guide. Non-boundary lint disables are tracked by the lint policy, not this register.
 

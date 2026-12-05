@@ -172,12 +172,12 @@ Both context schemas enable `autoIndex` through `DEFAULT_MONGOOSE_SCHEMA_OPTIONS
 - An ordinary index ships in the schema and is built at startup. A migration that creates an index uses the exact schema key and name.
 - A large build can consume database resources and delay the first fully indexed queries; schedule it with the release window and watch the deployment.
 - A failed build does not crash the process: Mongoose reports it as an `index` event on the model and the app keeps serving without that index, so the `getIndexes()` check below is mandatory after any deploy that changes an index, not optional.
-- Mongoose never drops an index. The standalone `questions.themes.themeId_1` index is dropped by `20261205081839-drop-redundant-theme-id-index.ts`; other superseded indexes are dropped by a versioned migration or a documented manual step.
+- Mongoose never drops an index. A superseded index is dropped by a versioned migration or a documented manual step.
 - Confirm the result with `db.questions.getIndexes()` / `db.question_themes.getIndexes()`; the expected declarations are recorded in [data-model.md](data-model.md#indexes) and [performance.md](performance.md#indexing-policy-and-current-indexes).
 
 ## Database migrations at deploy
 
-The API image contains `migrate-mongo`, `configs/migrations/migrate-mongo.config.js` and `migrations/`. The host runtime and Compose stacks are owned by the private `goat-it-infra` repository; its deploy scripts apply pending migrations as a one-shot step before the API is recreated ([infra #13](https://github.com/antoinezanardi/goat-it-infra/issues/13)).
+The API image contains `migrate-mongo`, `configs/migrations/migrate-mongo.config.mjs` and `migrations/`. The host runtime and Compose stacks are owned by the private `goat-it-infra` repository; its deploy scripts apply pending migrations as a one-shot step before the API is recreated ([infra #13](https://github.com/antoinezanardi/goat-it-infra/issues/13)).
 
 - The step runs `scripts/backup-mongodb.sh <environment>` first; a failed backup stops the deploy.
 - It runs `migrate-mongo status` (the read-only preview) then `migrate-mongo up` in a one-off container built from the target API image, on the same Compose network, with the `api` service environment.

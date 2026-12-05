@@ -4,7 +4,7 @@ const ESLINT_MIGRATIONS_FLAT_CONFIG: Linter.Config = {
   name: "migrations",
   files: [
     "migrations/**/*.ts",
-    "configs/migrations/**/*.js",
+    "configs/migrations/**/*.mjs",
     "scripts/ci/migrations/**/*.ts",
   ],
   rules: {

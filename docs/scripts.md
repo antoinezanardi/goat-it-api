@@ -96,7 +96,7 @@ Contributors adding or changing package scripts.
 | `migrate:up` | Apply every pending migration in filename order. |
 | `migrate:down` | Revert the last applied migration; use only for the migration under review. |
 
-The procedure, the release path and the migration log are in [migrations.md](migrations.md).
+The procedure and the release path are in [migrations.md](migrations.md).
 
 ## Git, pull request and release helpers
 
@@ -108,7 +108,6 @@ The procedure, the release path and the migration log are in [migrations.md](mig
 | `script:create-release-changelog` | **Internal.** Generate the release notes with semantic-release into `RELEASE.md` and `CHANGELOG_SECTION.md` (release workflows). |
 | `script:check-release-changelog` | **Internal.** Verify `package.json` and the top `CHANGELOG.md` section match the computed release version and generated notes (release workflows). |
 | `script:prepare-release-commit` | **Internal.** Write the changelog section and version bump, then commit them (release workflow). |
-| `script:update-migrations-log-release` | **Internal.** Replace `\| next release \|` with `\| v<version> \|` in `docs/migrations.md` during release preparation. |
 | `script:apply-schemas-changesets` | **Internal.** Apply the pending `@goat-it/schemas` changesets during release preparation; prints a no-op notice when none are pending. `--check-pending` prints `pending` or `none` without applying. |
 | `script:resolve-schemas-publish` | **Internal.** Resolve the publication channel, dist-tag, version and publish flag for `@goat-it/schemas` and write the publication workflow outputs. |
 | `script:clean-pr-description` | Remove numbered diffhunk links from a pull request description. |

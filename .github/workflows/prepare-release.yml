@@ -70,19 +70,13 @@ jobs:
           RELEASE_VERSION: ${{ needs.resolve-release-version.outputs.new-release-version }}
         run: |
           pending_schemas_changesets=$(pnpm run --silent script:apply-schemas-changesets -- --check-pending)
-          pending_migrations=false
-          if grep -q '| next release |' docs/migrations.md; then
-            pending_migrations=true
-          fi
-          if bash scripts/check-release-changelog.sh --quiet && [[ "$pending_schemas_changesets" != "pending" ]] && [[ "$pending_migrations" == "false" ]]; then
+          if bash scripts/check-release-changelog.sh --quiet && [[ "$pending_schemas_changesets" != "pending" ]]; then
             echo "prepare=false" >> "$GITHUB_OUTPUT"
-            echo "The release commit already matches v${RELEASE_VERSION}, no @goat-it/schemas changeset is pending and no migration row is pending."
+            echo "The release commit already matches v${RELEASE_VERSION} and no @goat-it/schemas changeset is pending."
           else
             echo "prepare=true" >> "$GITHUB_OUTPUT"
             if [[ "$pending_schemas_changesets" == "pending" ]]; then
               echo "A @goat-it/schemas changeset is pending; preparing the release commit."
-            elif [[ "$pending_migrations" == "true" ]]; then
-              echo "A migration-log row is pending; preparing the release commit."
             else
               echo "The release commit does not match v${RELEASE_VERSION}; preparing the release commit."
             fi

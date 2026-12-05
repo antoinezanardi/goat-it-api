@@ -58,8 +58,8 @@ The persisted data model of the Goat It API: the two MongoDB collections and the
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/contexts/**/infrastructure/persistence/mongoose/schemas/**` · Src: [2], project: docs/data-model.md
 - **[DATA-16] The declared index set matches the documented inventory** — The documented index inventory lists every declared index with its collection, path and uniqueness, and no declared index is missing from the documentation or invented by it.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/contexts/**/infrastructure/persistence/mongoose/schemas/**` · Src: [2], project: docs/data-model.md
-- **[DATA-17] Index build posture is explicit** — Index creation relies on Mongoose's startup index build with no explicit `syncIndexes` or `createIndexes` migration step; production index drift is recorded as a documented operational gap and is not silently assumed away.
-  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/infrastructure/database/**`, `src/contexts/**/infrastructure/persistence/mongoose/schemas/**`, `scripts/**` · Src: [2], [10], project: docs/data-model.md
+- **[DATA-17] Index build posture is explicit** — Index creation relies on Mongoose's startup index build for ordinary indexes; a versioned migration may build a replacement index before dropping the superseded one, and no explicit `syncIndexes` step is used; production index drift is recorded as a documented operational gap and is not silently assumed away.
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/infrastructure/database/**`, `src/contexts/**/infrastructure/persistence/mongoose/schemas/**`, `migrations/**`, `scripts/**` · Src: [2], [10], project: docs/data-model.md
 
 ## 4. References and integrity
 
@@ -110,7 +110,7 @@ The persisted data model of the Goat It API: the two MongoDB collections and the
 
 ## 7. Migrations and schema evolution
 
-- **[DATA-37] Schema changes ship with a versioned, reversible and exercised migration procedure** — A non-interactive migration runner and versioned migration files exist; `status` is a read-only preview; every schema change names its backfill, compatibility and consumer steps and runs through the procedure; every migration has a working `down`; a CI test applies the migrations to a disposable database, runs `up` twice to prove idempotency and runs `down`; the procedure and the migration log are documented; a documented absence is a GAP, not a pass.
+- **[DATA-37] Schema changes ship with a versioned, reversible and exercised migration procedure** — A non-interactive migration runner and versioned migration files exist; `status` is a read-only preview; every schema change names its backfill, compatibility and consumer steps and runs through the procedure; every migration has a working `down`; a CI test applies the migrations to a disposable database, runs `up` twice to prove the runner skips recorded files, deletes a changelog row and re-runs `up` to prove replay, and runs `down`; the procedure is documented; a documented absence is a GAP, not a pass.
   Evidence: `static` · Diff: ✓ · Target: reach · Severity: medium · Look: `package.json`, `migrations/**`, `configs/migrations/**`, `scripts/ci/**`, `Dockerfile`, `src/contexts/**/infrastructure/persistence/mongoose/schemas/**` · Src: [4], [15], project: docs/migrations.md
 - **[DATA-38] Schema evolution stays backward-compatible by default** — New fields are optional or carry a safe default, a new required field ships only with a backfill plan, and a removed field is first made optional and left unread for a deprecation window; no code path silently transforms existing documents.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/contexts/**/infrastructure/persistence/mongoose/schemas/**`, `src/contexts/**/infrastructure/persistence/mongoose/mappers/**` · Src: [4], project: docs/data-model.md

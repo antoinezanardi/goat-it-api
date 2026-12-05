@@ -1,8 +1,8 @@
 # Migrations
 
 The versioned MongoDB migration procedure: the runner and layout, how to write and review a
-migration, the local/acceptance and release paths, the CI test, the backup and rollback rules, the
-index strategy and the migration log. Every claim cites a repository path that exists.
+migration, the local/acceptance and release paths, the CI test, the backup and rollback rules and the
+index strategy. Every claim cites a repository path that exists.
 
 ## Table of Contents
 
@@ -19,7 +19,6 @@ index strategy and the migration log. Every claim cites a repository path that e
 - [Failure and rollback](#failure-and-rollback)
 - [Index strategy](#index-strategy)
 - [Required steps for every schema change](#required-steps-for-every-schema-change)
-- [Migration log](#migration-log)
 - [Topology and timeouts](#topology-and-timeouts)
 - [Known gaps and out of scope](#known-gaps-and-out-of-scope)
 
@@ -32,7 +31,7 @@ Contributors writing migrations, reviewers approving them, and maintainers runni
 - [data-model.md](data-model.md) — collections, fields, indexes and the `migration_changelog` collection.
 - [operations.md](operations.md#database-migrations-at-deploy) — the deploy-step contract owned by the private infrastructure repository.
 - [ci-cd.md](ci-cd.md) — the CI jobs and the release workflow.
-- [release.md](release.md) — the release checklist and the migration-log version update.
+- [release.md](release.md) — the release checklist.
 - [architecture.md](architecture.md) — file placement and the approved root `migrations/` directory.
 - [i18n.md](i18n.md) — localized fields and the `applicableLocales` policy.
 
@@ -42,9 +41,9 @@ Schema evolution used to rely on hand-coordinated data steps, defaults and manua
 
 ## Tool and layout
 
-- **Runner:** [`migrate-mongo`](https://github.com/seppevs/migrate-mongo) `^14.0.7`, a production dependency so the same binary runs locally, in CI and inside the deployment image.
-- **Driver:** `mongodb` `^7.9.1`, the direct dependency that satisfies `migrate-mongo`'s `^7` peer and deduplicates with the driver mongoose already uses.
-- **Configuration:** `configs/migrations/migrate-mongo.config.js` (ESM `.js`). It reads `MONGODB_HOST`, `MONGODB_PORT` and `MONGODB_DATABASE`; it loads `env/.env.test` when `NODE_ENV=test` and `env/.env` otherwise when the file exists, without overriding existing environment variables. The defaults mirror the application (`0.0.0.0:27017`, database `goat-it`). A `.ts` config is intentionally not used because `migrate-mongo`'s loader is only safe with a `.js` config.
+- **Runner:** [`migrate-mongo`](https://github.com/seppevs/migrate-mongo), the version declared in `package.json` (`dependencies`). It is a production dependency so the same binary runs locally, in CI and inside the deployment image.
+- **Driver:** `mongodb`, the direct dependency declared in `package.json` that satisfies migrate-mongo's peer and deduplicates with the driver mongoose already uses.
+- **Configuration:** `configs/migrations/migrate-mongo.config.mjs` (ESM `.mjs`). The root `package.json` sets `"type": "module"`, so `.js` would already be ESM; `.mjs` makes it explicit. It reads `MONGODB_HOST`, `MONGODB_PORT` and `MONGODB_DATABASE`; it loads `env/.env.test` when `NODE_ENV=test` and `env/.env` otherwise when the file exists, without overriding existing environment variables. The defaults mirror the application (`0.0.0.0:27017`, database `goat-it`). A `.ts` config is not used: migrate-mongo loads the config through Node's `require` (with an `import()` fallback only for ESM errors) and has no TypeScript integration, so a `.ts` config would rely on Node's type stripping for the tool's own bootstrap.
 - **Migrations:** `migrations/<yyyyMMddHHmmss>-<slug>.ts`, applied in filename order.
 - **Changelog:** `migration_changelog`, one document per applied file: `{ fileName, appliedAt, migrationBlock }`. It is infrastructure-only and has no Mongoose schema.
 - **Scripts:** `pnpm run migrate:create`, `migrate:status`, `migrate:up`, `migrate:down`.
@@ -68,20 +67,26 @@ import type { Db } from "mongodb";
 
 async function up(database: Db): Promise<void> {
   await database.collection("questions").updateMany(
-    { isAdultContent: { $exists: false } },
-    { $set: { isAdultContent: false } },
+    { legacySourceUrl: { $exists: true }, sourceUrl: { $exists: false } },
+    [{ $set: { sourceUrl: "$legacySourceUrl" } }],
   );
 }
 
 async function down(database: Db): Promise<void> {
   await database.collection("questions").updateMany(
-    { isAdultContent: false },
-    { $unset: { isAdultContent: "" } },
+    {
+      sourceUrl: { $exists: true },
+      legacySourceUrl: { $exists: true },
+      $expr: { $eq: ["$sourceUrl", "$legacySourceUrl"] },
+    },
+    { $unset: { sourceUrl: "" } },
   );
 }
 
 export { down, up };
 ```
+
+A backfill is reversible only when `down` can identify the documents `up` changed; this example copies a retained legacy field and unsets the copy only while it still equals the legacy value. A lossy normalization that overwrites the only copy is irreversible and needs expand/contract or a manual, documented restore.
 
 ## Commands and preview
 
@@ -115,8 +120,8 @@ The exact command is:
 
 ```bash
 docker compose run --rm --no-deps api sh -c \
-  './node_modules/.bin/migrate-mongo status --file configs/migrations/migrate-mongo.config.js && \
-   ./node_modules/.bin/migrate-mongo up --file configs/migrations/migrate-mongo.config.js'
+  './node_modules/.bin/migrate-mongo status --file configs/migrations/migrate-mongo.config.mjs && \
+   ./node_modules/.bin/migrate-mongo up --file configs/migrations/migrate-mongo.config.mjs'
 ```
 
 ## Backup
@@ -127,18 +132,13 @@ The one-shot step runs `scripts/backup-mongodb.sh <environment>` **before every 
 
 ## CI test
 
-`pnpm run test:migrations` runs inside `pnpm run test:acceptance` (gate 5) against the acceptance MongoDB on `27019`:
-
-1. **Real migrations** on `goat-it-migrations-test`: seed the bad-URL document and both indexes; run `status`, `up`, assert the URL correction, the compound index present, the standalone index absent and three changelog rows; run `up` again and assert no change; run `down` three times and assert the typo, the standalone index and an empty changelog.
-2. **Synthetic fixture** on `goat-it-migrations-fixture` via `--migrations-dir scripts/ci/migrations/fixtures`: seed `migration_smoke`; run `status`, `up`, `up` again, `down`; assert the idempotent backfill, the changelog and the reverse.
-
-The fixture is permanent and never ships. The **amd64 image smoke** runs in the existing `docker-builds` job: it loads the image, starts the pinned `mongo:9.0.8` container, runs `status`/`up` against a disposable database and asserts the three changelog rows. It proves the production image contains the runner, the config and `migrations/` after `pnpm prune --prod`.
+`pnpm run test:migrations` runs inside `pnpm run test:acceptance` (gate 5) against the acceptance MongoDB on `27019`. It has two scenarios: the committed migrations on a disposable database (seed the pre-migration state, apply them, assert the post-state and one changelog row per real migration, run `up` again to prove the runner skips applied files, then run `down`), and a permanent synthetic fixture on a second disposable database via `--migrations-dir` (apply it, delete its changelog row, run `up` again to prove replay, then run `down`). The fixture never ships. The amd64 image smoke runs in the `docker-builds` job: it loads the production image, starts the MongoDB image pinned in the acceptance compose file, runs `status`/`up` against a disposable database and asserts the changelog row count matches the real migrations. It proves the image contains the runner, the config and `migrations/` after `pnpm prune --prod`.
 
 ## Failure and rollback
 
-- **The migration fails.** The one-shot step exits non-zero; the API is not recreated; the old API keeps serving. Fix the file (idempotent/resumable), release a new image and re-run. A partially applied file is not recorded; re-running re-executes it, so the idempotency rule is mandatory.
+- **The migration fails.** The one-shot step exits non-zero; the API is not recreated; the old API keeps serving. A file that failed in one environment but is already recorded in another must not be edited: the recorded environment will never re-run it. Repair the failed environment to the intended end state (or restore the backup), record the file as applied as a documented manual operation if the repair completes it, and ship any further correction as a new forward migration. If no environment has recorded the file yet, fix it (idempotent/resumable), release a new image and re-run.
 - **The migration succeeds but the new API is unhealthy.** The deploy fails and the previous tag remains recorded. Rolling the image back does not undo the data; the previous image must tolerate the migrated data (expand/contract). Otherwise restore the verified backup.
-- **The migration is destructive.** Redesign it as expand/contract; take and verify the backup; record the compatibility window and the restore trigger. `down` only for the last recorded migration when its reverse is tested.
+- **The migration is destructive.** Redesign it as expand/contract; take and verify the backup; record the compatibility window and the restore trigger. `down` is only for the last recorded migration when its reverse is tested; it restores the values the migration changed. A migration that normalizes a value in place cannot distinguish a value it changed from one corrected before it ran, so production rollback is the verified restore and `down` is for the migration under review.
 - **No automatic rollback.** The deployment job fails; `#1408` remains the automatic-rollback follow-up. The manual procedure is in [operations.md](operations.md#release-and-rollback).
 
 ## Index strategy
@@ -146,42 +146,29 @@ The fixture is permanent and never ships. The **amd64 image smoke** runs in the 
 - **Ordinary new indexes** stay declared in the Mongoose schema; `autoIndex` builds a missing index at application startup.
 - **Migrations** own data backfills, index drops/renames that `autoIndex` cannot perform, and large builds that must not run at startup. A migration that creates an index uses `createIndex` with the exact schema key and name.
 - **Never duplicate every index in a migration.** The schema declaration is the source of truth; the migration is the versioned exception.
-- The migration `20261205081839-drop-redundant-theme-id-index.ts` ensures the compound `{ themes.themeId: 1, status: 1 }` index exists and drops the superseded standalone `themes.themeId_1`; `down` recreates the standalone. Confirm with `db.questions.getIndexes()` after deploy.
+- A migration that replaces an index builds the replacement first, confirms it, then drops the superseded index; `down` recreates the superseded index. Confirm with `db.questions.getIndexes()` after deploy.
 
 ## Required steps for every schema change
 
-A schema change is not complete until all four steps exist and are recorded in the migration log:
+A schema change is not complete until all four steps exist:
 
 1. **Data step** — a migration that transforms existing documents (safe backfill, two-release rename, or a no-op file with a reason).
 2. **Compatibility step** — expand/contract: new fields optional or with a fallback; removed fields first optional and unread for a deprecation window. The previous image must tolerate the migrated data.
 3. **Consumer step** — reader/mapper/DTO changes, the `@goat-it/schemas` patch/minor/major bump when a published shape changes, and any index change evaluated with `explain`.
-4. **Release step** — the migration ships in the same image as the code that needs it; the PR description records the three steps; the migration-log row is complete.
+4. **Release step** — the migration ships in the same image as the code that needs it; the PR description records the three steps.
 
 Ordering is always data → compatibility → consumer.
-
-## Migration log
-
-One row per shipped migration. The migration change adds the row with the pull-request number — or the tracking issue number when the pull request does not exist yet — and `Shipped in: next release`; the release preparation replaces it with `v<version>` (see [release.md](release.md)).
-
-| File | PR | Shipped in | Collections | Backfill | Compatibility window | Consumer / release step | Down | Backup |
-|---|---|---|---|---|---|---|---|---|
-| `20261205081836-baseline.ts` | #1412 | next release | none | none (`ping`) | n/a | none | tested (`ping`) | always |
-| `20261205081838-fix-ttps-source-url.ts` | #1412 | next release | `questions` | one document: `ttps://…` → `https://…` | strict response DTO already requires `http(s)`; no consumer change | none | restores the typo | always |
-| `20261205081839-drop-redundant-theme-id-index.ts` | #1412 | next release | `questions` | none | compound `themes.themeId_1_status_1` already built; no code reads the standalone | index build/storage | recreates `themes.themeId_1` | always |
-
-The baseline is the first history row. A future migration replaces no row; it appends one.
 
 ## Topology and timeouts
 
 - The migration process is driver-native, not a Mongoose connection: no `bufferCommands`, no `bufferTimeoutMS`, no command queue.
-- `serverSelectionTimeoutMS`, `connectTimeoutMS` and `socketTimeoutMS` are `5000` ms. A release that cannot reach MongoDB stops in about five seconds; the migration is never applied late.
+- `serverSelectionTimeoutMS` and `connectTimeoutMS` are `5000` ms: a release that cannot reach MongoDB stops in about five seconds. `socketTimeoutMS` is left at the driver default (`0`, no idle timeout) so an index build or a backfill is not aborted client-side; the deploy job's own timeout bounds the step.
 - MongoDB is a single node with no replica set, no retryable writes and no multi-document transactions. Migrations must not use `startSession`/`withTransaction`; re-run safety is the migration's responsibility.
 - Exactly one migration process runs per environment. The lock is disabled (`lockTtl: 0`); the one-shot deploy step and the deploy lock provide the guarantee. Never run `migrate:up` from a second process during a deploy.
 
 ## Known gaps and out of scope
 
-- **`$jsonSchema` validators** are tracked separately in [#1566](https://github.com/antoinezanardi/goat-it-api/issues/1566). #1412 ships the runner and procedure, not the collection validators.
-- **French-only `applicableLocales`** — the preproduction clone has 114 French-only questions without `applicableLocales` and one with all six locales but only French content. They are a real locale-policy gap but are **not** addressed by #1412 and have no follow-up issue by maintainer decision. Do not claim they are fixed.
+- **`$jsonSchema` validators** are tracked separately in [#1566](https://github.com/antoinezanardi/goat-it-api/issues/1566).
 - **Automatic rollback** remains [#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408); the deploy step is manual-forward/restore.
 
 ## GOAT audit decisions

@@ -33,7 +33,7 @@ Contributors, maintainers and release operators.
 - [release.md](release.md) — maintainer release checklist.
 - [scripts.md](scripts.md) — every `pnpm run` script.
 - [operations.md](operations.md) — runtime, health and rollback contract.
-- [migrations.md](migrations.md) — versioned migrations, release path and migration log.
+- [migrations.md](migrations.md) — versioned migrations and release path.
 - [schemas-package.md](schemas-package.md) — `@goat-it/schemas` versioning, channels and size budgets.
 
 ## Branching
@@ -79,7 +79,7 @@ Never bypass the hooks with `--no-verify`.
 
 - Keep pull requests small and single-purpose.
 - Target `develop`; `main` is reserved for releases. The only PR allowed to target `main` is the release PR from `develop`.
-- The description must include the summary, the testing steps and any migration or configuration notes, including the migration-log row and the data/compatibility/consumer steps of a schema change.
+- The description must include the summary, the testing steps and any migration or configuration notes, including the data, compatibility and consumer steps of a schema change.
 - Apply the label matching the change type (`feat`, `fix`, `docs`, `chore`, …).
 - PR titles targeting `develop` are validated against the Conventional Commits regex by `lint-pr-name-into-develop.yml`:
   `^(?<type>build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\((?<scope>[\w-]+)\))?(?<breaking>!)?(?<subject>:\s.+)$`.
@@ -214,9 +214,7 @@ runs on every push to `develop` and keeps the release pull request in sync. The 
    `gh workflow run prepare-release.yml --ref develop`). Every release job checks out `develop` regardless of
    the dispatch ref. The workflow creates or updates a single `chore(release): v<version>` pull request
    (`chore/release` → `develop`) containing the generated `CHANGELOG.md` section and the `package.json`
-   version bump, then arms it for squash auto-merge. The preparation also replaces `| next release |` with
-   `| v<version> |` in `docs/migrations.md`, and a pending migration row by itself makes the prepare gate
-   produce the release commit. `chore/release` is automation-owned: it is force-pushed
+   version bump, then arms it for squash auto-merge. `chore/release` is automation-owned: it is force-pushed
    on each dispatch and must not be used for development. The version PR is short-lived; the release PR is
    not auto-merged. The generated notes filter the release commit itself, so it never appears as a change in
    `CHANGELOG.md`, the release PR body or the GitHub release.

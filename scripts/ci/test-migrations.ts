@@ -1,5 +1,6 @@
 import { execFileSync } from "node:child_process";
 import { strict as assert } from "node:assert";
+import { readdirSync } from "node:fs";
 import path from "node:path";
 
 import { MongoClient, ObjectId } from "mongodb";
@@ -11,14 +12,22 @@ const MONGODB_PORT = "27019";
 const REAL_DATABASE = "goat-it-migrations-test";
 const FIXTURE_DATABASE = "goat-it-migrations-fixture";
 const MIGRATE_MONGO_BIN = path.resolve("node_modules/.bin/migrate-mongo");
-const CONFIG_FILE = "configs/migrations/migrate-mongo.config.js";
+const CONFIG_FILE = "configs/migrations/migrate-mongo.config.mjs";
 const FIXTURES_DIRECTORY = "scripts/ci/migrations/fixtures";
 const LEGACY_QUESTION_ID = new ObjectId("6ade1fbd6d369fcd2011dce0");
 const LEGACY_SOURCE_URL = "ttps://www.loc.gov/everyday-mysteries/technology/item/how-does-an-hourglass-measure-time/";
 const CORRECTED_SOURCE_URL = "https://www.loc.gov/everyday-mysteries/technology/item/how-does-an-hourglass-measure-time/";
 const COMPOUND_INDEX_NAME = "themes.themeId_1_status_1";
 const LEGACY_INDEX_NAME = "themes.themeId_1";
-const EXPECTED_REAL_MIGRATIONS = 3;
+const MIGRATIONS_DIRECTORY = "migrations";
+const REAL_MIGRATION_FILE_PATTERN = /^\d{14}-.*\.ts$/u;
+const FIXTURE_MIGRATION_FILE_NAME = "20261204000000-backfill-migration-smoke.ts";
+
+function countRealMigrations(): number {
+  return readdirSync(MIGRATIONS_DIRECTORY).filter((file): boolean => REAL_MIGRATION_FILE_PATTERN.test(file)).length;
+}
+
+const EXPECTED_REAL_MIGRATIONS = countRealMigrations();
 
 type MigrationCommand = "status" | "up" | "down";
 
@@ -161,6 +170,11 @@ async function runFixtureScenario(): Promise<void> {
     runMigrateMongo(FIXTURE_DATABASE, "up", FIXTURES_DIRECTORY);
     await assertFixtureApplied(database);
 
+    runMigrateMongo(FIXTURE_DATABASE, "up", FIXTURES_DIRECTORY);
+    await assertFixtureApplied(database);
+
+    const { deletedCount } = await database.collection("migration_changelog").deleteMany({ fileName: FIXTURE_MIGRATION_FILE_NAME });
+    assert.equal(deletedCount, 1);
     runMigrateMongo(FIXTURE_DATABASE, "up", FIXTURES_DIRECTORY);
     await assertFixtureApplied(database);
 

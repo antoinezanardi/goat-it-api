@@ -264,7 +264,7 @@ The GOAT audit ("Greatest Of All Time" × Goat It) is the repository-wide, evide
 - `docs/api-contract.md`     – HTTP surface, DTO/error conventions, Swagger, versioning and the published schemas package.
 - `docs/schemas-package.md`  – `@goat-it/schemas` entrypoints, compatibility, changeset decisions, channels and size budgets.
 - `docs/data-model.md`       – MongoDB collections, fields, indexes, references, topology and migrations.
-- `docs/migrations.md`       – Versioned MongoDB migrations, release path, backup/rollback and migration log.
+- `docs/migrations.md`       – Versioned MongoDB migrations, release path and backup/rollback.
 - `docs/audits/`             – Gitignored GOAT audit reports and run directories. Never committed.
 - `docs/bruno.md`            – Bruno API collection setup.
 - `docs/jsdoc.md`            – JSDoc scope, concise-TSDoc style, examples and enforcement.

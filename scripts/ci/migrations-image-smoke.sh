@@ -1,12 +1,12 @@
 #!/usr/bin/env bash
 set -euo pipefail
 
-readonly MONGO_IMAGE="mongo:9.0.8@sha256:b0c835c26e5997413e985000f1013c275377cd9607761c1784d486f6dd620b7f"
+readonly MONGO_IMAGE="$(docker compose -f docker/goat-it-api-acceptance-tests/docker-compose.yml config --images | sed -n '1p')"
 readonly RUN_ID="${GITHUB_RUN_ID:-local}"
 readonly NETWORK="goat-it-migrations-smoke-${RUN_ID}"
 readonly MONGO_CONTAINER="goat-it-migrations-smoke-mongo-${RUN_ID}"
 readonly DATABASE="goat-it-migrations-smoke"
-readonly EXPECTED_MIGRATIONS="3"
+readonly EXPECTED_MIGRATIONS="$(find migrations -maxdepth 1 -type f -name '[0-9]*.ts' | wc -l | tr -d ' ')"
 
 cleanup() {
   docker rm -f "${MONGO_CONTAINER}" >/dev/null 2>&1 || true
@@ -38,9 +38,9 @@ common_args=(
 )
 
 docker run "${common_args[@]}" \
-  ./node_modules/.bin/migrate-mongo status --file configs/migrations/migrate-mongo.config.js
+  ./node_modules/.bin/migrate-mongo status --file configs/migrations/migrate-mongo.config.mjs
 docker run "${common_args[@]}" \
-  ./node_modules/.bin/migrate-mongo up --file configs/migrations/migrate-mongo.config.js
+  ./node_modules/.bin/migrate-mongo up --file configs/migrations/migrate-mongo.config.mjs
 
 rows="$(docker exec "${MONGO_CONTAINER}" mongosh "${DATABASE}" --quiet --eval 'db.migration_changelog.countDocuments()')"
 if [[ "${rows}" != "${EXPECTED_MIGRATIONS}" ]]; then
