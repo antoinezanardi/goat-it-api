@@ -36,10 +36,13 @@ Maintainers who update dependencies or triage an advisory.
 | Engine compatibility   | `pnpm audit engines`                    | any incompatible package  |
 | Lockfile dedupe        | `pnpm dedupe --check`                   | any dedupable entry       |
 | Weekly report          | `scripts/report-dependency-audit.sh`    | all severities            |
+| Automated fix          | `pnpm audit --prod --fix=update` / `pnpm audit --fix=update` | in-range patches only; PR or issue |
 
 The deprecation gate covers the full tree, not only production: the current graph is clean and no allowlist is needed. `pnpm audit engines` reads the lockfile and makes no registry requests. Neither command uses `--ignore-registry-errors`, which would turn a registry failure into exit 0 and hide deprecations.
 
 The production closure must stay at zero advisories of any severity. The full tree may carry moderate or low development findings, but no high or critical finding. The stricter production threshold is affordable because the deployed closure is small and its audits are clean; the full tree is larger and its remaining findings are development-only, so blocking on them would keep the pipeline red for tooling that never ships.
+
+The three-hour `dependency-security-fix` workflow is the automated response to a new advisory. It applies the in-range `--fix=update` resolution, re-runs every blocking check, and opens one pull request to `develop` only when the candidate lockfile is clean. When a finding cannot be resolved in range (no patched version or an exact parent pin), it opens one stable tracking issue and leaves the manual `pnpm audit --fix` override path to a maintainer. A `minimumReleaseAgeExclude` written by the fix is surfaced in the pull request body for manual review. The workflow never adds an override and never auto-merges.
 
 The Dependabot alerts feed mirrors these thresholds: two custom auto-triage rules auto-dismiss development-scope low and medium alerts, so production alerts of any severity and development high or critical alerts stay open. Dependabot evaluates the default branch (`main`), so the feed lags the integration branch by one release and never replaces the pull-request audits.
 
@@ -73,12 +76,15 @@ The remaining full-tree findings at the last full review (2026-12-03) are all de
 
 `verifyDepsBeforeRun` keeps its default `install`: CI installs from the lockfile, and the `node_modules` cache is keyed on `pnpm-lock.yaml`, `pnpm-workspace.yaml`, both `package.json` files and `configs/node/.node-version`, so a manifest, lockfile, install-policy or Node change forces a fresh `pnpm install --frozen-lockfile`; local auto-install remains convenient. `engineStrict: true` enforces the Node floor declared by the root manifest and `packages/schemas` against the running Node; CI pins that Node from `configs/node/.node-version` and the production image from its `Dockerfile` `FROM` image, and `pnpm audit engines` remains the registry-free lockfile check. Install policy lives in the workspace file; `.npmrc` is reserved for auth, registry, TLS and proxy settings, and the repository has none.
 
+The `dependency-security-fix` workflow is the single deliberate exception to the frozen-install rule: it runs `pnpm audit --fix=update`, which rewrites the lockfile through a non-frozen install, then immediately re-verifies the candidate with `pnpm install --frozen-lockfile` before opening a pull request. Every other CI install and the container build stay frozen.
+
 ## Renovate alignment
 
 Renovate sets `minimumReleaseAge: "3 days"`, `osvVulnerabilityAlerts`, `rangeStrategy: "bump"` and `baseBranchPatterns: ["develop"]`. The pnpm floor is the install-time counterpart and the backstop:
 
 - Renovate does not apply `minimumReleaseAge` to lockfile maintenance, `bump`, `lockfileUpdate` or `rollback` updates. With `rangeStrategy: "bump"`, in-range moves are `bump` updates, so pnpm's frozen verification is the effective install-time floor, not only a backstop: a too-new entry fails CI instead of landing silently.
 - Security updates bypass Renovate's age check and are raised immediately; pnpm still rejects a fixed version younger than three days, so the PR stays red until the version matures. For an actively exploited critical, run `pnpm audit --fix`: pnpm writes an `overrides` entry for the patched version and, when the age floor would block it, a `minimumReleaseAgeExclude` entry. Record the override's advisory ID and exit condition in the scoped-overrides table; `minimumReleaseAgeExcludePrune` removes a stale exclusion when it no longer resolves. Do not enable `toolSettings.pnpmMinimumReleaseAgeExcludeSecurityUpdates` by default.
+- Transitive advisories are outside `osvVulnerabilityAlerts`, which only covers direct dependencies. The three-hour `dependency-security-fix` workflow covers them by running `pnpm audit --fix=update` on `develop` and opening a reviewable pull request, or a tracking issue when the in-range fix cannot clear every blocking check. It is a security-fix updater only; Renovate remains the version updater.
 - Renovate's lockfile write goes through pnpm, so `autoDedupe` applies to that non-frozen update; the CI `pnpm dedupe --check` gate is the backstop. No `postUpdateOptions: ["pnpmDedupe"]` entry is needed.
 - `packages/schemas/package.json` updates use the `semanticCommitScope: "schemas"` rule. Renovate cannot add changesets; a manifest-only pull request must receive a reviewer-added patch changeset because the published tarball ships that `package.json`.
 
