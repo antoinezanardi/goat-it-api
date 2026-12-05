@@ -21,6 +21,7 @@ Maintainers preparing a release.
 
 - [ci-cd.md](ci-cd.md) — release automation, rulesets and break-glass procedure.
 - [operations.md](operations.md) — release and rollback contract.
+- [migrations.md](migrations.md) — versioned migrations, the release path and the migration log.
 - [scripts.md](scripts.md) — release scripts.
 - [schemas-package.md](schemas-package.md) — `@goat-it/schemas` release lifecycle, changeset decisions and publication channels.
 
@@ -69,6 +70,9 @@ The workflow computes the version, runs `script:apply-schemas-changesets` to app
 version bump, plus `packages/schemas/package.json` and `packages/schemas/CHANGELOG.md` when the package is
 being released, and arms it for squash auto-merge.
 
+The preparation also replaces `| next release |` with `| v<version> |` in `docs/migrations.md`. Verify no
+`next release` rows remain and that the `Shipped in` values match the version.
+
 Preparation requires a new app release version: the Prepare Release job runs only when semantic-release computes
 one. When it runs, it also applies a pending `@goat-it/schemas` changeset even if the generated notes are
 unchanged; a schemas-only changeset with no app release waits for the next release preparation. The resulting
@@ -87,6 +91,7 @@ Open the release pull request into `main` and verify:
 
 - `Verify release commit is merged 🛡️` is green;
 - `package.json` and the top `CHANGELOG.md` section show the same version;
+- `docs/migrations.md` has no `next release` row and its `Shipped in` values match the release version;
 - the body reflects the latest `develop`.
 
 Merge it with **Create a merge commit**, the only merge method allowed on `main`.
@@ -99,6 +104,7 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
 - the GitHub release exists with the expected notes;
 - the production image is published with the release tag and `latest`, and the staging image with `develop`;
 - the production deployment and its liveness health check are green;
+- the preproduction and production deploy logs show the one-shot migration step before the API was recreated; `migration_changelog` contains the expected number of rows ([migrations.md](migrations.md#migration-log));
 - the root endpoint reports the released version in its metadata;
 - when the release commit contains a `@goat-it/schemas` version bump, that stable version is published under the `latest` dist-tag; the `beta` channel carries the develop snapshot;
 - the `chore: sync release v<version> from main` pull request into `develop` was created and merged
@@ -109,6 +115,8 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
 ### 5. Keep the release tag as the rollback target
 
 The release tag is the rollback reference. Until the infra cutover, the release pipeline deploys through the legacy SSH update path; the target `goat-it-infra` runtime deploys the tag from its private runbook and verifies `/health`. After either path, verify `GET /` and `GET /health`. The previous-tag lookup and the rollback contract are in [operations.md § Release and rollback](operations.md#release-and-rollback). Do not use a mutable `latest` or `develop` tag as the rollback target.
+
+Rolling the image back does not revert migrations. The previous image must tolerate the migrated data (expand/contract); destructive migrations require the verified backup/restore path in [migrations.md § Failure and rollback](migrations.md#failure-and-rollback).
 
 The registry does not enforce tag immutability: re-running the release-triggered workflow rebuilds the image and can repoint the release tag. Do not re-run a published release; create a new patch release instead.
 

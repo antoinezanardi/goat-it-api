@@ -14,6 +14,7 @@ The operational contract for health checking, deployment runtime, release and ro
 - [Graceful shutdown](#graceful-shutdown)
 - [Request, response and database time bounds](#request-response-and-database-time-bounds)
 - [Database index builds](#database-index-builds)
+- [Database migrations at deploy](#database-migrations-at-deploy)
 - [Deployment runtime](#deployment-runtime)
 - [Post-deploy smoke verification](#post-deploy-smoke-verification)
 - [Release and rollback](#release-and-rollback)
@@ -33,6 +34,7 @@ Maintainers and on-call operators.
 - [ci-cd.md](ci-cd.md) — CI jobs, environments and repository variables.
 - [security.md](security.md) — application controls and headers.
 - [data-model.md](data-model.md) — MongoDB topology and bounds.
+- [migrations.md](migrations.md) — versioned migrations, release path and backup/rollback.
 - [privacy.md](privacy.md) — external processors and retention.
 
 The host runtime, secret storage and the full deployment runbook are owned by the private `goat-it-infra` repository (maintainer access only).
@@ -165,12 +167,23 @@ The HTTP server and the database connection carry explicit bounds. Every value i
 
 ## Database index builds
 
-Both context schemas enable `autoIndex` through `DEFAULT_MONGOOSE_SCHEMA_OPTIONS` (`src/shared/infrastructure/persistence/mongoose/constants/mongoose.constants.ts`), so Mongoose builds any missing index when the application starts. There is no migration tooling.
+Both context schemas enable `autoIndex` through `DEFAULT_MONGOOSE_SCHEMA_OPTIONS` (`src/shared/infrastructure/persistence/mongoose/constants/mongoose.constants.ts`), so Mongoose builds any missing index when the application starts. Versioned migrations own data backfills, index drops/renames and large builds that must not run at startup; the procedure is in [migrations.md](migrations.md).
 
-- An index change ships with the deployment that needs it. A large build can consume database resources and delay the first fully indexed queries; schedule it with the release window and watch the deployment.
+- An ordinary index ships in the schema and is built at startup. A migration that creates an index uses the exact schema key and name.
+- A large build can consume database resources and delay the first fully indexed queries; schedule it with the release window and watch the deployment.
 - A failed build does not crash the process: Mongoose reports it as an `index` event on the model and the app keeps serving without that index, so the `getIndexes()` check below is mandatory after any deploy that changes an index, not optional.
-- Mongoose never drops an index. Removing a declaration leaves the existing index in place; drop the superseded index manually only after its replacement has been built.
+- Mongoose never drops an index. The standalone `questions.themes.themeId_1` index is dropped by `20261205081839-drop-redundant-theme-id-index.ts`; other superseded indexes are dropped by a versioned migration or a documented manual step.
 - Confirm the result with `db.questions.getIndexes()` / `db.question_themes.getIndexes()`; the expected declarations are recorded in [data-model.md](data-model.md#indexes) and [performance.md](performance.md#indexing-policy-and-current-indexes).
+
+## Database migrations at deploy
+
+The API image contains `migrate-mongo`, `configs/migrations/migrate-mongo.config.js` and `migrations/`. The host runtime and Compose stacks are owned by the private `goat-it-infra` repository; its deploy scripts apply pending migrations as a one-shot step before the API is recreated ([infra #13](https://github.com/antoinezanardi/goat-it-infra/issues/13)).
+
+- The step runs `scripts/backup-mongodb.sh <environment>` first; a failed backup stops the deploy.
+- It runs `migrate-mongo status` (the read-only preview) then `migrate-mongo up` in a one-off container built from the target API image, on the same Compose network, with the `api` service environment.
+- The API container is recreated only after the migration exits 0. A failed migration leaves the previous API running.
+- Staging runs the same image and step against the preproduction database first; a broken migration fails preproduction before production.
+- There is no automatic rollback. Forward-fix or restore the verified backup; the procedure is in [migrations.md](migrations.md#failure-and-rollback).
 
 ## Deployment runtime
 
@@ -266,6 +279,7 @@ The matrix covers the dependency and runtime failures that change the API's obse
 |---|---|---|---|
 | MongoDB unavailable | `/health` answers `503` (mongoose down). When no server is selectable, a data route answers the sanitized `500` within the 5-second server-selection window; when the driver still holds an established socket, the operation waits up to the 10-second socket timeout and may answer the 15-second response deadline `503` first. | Healthy: the container probe targets liveness `GET /` | UptimeRobot email alert on `/health`; the `503` is not sent to Sentry |
 | MongoDB slow or degraded | `/health` may stay `200` while the ping succeeds; data routes can fail on `socketTimeoutMS` or the 15-second response deadline | Healthy | Sentry 500 events; no latency alert today (numeric SLOs out of scope, [#1407](https://github.com/antoinezanardi/goat-it-api/issues/1407)) |
+| Migration fails during deploy | The one-shot migration step exits non-zero; the API is not recreated and the old API keeps serving | Healthy: the previous container keeps running | The deploy job fails; `deploy-history.log` and `migration_changelog` show the last applied file; fix the migration, release, re-run, or restore the verified backup for destructive changes |
 | Swagger documentation probe stalled (only when `SWAGGER_ENABLED=true`) | `/health` answers `503` after the 1-second documentation timeout; production leaves the flag unset | Healthy | UptimeRobot email alert on `/health`; the probe is absent when Swagger is disabled |
 | Process crash or kill | The in-flight request fails; Docker restarts the API because the restart policy is `unless-stopped` | Briefly unhealthy, then healthy | An uncaught exception produces a Sentry event. A `SIGKILL` produces none, and a restart between two UptimeRobot checks can go unnoticed; the `docker inspect` restart count is available for manual inspection only, not as an alert. |
 | Host failure or reboot | Every endpoint is unreachable until Docker and the stacks restart; `unless-stopped` brings the containers back after boot | None while the host is down | UptimeRobot email alert; no API-side signal |

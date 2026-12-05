@@ -1,6 +1,6 @@
 # DATA — MongoDB collections, schemas, indexes, pipelines, migrations
 
-The persisted data model of the Goat It API: the two MongoDB collections and their published names, the Mongoose schemas and how they mirror the domain entities (required fields, optional fields, enums, localized subdocuments, bounds, schema options), the declared and missing indexes, the theme-to-question reference model and its application-enforced integrity, the aggregation pipelines that join themes, sample random questions and compute both stats facets, the document and insert-payload types plus the mappers that keep persistence types inside infrastructure, the absence of migration tooling and the schema-evolution policy that replaces it, and the single database connection with its atomic single-document write model. Checks verify that the code implements what `docs/data-model.md` records, and that the documented migration and index limitations are the only divergences.
+The persisted data model of the Goat It API: the two MongoDB collections and their published names, the Mongoose schemas and how they mirror the domain entities (required fields, optional fields, enums, localized subdocuments, bounds, schema options), the declared and missing indexes, the theme-to-question reference model and its application-enforced integrity, the aggregation pipelines that join themes, sample random questions and compute both stats facets, the document and insert-payload types plus the mappers that keep persistence types inside infrastructure, the versioned migration procedure and the schema-evolution policy, and the single database connection with its atomic single-document write model. Checks verify that the code implements what `docs/data-model.md` records, and that the documented migration and index limitations are the only divergences.
 
 **Decision doc:** `docs/data-model.md` (section `## GOAT audit decisions`). **Diff triggers:** see SKILL.md category index.
 
@@ -110,8 +110,8 @@ The persisted data model of the Goat It API: the two MongoDB collections and the
 
 ## 7. Migrations and schema evolution
 
-- **[DATA-37] Schema changes ship with a versioned migration procedure** — A migration tool or a versioned, repeatable migration procedure exists, and every schema change names its backfill, compatibility and consumer steps and runs through that procedure; a documented absence is a GAP, not a pass.
-  Evidence: `static` · Diff: ✓ · Target: reach · Severity: medium · Look: `package.json`, `scripts/**`, `src/contexts/**/infrastructure/persistence/mongoose/schemas/**` · Src: [4], project: docs/data-model.md
+- **[DATA-37] Schema changes ship with a versioned, reversible and exercised migration procedure** — A non-interactive migration runner and versioned migration files exist; `status` is a read-only preview; every schema change names its backfill, compatibility and consumer steps and runs through the procedure; every migration has a working `down`; a CI test applies the migrations to a disposable database, runs `up` twice to prove idempotency and runs `down`; the procedure and the migration log are documented; a documented absence is a GAP, not a pass.
+  Evidence: `static` · Diff: ✓ · Target: reach · Severity: medium · Look: `package.json`, `migrations/**`, `configs/migrations/**`, `scripts/ci/**`, `Dockerfile`, `src/contexts/**/infrastructure/persistence/mongoose/schemas/**` · Src: [4], [15], project: docs/migrations.md
 - **[DATA-38] Schema evolution stays backward-compatible by default** — New fields are optional or carry a safe default, a new required field ships only with a backfill plan, and a removed field is first made optional and left unread for a deprecation window; no code path silently transforms existing documents.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/contexts/**/infrastructure/persistence/mongoose/schemas/**`, `src/contexts/**/infrastructure/persistence/mongoose/mappers/**` · Src: [4], project: docs/data-model.md
 
@@ -138,3 +138,4 @@ The persisted data model of the Goat It API: the two MongoDB collections and the
 [12] Mongoose — Model: https://mongoosejs.com/docs/api/model.html (fetched 2026-11-04)
 [13] MongoDB — Aggregation Pipeline: https://www.mongodb.com/docs/manual/core/aggregation-pipeline/ (fetched 2026-11-04)
 [14] Mongoose — Connections: https://mongoosejs.com/docs/connections.html (fetched 2026-11-04)
+[15] migrate-mongo — https://github.com/seppevs/migrate-mongo — fetched 2026-12-04 (v14.0.7)

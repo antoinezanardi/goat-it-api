@@ -1,6 +1,6 @@
 # Data model
 
-The persisted MongoDB data model: collections, fields, indexes, references, aggregation pipelines, connection setup, topology and migration posture. Every claim cites a repository path that exists; known gaps are recorded under Migration posture.
+The persisted MongoDB data model: collections, fields, indexes, references, aggregation pipelines, connection setup, topology and migrations. Every claim cites a repository path that exists; known gaps are recorded under Migrations.
 
 ## Table of Contents
 
@@ -14,7 +14,7 @@ The persisted MongoDB data model: collections, fields, indexes, references, aggr
 - [References and integrity](#references-and-integrity)
 - [Aggregation pipelines](#aggregation-pipelines)
 - [Document types and insert payloads](#document-types-and-insert-payloads)
-- [Migration posture](#migration-posture)
+- [Migrations](#migrations)
 
 ## Audience
 
@@ -25,6 +25,7 @@ Contributors, reviewers and operators.
 - [architecture.md](architecture.md) — placement and persistence boundaries.
 - [performance.md](performance.md) — query plans and indexes.
 - [operations.md](operations.md) — runtime, release and backups.
+- [migrations.md](migrations.md) — versioned migrations, release path and migration log.
 
 ## Connection and bootstrap
 
@@ -39,7 +40,7 @@ Contributors, reviewers and operators.
 
 ## Collections
 
-Exactly two collections exist. `grep "collection:"` across `src/` matches only the two schema decorators below; the names are published constants (not inline strings):
+Exactly **two application** collections exist. The migration runner adds one infrastructure-only collection, `migration_changelog` (one document per applied file: `{ fileName, appliedAt, migrationBlock }`). It has no Mongoose schema and is never read by application code; the procedure is in [migrations.md](migrations.md). `grep "collection:"` across `src/` matches only the two schema decorators below; the names are published constants (not inline strings):
 
 | Collection | Constant | Published from |
 |---|---|---|
@@ -65,7 +66,7 @@ Schema: `src/contexts/question/infrastructure/persistence/mongoose/schemas/quest
 | `content.trivia` | `LocalizedTexts` (locale → string arrays) | optional |
 | `category` | String | required; enum `QUESTION_CATEGORIES = ["trivia", "lexicon", "riddle", "explanation"]` |
 | `cognitiveDifficulty` | String | required; enum `["easy", "medium", "hard"]` |
-| `isAdultContent` | Boolean | required; no default (every stored document carries it — see Migration posture) |
+| `isAdultContent` | Boolean | required; no default (every stored document carries it — see [Migrations](migrations.md)) |
 | `author` | `QuestionAuthorMongooseSchema` | required (`question-author.mongoose.schema.ts`) |
 | `author.role` | String | required; enum `QUESTION_AUTHOR_ROLES = ["admin", "game", "ai"]` |
 | `author.gameId` | `Types.ObjectId` | required when `author.role` is `game`; rejected on `admin`/`ai` |
@@ -106,7 +107,7 @@ Declared indexes (locked by the colocated schema specs):
 - `questions { themes.themeId: 1, status: 1 }` — compound index declared on the parent schema (`question.mongoose.schema.ts`), backing `countLiveByThemeId`, theme-filtered question lists and the indexed theme-stats local/foreign join.
 - Every collection also has the implicit `_id` index; no other index (compound, sparse, TTL) is declared anywhere. `questions.status` alone, `category`, `cognitiveDifficulty`, `author.role`, `isAdultContent` and the sort fields have no dedicated index — add one only after an `explain` measurement shows it is used.
 
-The previous standalone `questions.themes.themeId` index is no longer declared: the compound index above has it as a prefix. Mongoose never drops indexes, so an existing deployment keeps `themes.themeId_1` until it is dropped manually after the compound index is built.
+The previous standalone `questions.themes.themeId_1` index is dropped by the versioned migration `20261205081839-drop-redundant-theme-id-index.ts` after the compound `{ themes.themeId: 1, status: 1 }` index is confirmed; the compound remains. Mongoose never drops an index, so this is exactly the kind of change the migration procedure owns. Confirm with `db.questions.getIndexes()` after the deploy. The procedure is in [migrations.md](migrations.md).
 
 ## References and integrity
 
@@ -115,7 +116,7 @@ The previous standalone `questions.themes.themeId` index is no longer declared: 
   - Theme existence on assignment is validated through the published `FindQuestionThemeByIdUseCase` / `GetQuestionThemesByIdsOrThrowUseCase` (published surface register, `docs/architecture.md` §5.2).
   - Archive protection: `QuestionThemeReferencedByLiveQuestionsError` (409 via `GlobalExceptionFilter`) when the theme still has live questions; `CountLiveQuestionsByThemeIdUseCase` counts `pending + active` (`src/contexts/question/infrastructure/persistence/mongoose/repository/question.mongoose.repository.ts` `countLiveByThemeId`).
   - Question creation rejects archived themes via `ReferencedQuestionThemeArchivedError` (`docs/architecture.md` §5.3).
-  - The 3-theme maximum and 1-theme minimum are enforced by the conditional assignment writes; the domain read checks provide the fast error path. The schema `validate` functions reject out-of-range documents on Mongoose-validated writes (`create`/`save`/`validate`), but they are not update guards (`runValidators` is off) and direct driver inserts/restores bypass them; the conditional filters and the DTOs remain the authority for API writes (`docs/architecture.md` §5.5). A collection-level `$jsonSchema` validator would also reject direct driver writes; it is deferred to the versioned migration procedure tracked by #1412.
+  - The 3-theme maximum and 1-theme minimum are enforced by the conditional assignment writes; the domain read checks provide the fast error path. The schema `validate` functions reject out-of-range documents on Mongoose-validated writes (`create`/`save`/`validate`), but they are not update guards (`runValidators` is off) and direct driver inserts/restores bypass them; the conditional filters and the DTOs remain the authority for API writes (`docs/architecture.md` §5.5). A collection-level `$jsonSchema` validator would also reject direct driver writes; it is tracked separately in [#1566](https://github.com/antoinezanardi/goat-it-api/issues/1566). #1412 ships the versioned migration procedure, not the validators.
   - Cross-context consistency is deliberately best-effort (no distributed transaction, `docs/architecture.md` §5.5). Assignment and removal are conditional single-document writes: assignment filters on `_id`, the theme-not-assigned guard and the array-size bound; removal filters on `_id`, an existing non-primary assignment and the minimum-size bound. Primary assignment and promotion are single update pipelines that demote every other assignment in the same atomic write, so a reader never observes two primary themes. A no-match write returns `undefined` and the caller re-evaluates the stored state to surface the blocking invariant.
   - There is no hard delete: no repository method and no HTTP route deletes a question or theme. A manually deleted theme leaves an orphan reference; the question read throws `QuestionPersistenceMappingError` and the API answers 500 instead of a raw `TypeError`.
 
@@ -133,10 +134,10 @@ The previous standalone `questions.themes.themeId` index is no longer declared: 
 - Insert payloads: `QuestionMongooseInsertPayload = Parameters<Model<...>["create"]>[0]` and `QuestionThemeAssignmentMongooseInsertPayload = QuestionMongooseDocument["themes"][number]` (`question.mongoose.types.ts`). `createQuestionMongooseInsertPayloadFromContract` (`src/contexts/question/infrastructure/persistence/mongoose/mappers/question.mongoose.mappers.ts`) converts contract `themeId` strings to `ObjectId`s and `sourceUrls` sets to arrays; theme inserts pass the creation contract to `model.create` directly (`question-theme.mongoose.repository.ts`).
 - Writes are partial by design: `getCrushedDataForMongoPatchUpdate` flattens nested PATCH payloads into dot-notation `$set` fields, and Mongoose strips `undefined` keys, which is what makes the PATCH "omit ⇒ preserve" semantics work (`src/shared/infrastructure/persistence/mongoose/helpers/mongoose/mongoose.helpers.ts`).
 
-## Migration posture
+## Migrations
 
-- **No migration tooling exists.** Grep for migration tooling (`migrate`/`migration` across `package.json`, `scripts/`, `src/`, `docker/`) finds nothing: no migrate-mongo, no Mongoose migrations module, no dedicated scripts. The docker-compose database is disposable acceptance-test infrastructure (`docker/goat-it-api-acceptance-tests/docker-compose.yml`), and production MongoDB is external via env.
-- **Required-field compatibility — `questions.isAdultContent`.** The field was added as `required: true` with no default in `69444f71` (2026-09-25) and first shipped in v1.25.0 (2026-10-16), when the collection already existed. Both preproduction and production were verified to carry the field on every question, so no backfill was needed. A required field added to an existing collection must ship with a backfill (`$set` where the field is missing) or a safe default plus an aggregate read fallback: Mongoose defaults never apply to `aggregate()` results and `updateMany` never applies them. The versioned procedure is tracked by #1412.
-- **Read-contract compatibility — `questions.sourceUrls`.** The API now accepts only `http(s)` source URLs and re-validates the same shape on response (`zQuestionSourceUrls`). Preproduction and production were verified to contain only `http(s)` values, so no document needs a rewrite. A legacy non-`http(s)` value would fail the strict response DTO and answer 500 until it is corrected; any future tightening of a response-validated field follows the same check-then-record rule.
-- Consequently schema evolution relies on hand-coordinated data steps (a default, a backfill or both), and existing documents are never transformed in code. Adding or changing a schema field requires hand-coordinated changes to data, schema, mappers and consumers. Index changes follow the add-first / drop-manually rule recorded in Indexes: the declaration ships with the deployment, `autoIndex` builds it at startup, and a superseded index is dropped manually only after its replacement exists.
-- Indexes are declared only in the schemas (see Indexes) and built at application startup through `autoIndex`. Nothing reconciles production indexes beyond that startup build: an index change ships with the deployment that needs it, and a large build must be scheduled with the release. Mongoose never drops an index, so a superseded index is dropped manually after its replacement exists. The operational procedure is in [operations.md § Database index builds](operations.md#database-index-builds).
+The versioned procedure, commands, release path, backup and rollback rules, index strategy and migration log live in [migrations.md](migrations.md). The runner adds the infrastructure-only `migration_changelog` collection; application schema evolution always follows the four steps in that guide. The index build rules are in [operations.md § Database index builds](operations.md#database-index-builds).
+
+- **Required-field compatibility — `questions.isAdultContent`.** The field was added as `required: true` with no default in `69444f71` (2026-09-25) and first shipped in v1.25.0 (2026-10-16), when the collection already existed. Both preproduction and production were verified to carry the field on every question, so no backfill was needed. A required field added to an existing collection must ship with a backfill (`$set` where the field is missing) or a safe default plus an aggregate read fallback: Mongoose defaults never apply to `aggregate()` results and `updateMany` never applies them.
+- **Read-contract compatibility — `questions.sourceUrls`.** The API accepts only `http(s)` source URLs and re-validates the same shape on response (`zQuestionSourceUrls`); the strict response DTO remains the authority. One active question carried the legacy `ttps://` typo and is corrected by `20261205081838-fix-ttps-source-url.ts`. A legacy non-`http(s)` value would fail the strict response DTO and answer 500 until a migration corrects it; any future tightening of a response-validated field follows the same check-then-record rule.
+- Indexes are declared only in the schemas (see Indexes) and built at application startup through `autoIndex`. An index change ships with the deployment that needs it; a superseded index is dropped by a versioned migration after its replacement exists. Mongoose never drops an index, so nothing reconciles production indexes beyond the startup build and the recorded migrations.

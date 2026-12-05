@@ -245,6 +245,12 @@ importers:
       fastify:
         specifier: ^5.12.8
         version: 5.12.8
+      migrate-mongo:
+        specifier: ^14.0.7
+        version: 14.0.7(mongodb@7.9.1)
+      mongodb:
+        specifier: ^7.9.1
+        version: 7.9.1
       mongoose:
         specifier: ^9.13.1
         version: 9.13.1
@@ -4677,6 +4683,13 @@ packages:
   micromatch@4.0.8:
     resolution: {integrity: sha512-PXwfBhYu0hBCPw8Dn0E+WDYb7af3dSLVWKi3HGv84IdF4TyFoC0ysxFd0Goxw7nSv4T/PzEJQxsYsEiFCKo2BA==}
     engines: {node: '>=8.6'}
+
+  migrate-mongo@14.0.7:
+    resolution: {integrity: sha512-+p7XfJDNaXPTHeo7v/ldYmVLMy8xYda0KMXSqkMUzlVndS39rMGBQHfyLrdmOKMjgciWyWpjekXzRQuj1B7HqA==}
+    engines: {node: '>=20.0.0'}
+    hasBin: true
+    peerDependencies:
+      mongodb: ^4.4.1 || ^5.0.0 || ^6.0.0  || ^7.0.0
 
   mime-db@1.52.0:
     resolution: {integrity: sha512-sPU4uV7dYlvtWJxwwxHD0PuihVNiE7TyAbQ5SWxDCB9mUYvOgroQOwYQQOKPJ8CIbE+1ETVlOoK1UC2nU3gYvg==}
@@ -10390,6 +10403,12 @@ snapshots:
     dependencies:
       braces: 3.0.3
       picomatch: 2.3.2
+
+  migrate-mongo@14.0.7(mongodb@7.9.1):
+    dependencies:
+      cli-table3: 0.6.5
+      commander: 14.0.3
+      mongodb: 7.9.1
 
   mime-db@1.52.0: {}
 

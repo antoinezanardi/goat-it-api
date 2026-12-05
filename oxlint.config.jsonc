@@ -1311,6 +1311,21 @@
         ]
       }
     },
+    // ---- Override for migrations -----
+    {
+      "files": [
+        "**/migrations/**/*.ts",
+        "**/configs/migrations/**/*.js",
+        "**/scripts/ci/migrations/**/*.ts"
+      ],
+      "rules": {
+        "eslint/max-lines-per-function": "off",
+        "eslint/no-magic-numbers": "off",
+        "typescript/no-magic-numbers": "off",
+        "eslint/no-console": "off",
+        "unicorn/no-process-exit": "off"
+      }
+    },
     // ---- Override for scripts files -----
     {
       "files": [

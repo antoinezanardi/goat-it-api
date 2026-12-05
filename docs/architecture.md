@@ -32,6 +32,7 @@ Contributors, reviewers and agents.
 - [ci-cd.md](ci-cd.md) — branching, commits, hooks, pull requests, CI and deployment.
 - [release.md](release.md) — maintainer release checklist.
 - [scripts.md](scripts.md) — every `pnpm run` script, grouped by purpose.
+- [migrations.md](migrations.md) — versioned MongoDB migrations, release path and migration log.
 - [jsdoc.md](jsdoc.md) — JSDoc scope and concise-TSDoc style.
 - [unit-tests.md](unit-tests.md) — Vitest unit-test conventions per file type.
 - [acceptance-tests.md](acceptance-tests.md) — Cucumber, fixtures, payloads and step definitions.
@@ -53,7 +54,7 @@ This guide describes the **target** architecture. Any accepted exception is list
 
 | Term                    | Meaning                                                                                                                                 |
 |-------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| **Area**                | One of `src/app`, `src/contexts`, `src/infrastructure`, `src/shared`, `packages/schemas`, `tests`, `configs`, `scripts`.                |
+| **Area**                | One of `src/app`, `src/contexts`, `src/infrastructure`, `src/shared`, `packages/schemas`, `tests`, `configs`, `scripts`, `migrations`.                |
 | **Bounded context**     | A business boundary under `src/contexts/<context>/`, with `domain`, `application`, `infrastructure` and an optional `contracts` facade. |
 | **Layer**               | `domain`, `application` or `infrastructure` inside a context, or the matching `shared` layer.                                           |
 | **Port**                | A domain interface and its symbol token under `domain/repositories/`.                                                                   |
@@ -104,6 +105,7 @@ packages/schemas/                 # publishable facade re-exporting pure DTO sha
 configs/                          # lint, test, build, release and tool configuration
 scripts/                          # standalone repository tools
   ci/                             # CI-only helper scripts invoked by workflows and composite actions
+migrations/                       # versioned MongoDB migrations applied at deploy
 tests/{unit,shared,acceptance,mutation}/
 docs/                             # maintained documentation
 env/                              # environment files
@@ -142,16 +144,17 @@ Apply the first matching rule:
 5. **Reusable, context-free building block?** `src/shared/**`, following the shared-kernel layer rules and the two-context promotion rule.
 6. **Application shell?** `src/app/**` — root controller, app metadata, logger, shell service, global HTTP exception filter.
 7. **Test or test infrastructure?** Colocated `*.spec.ts`; shared faketories, mocks and helpers under `tests/`.
-8. **Tooling, configuration or documentation?** `configs/`, `scripts/` (standalone tools) or `scripts/ci/` (CI-only helpers invoked by workflows), `docs/`, `env/`, `docker/`, `.changeset/`, `.github/`, `.husky/`, `.opencode/`, `.agents/` or `.run/`.
+8. **Tooling, configuration or documentation?** `configs/`, `scripts/` (standalone tools) or `scripts/ci/` (CI-only helpers invoked by workflows), `docs/`, `migrations/`, `env/`, `docker/`, `.changeset/`, `.github/`, `.husky/`, `.opencode/`, `.agents/` or `.run/`.
 9. **Nothing fits?** Stop and propose the new boundary through an approved design. Do not invent a new top-level folder or a `misc` bucket.
 
 ### 2.3 Repository file classes
 
 | Location                                 | Responsibility                                                                                                                                                                                                         |
 |------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `configs/`                               | ESLint, Vitest, Stryker, Cucumber, SWC, TypeScript, Nest, Node, lint-staged, commitlint, semantic-release, Bruno and branch-name configuration (the Oxlint config lives at the repository root, `oxlint.config.jsonc`; semantic-release discovers the repository config through the root `release.config.ts`) |
+| `configs/`                               | ESLint, Vitest, Stryker, Cucumber, SWC, TypeScript, Nest, Node, lint-staged, commitlint, semantic-release, Bruno, branch-name and `migrate-mongo` configuration (the Oxlint config lives at the repository root, `oxlint.config.jsonc`; semantic-release discovers the repository config through the root `release.config.ts`) |
 | `scripts/`                               | Standalone maintenance and validation scripts (`check-eslint-rules`, `check-oxlint-rules`, branch/PR/release helpers)                                                                                                  |
-| `scripts/ci/`                            | CI-only helper scripts (bash or TypeScript) invoked by workflows and composite actions; a `run:` block longer than 15 lines or embedding a heredoc/multi-line embedded program delegates to them; smaller inline orchestration stays in the workflow  |
+| `scripts/ci/`                            | CI-only helper scripts (bash or TypeScript) invoked by workflows and composite actions, including the migration test harness, the migration TypeScript check and the image smoke; a `run:` block longer than 15 lines or embedding a heredoc/multi-line embedded program delegates to them; smaller inline orchestration stays in the workflow  |
+| `migrations/`                            | Versioned, immutable MongoDB migrations (`<timestamp>-<slug>.ts`), run by `migrate-mongo` at deploy and never imported by application code.                                                                               |
 | `docs/`                                  | Maintained documentation, including this guide and the local (git-ignored) agent workflow artifacts under `docs/superpowers/`                                                                                          |
 | `configs/bruno/`                         | Bruno API collection (`configs/bruno/Goat It/`)                                                                                                                                                                        |
 | `env/`                                   | `.env.example` and `.env.test` (tracked); other `.env*` files are local-only and git-ignored |
@@ -419,7 +422,7 @@ This is a deliberate partnership, not a general license. `QuestionModule` import
 - TypeScript structural assignability at the mapper call sites and acceptance tests cover the runtime contract. No dedicated pure-contract specs.
 - **Index ownership:** the context that owns a MongoDB collection owns its indexes. An index is declared only in the owning context's Mongoose schema; a cross-context `$lookup` consumer requests the index from the owner and never declares it in its own module. The path zones in §12.1 enforce the schema-import boundary.
 - **Index builds:** `DEFAULT_MONGOOSE_SCHEMA_OPTIONS` enables `autoIndex`, so missing indexes are built at application startup. Index declarations are authoritative; an index change ships with the deployment that needs it.
-- **Index changes:** measure the query plan with `explain` before adding an index; do not add speculative indexes. Mongoose never drops an index, so removing a declaration does not remove an existing index — drop the superseded index manually after the replacement is built. The deployment procedure is in [operations.md § Database index builds](operations.md#database-index-builds).
+- **Index changes:** measure the query plan with `explain` before adding an index; do not add speculative indexes. Mongoose never drops an index, so removing a declaration does not remove an existing index — drop it through a versioned migration or the documented manual step. The deployment procedure is in [operations.md § Database index builds](operations.md#database-index-builds).
 
 > Both contexts share one MongoDB deployment. Cross-context `$lookup` is accepted; collection and field names are published in `contracts/persistence` and covered by acceptance tests. Revisit only if the database is split or the join becomes a measurable performance bottleneck.
 
@@ -790,6 +793,7 @@ Package bans use ESLint core `no-restricted-imports` in scoped flat-config block
 | Exception                                                                                       | Rule                                              | Removal condition                                                                                       |
 |-------------------------------------------------------------------------------------------------|---------------------------------------------------|---------------------------------------------------------------------------------------------------------|
 | `shared/infrastructure` localization middleware imports `src/infrastructure` `AppConfigService` | Accepted because there is one infrastructure area | A second infrastructure area appears; then move the middleware or introduce a narrow shared-owned token |
+| Root `migrations/` directory                                                                    | Approved top-level exception (#1412): the runner's default layout and the Docker `COPY` are simpler at the root, and the directory holds no application code | The runner supports a nested default layout without extra configuration |
 
 Every accepted exception MUST name a removal condition. Do not add a silent exception to the guide. Non-boundary lint disables are tracked by the lint policy, not this register.
 

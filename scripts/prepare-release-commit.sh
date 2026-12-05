@@ -43,8 +43,9 @@ mv "${CHANGELOG_SECTION_PATH}.tmp" "$CHANGELOG_SECTION_PATH"
 mv "${CHANGELOG_PATH}.tmp" "$CHANGELOG_PATH"
 
 pnpm pkg set "version=${RELEASE_VERSION}"
+pnpm run script:update-migrations-log-release
 
-git add "$CHANGELOG_PATH" "$MANIFEST_PATH"
+git add "$CHANGELOG_PATH" "$MANIFEST_PATH" "docs/migrations.md"
 git add -A .changeset packages/schemas
 
 if git diff --cached --quiet; then
