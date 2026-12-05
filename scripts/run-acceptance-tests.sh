@@ -2,11 +2,13 @@
 # -----------------------------------------------------------------------------
 # run-acceptance-tests.sh
 #
-# Runs the acceptance suite in three phases against the built application:
-#   1. the standard profile, which excludes @rate-limit-429 and @health-failure;
-#   2. the serial low-limit profile, which selects only @rate-limit-429 with a
+# Runs the versioned migration test, then the acceptance suite in three phases
+# against the built application:
+#   1. the versioned migration test against disposable databases;
+#   2. the standard profile, which excludes @rate-limit-429 and @health-failure;
+#   3. the serial low-limit profile, which selects only @rate-limit-429 with a
 #      2-requests-per-minute default tier;
-#   3. the serial health-failure profile, which selects only @health-failure and
+#   4. the serial health-failure profile, which selects only @health-failure and
 #      injects a one-shot MongoDB ping failure.
 #
 # A scoped invocation runs all three phases in order and passes the selector to
@@ -151,6 +153,8 @@ run_health_failure_phase() {
 if [[ "$skip_build" == false ]]; then
   pnpm run build
 fi
+
+pnpm run test:migrations
 
 if [[ "$user_tags_expression" == "$rate_limit_tag" ]]; then
   run_rate_limit_phase ${passthrough_arguments[@]+"${passthrough_arguments[@]}"}

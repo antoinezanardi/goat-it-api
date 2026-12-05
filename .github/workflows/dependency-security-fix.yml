@@ -1,0 +1,51 @@
+name: 🛡️ Dependency Security Fix Workflow
+
+on:
+  schedule:
+    - cron: "0 */3 * * *"
+  workflow_dispatch:
+    inputs:
+      dry_run:
+        description: "Report only; do not push, open a pull request or open an issue"
+        type: boolean
+        default: false
+
+concurrency:
+  group: dependency-security-fix
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  fix-dependencies:
+    name: Fix Dependency Advisories 🛡️
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - name: Checkout develop 📡
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
+        with:
+          ref: develop
+          persist-credentials: false
+
+      - name: Install project 📦
+        uses: ./.github/actions/install-project
+
+      - name: Prepare dependency fix 🛡️
+        id: prepare
+        shell: bash
+        env:
+          DRY_RUN: ${{ inputs.dry_run }}
+        run: bash scripts/ci/prepare-dependency-fix.sh
+
+      - name: Publish dependency fix 🛡️
+        if: ${{ inputs.dry_run != true }}
+        shell: bash
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDENCY_BOT_TOKEN }}
+          STATUS: ${{ steps.prepare.outputs.status }}
+          SUMMARY_PATH: ${{ steps.prepare.outputs.summary_path }}
+          BRANCH: ${{ steps.prepare.outputs.branch }}
+          TITLE: ${{ steps.prepare.outputs.title }}
+        run: bash scripts/ci/publish-dependency-fix.sh

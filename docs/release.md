@@ -21,6 +21,7 @@ Maintainers preparing a release.
 
 - [ci-cd.md](ci-cd.md) — release automation, rulesets and break-glass procedure.
 - [operations.md](operations.md) — release and rollback contract.
+- [migrations.md](migrations.md) — versioned migrations and the release path.
 - [scripts.md](scripts.md) — release scripts.
 - [schemas-package.md](schemas-package.md) — `@goat-it/schemas` release lifecycle, changeset decisions and publication channels.
 
@@ -99,6 +100,7 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
 - the GitHub release exists with the expected notes;
 - the production image is published with the release tag and `latest`, and the staging image with `develop`;
 - the production deployment and its liveness health check are green;
+- the preproduction and production deploy logs show the one-shot migration step before the API was recreated; `migration_changelog` contains one row per applied migration ([migrations.md](migrations.md#tool-and-layout));
 - the root endpoint reports the released version in its metadata;
 - when the release commit contains a `@goat-it/schemas` version bump, that stable version is published under the `latest` dist-tag; the `beta` channel carries the develop snapshot;
 - the `chore: sync release v<version> from main` pull request into `develop` was created and merged
@@ -109,6 +111,8 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
 ### 5. Keep the release tag as the rollback target
 
 The release tag is the rollback reference. Until the infra cutover, the release pipeline deploys through the legacy SSH update path; the target `goat-it-infra` runtime deploys the tag from its private runbook and verifies `/health`. After either path, verify `GET /` and `GET /health`. The previous-tag lookup and the rollback contract are in [operations.md § Release and rollback](operations.md#release-and-rollback). Do not use a mutable `latest` or `develop` tag as the rollback target.
+
+Rolling the image back does not revert migrations. The previous image must tolerate the migrated data (expand/contract); destructive migrations require the verified backup/restore path in [migrations.md § Failure and rollback](migrations.md#failure-and-rollback).
 
 The registry does not enforce tag immutability: re-running the release-triggered workflow rebuilds the image and can repoint the release tag. Do not re-run a published release; create a new patch release instead.
 
