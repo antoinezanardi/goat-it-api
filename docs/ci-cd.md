@@ -33,6 +33,7 @@ Contributors, maintainers and release operators.
 - [release.md](release.md) — maintainer release checklist.
 - [scripts.md](scripts.md) — every `pnpm run` script.
 - [operations.md](operations.md) — runtime, health and rollback contract.
+- [migrations.md](migrations.md) — versioned migrations and release path.
 - [schemas-package.md](schemas-package.md) — `@goat-it/schemas` versioning, channels and size budgets.
 
 ## Branching
@@ -78,7 +79,7 @@ Never bypass the hooks with `--no-verify`.
 
 - Keep pull requests small and single-purpose.
 - Target `develop`; `main` is reserved for releases. The only PR allowed to target `main` is the release PR from `develop`.
-- The description must include the summary, the testing steps and any migration or configuration notes.
+- The description must include the summary, the testing steps and any migration or configuration notes, including the data, compatibility and consumer steps of a schema change.
 - Apply the label matching the change type (`feat`, `fix`, `docs`, `chore`, …).
 - PR titles targeting `develop` are validated against the Conventional Commits regex by `lint-pr-name-into-develop.yml`:
   `^(?<type>build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\((?<scope>[\w-]+)\))?(?<breaking>!)?(?<subject>:\s.+)$`.
@@ -148,10 +149,10 @@ audit log, so the pull request or issue carrying the break-glass record is the a
 | `code-ql`               | —            | CodeQL analysis for JavaScript/TypeScript (`github/codeql-action`).                                    |
 | `lint-workflows`        | —            | Lint the GitHub Actions workflows with ActionLint.                                                     |
 | `install`               | —            | Install pnpm, Node and project dependencies.                                                           |
-| `docker-builds`         | —            | Run the `.dockerignore` and Dockerfile pin guards, then build the Docker image for `linux/amd64` and `linux/arm64` (no push). |
+| `docker-builds`         | —            | Run the `.dockerignore` and Dockerfile pin guards, then build the Docker image for `linux/amd64` and `linux/arm64` (no push); the amd64 leg loads the image and runs `scripts/ci/migrations-image-smoke.sh`. |
 | `build`                 | `install`    | Typecheck, build the NestJS application and verify `dist/main.js`.                                     |
 | `build-schemas-package` | `install`    | Typecheck `@goat-it/schemas`, build it with tsdown, verify generated exports, enforce size budgets through `scripts/check-schemas-package-size.ts`, validate the packed tarball in a throwaway consumer through `scripts/ci/validate-schemas-package-consumer.ts`, enforce the `@goat-it/schemas` changeset against the pull request base through `scripts/check-schemas-tarball-changeset.ts` and report the published-beta drift through `scripts/check-schemas-tarball.ts`, then upload the size report and `dist/`. |
-| `lint-codebase`         | `install`    | Run Oxlint and ESLint, plus the Oxlint rule inventory and linter option-parity checks, the ESLint rule coverage check, the workflow run-body expression check and the tracked-env-file guard. |
+| `lint-codebase`         | `install`    | Run Oxlint and ESLint, plus the Oxlint rule inventory and linter option-parity checks, the ESLint rule coverage check, the workflow run-body expression check, the migration TypeScript check and the tracked-env-file guard. |
 | `audit-dependencies`    | `install`    | Run `pnpm audit --prod --audit-level=low`, the full-tree `pnpm audit --audit-level=high` and the production license allowlist check. |
 | `unit-tests`            | `install`    | Run `pnpm run test:unit:cov` and export test/coverage counts.                                          |
 | `mutation-tests`        | `install`    | Run `pnpm run test:mutation:ci`, publish to the Stryker Dashboard and upload reports.                  |
@@ -166,7 +167,7 @@ The `acceptance-tests` composite action (`.github/actions/acceptance-tests/actio
 
 1. Install project dependencies.
 2. `pnpm run docker:acceptance-tests:start` to start the MongoDB test containers and wait for the declared healthcheck (`docker compose up --wait`).
-3. `pnpm run test:acceptance`, which builds once and runs both Cucumber phases through `scripts/run-acceptance-tests.sh` from `configs/cucumber/cucumber.config.ts`: the `default` profile (standard phase) and the serial `lowLimit` profile selecting `@rate-limit-429`.
+3. `pnpm run test:acceptance`, which builds once, runs the versioned migration test (`pnpm run test:migrations`) against the disposable `goat-it-migrations-test`/`goat-it-migrations-fixture` databases, then runs both Cucumber phases through `scripts/run-acceptance-tests.sh` from `configs/cucumber/cucumber.config.ts`: the `default` profile (standard phase) and the serial `lowLimit` profile selecting `@rate-limit-429`. The migration test never touches `goat-it-test`.
 4. Transform both JUnit reports into the aggregated `CUCUMBER_SCENARIOS_COUNT` environment variable and expose the scenario count as an output.
 5. Upload the acceptance reports and logs as artifacts (retention: 2 days).
 6. Fail the job if the acceptance run failed.
@@ -180,6 +181,7 @@ The `acceptance-tests` composite action (`.github/actions/acceptance-tests/actio
 - **Tracked env files.** `scripts/check-tracked-env-files.sh` (exposed as `pnpm run check:tracked-env-files`) fails when the index contains any `.env*` path other than `env/.env.example` and `env/.env.test`; it runs in the `lint-codebase` composite action and in the pre-commit hook.
 - **Least-privilege permissions and tokens.** Every workflow declares a top-level `permissions: contents: read` block. Jobs add only the scopes they need: CodeQL adds `actions: read` and `security-events: write`; SonarCloud adds `pull-requests: write`; PR hygiene jobs add `issues: write` and `pull-requests: write`; the schemas publication adds `id-token: write`. The release-PR, release-guard and release-commit PR automation uses `SEMANTIC_RELEASE_TOKEN` (PAT) because a `GITHUB_TOKEN`-authored pull request does not trigger `pull_request` workflows and semantic-release verifies push access even in dry-run mode; each job keeps only `contents: read`. The PAT needs `contents: write` for the tag push, the GitHub release and the automation branch pushes, `pull-requests: write` for PR create/edit/close and auto-merge, and `issues: write` for labels and assignees (also recorded in [Secrets and environments](#secrets-and-environments)). The repository-level `can_approve_pull_request_reviews` setting is `false` and the default workflow-token permission is `read`, so a workflow cannot create or approve pull requests with `GITHUB_TOKEN`. Tokens are never exported at workflow or job scope: `GITHUB_TOKEN` and `SEMANTIC_RELEASE_TOKEN` are bound to the individual steps that call `gh`, semantic-release, the changelog script or the release-commit push, so third-party actions in the same job never inherit them.
 - **No expressions in shell bodies.** `pnpm run check:workflows:expressions` (part of `pnpm run lint`, run by the `lint-codebase` job) fails when a `${{ … }}` expression appears inside a `run:` body in `.github/workflows/**` or `.github/actions/**`. Workflow values reach the shell through `env:` and quoted variables instead, which removes the template-injection path from the deploy, Docker and publication jobs.
+- **Migration TypeScript guard.** `pnpm run lint` also runs `check:migrations:typescript`, so a `.js`, `.mjs` or `.cjs` file under `migrations/**` or `scripts/ci/migrations/**` fails CI.
 - **Install-time supply-chain policy.** `pnpm-workspace.yaml` sets `minimumReleaseAge: 4320` (3 days, in minutes), `minimumReleaseAgeStrict: true`, `trustPolicy: no-downgrade` with a one-year ignore window, `blockExoticSubdeps: true`, `strictDepBuilds: true`, `autoDedupe: true` and `skills.dirs: []`. `trustLockfile` stays `false`, so every `pnpm install --frozen-lockfile` re-verifies the loaded lockfile against the age, trust and exotic-source policies. The `node_modules` cache is keyed on `pnpm-lock.yaml`, `pnpm-workspace.yaml`, both `package.json` files and `configs/node/.node-version`, so a manifest, lockfile, install-policy or Node change forces a fresh verified install. No `.npmrc` exists: install policy lives in the workspace file, and `.npmrc` is reserved for auth, registry, TLS and proxy settings. The settings and their rationale are in [dependencies.md § Install-time supply-chain policy](dependencies.md#install-time-supply-chain-policy).
 - **Dependency audit.** `.github/actions/audit-dependencies` installs the project, runs `pnpm dedupe --check` (a dedupable entry blocks), `pnpm audit --prod --audit-level=low` (any production advisory blocks), `pnpm audit --audit-level=high` (high or critical development advisories block), `pnpm audit deprecations` (any deprecated package in the full tree blocks), `pnpm audit engines` (any package incompatible with the Node version from `configs/node/.node-version` or the supported platforms blocks) and finally the license check. The `audit-dependencies` job fails the build on any result. The scoped overrides and the accepted development findings are recorded in [dependencies.md](dependencies.md).
 - **Scheduled audit.** `scheduled-dependency-audit.yml` runs every Monday at 05:00 UTC (and on `workflow_dispatch`) from the default branch. It repeats every blocking audit and writes the full dependency tree advisory counts to the job summary as a non-blocking report through `scripts/report-dependency-audit.sh`, which prints the same Markdown to standard output when `GITHUB_STEP_SUMMARY` is empty.
@@ -295,6 +297,7 @@ The application workflows publish images and run the post-deploy gate. The host 
 - Trigger: push to `develop`.
 - Docker images are published with the `develop` tag for `linux/amd64` and `linux/arm64` in the `Docker Image Staging` environment, which allows only the `develop` branch.
 - After publication, the `deploy-to-preproduction` job connects to the preproduction server over SSH and runs the remote update script. It uses the `PREPRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PREPRODUCTION_SERVER_SSH_USER`, `PREPRODUCTION_SERVER_SSH_ADDRESS`, `PREPRODUCTION_SERVER_KNOWN_HOSTS` and `PREPRODUCTION_UPDATE_SCRIPT_FULL_PATH` secrets.
+- The API image contains the migration runner and `migrations/`; the private `goat-it-infra` deploy runs the one-shot migration step before recreating the API, after a verified backup. A failed migration leaves the previous API running ([migrations.md](migrations.md), [operations.md](operations.md#database-migrations-at-deploy)).
 - After the deploy, it probes `PREPRODUCTION_API_URL` with the post-deploy health check.
 - The workflow is named "Deploy To Staging"; the target server is the preproduction one.
 
@@ -303,6 +306,7 @@ The application workflows publish images and run the post-deploy gate. The host 
 - Trigger: GitHub `release: created` event (a release is created by semantic-release when `main` is updated).
 - Docker images are published with the release tag and `latest` for `linux/amd64` and `linux/arm64` in the `Docker Image Production` environment, which allows the `main` branch and release tags matching `v*`.
 - After publication, the `deploy-to-production` job connects to the production server over SSH and runs the remote update script using the `PRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PRODUCTION_SERVER_SSH_USER`, `PRODUCTION_SERVER_SSH_ADDRESS`, `PRODUCTION_SERVER_KNOWN_HOSTS` and `PRODUCTION_UPDATE_SCRIPT_FULL_PATH` secrets.
+- The API image contains the migration runner and `migrations/`; the private `goat-it-infra` deploy runs the one-shot migration step before recreating the API, after a verified backup. A failed migration leaves the previous API running ([migrations.md](migrations.md), [operations.md](operations.md#database-migrations-at-deploy)).
 - After the deploy, it probes `PRODUCTION_API_URL` with the post-deploy health check.
 
 The shared `deploy` composite action validates that `strict-host-key-checking` is `yes` or `no` and defaults it to `yes`. When strict checking is enabled, `known-hosts` is required; the action writes it to `~/.ssh/known_hosts` and connects with `StrictHostKeyChecking=yes`. Passing `strict-host-key-checking: "no"` explicitly keeps the legacy behavior for an environment without known hosts. The action always cleans up the key material.
@@ -326,7 +330,7 @@ After the SSH deploy step, staging and production run `.github/actions/health-ch
 - only HTTP `200` passes; other statuses, timeouts and connection errors retry;
 - the step fails the deployment job after the last failed attempt.
 
-The probe targets the root liveness URL (`GET /`). It proves the deployed process answers; it does not prove MongoDB readiness, verify a build SHA or roll back automatically. The manual rollback procedure is in [operations.md § Release and rollback](operations.md#release-and-rollback); automatic rollback is [#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408). See [operations.md § Post-deploy smoke verification](operations.md#post-deploy-smoke-verification) for the operational contract.
+The probe targets the root liveness URL (`GET /`). It proves the deployed process answers; it does not prove MongoDB readiness, verify a build SHA or roll back automatically. A migration failure happens before the API is recreated and surfaces as a failed deploy step, so the health probe is unchanged. The manual rollback procedure is in [operations.md § Release and rollback](operations.md#release-and-rollback); automatic rollback is [#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408). See [operations.md § Post-deploy smoke verification](operations.md#post-deploy-smoke-verification) for the operational contract.
 
 ## Schemas package publication
 

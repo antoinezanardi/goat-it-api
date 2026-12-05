@@ -6,6 +6,7 @@ import { ESLINT_UNIT_TESTS_MOCKS_FLAT_CONFIG } from "./configs/eslint/flat-confi
 import { ESLINT_DECORATORS_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-decorators.flat-config";
 import { ESLINT_IGNORES } from "./configs/eslint/eslint.constants";
 import { ESLINT_CONFIG_FILES_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-config-files.flat-config";
+import { ESLINT_MIGRATIONS_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-migrations.flat-config";
 import { ESLINT_CONTROLLERS_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-controllers.flat-config";
 import { ESLINT_GLOBAL_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-global.flat-config";
 import { ESLINT_IMPORT_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-import.flat-config";
@@ -34,6 +35,7 @@ const ESLINT_FLAT_CONFIGS: Linter.Config[] = [
   ESLINT_TYPESCRIPT_FLAT_CONFIG,
   ESLINT_STYLISTIC_FLAT_CONFIG,
   ESLINT_CONFIG_FILES_FLAT_CONFIG,
+  ESLINT_MIGRATIONS_FLAT_CONFIG,
   ESLINT_UNIT_TESTS_FLAT_CONFIG,
   ESLINT_MODULES_FLAT_CONFIG,
   ESLINT_CONTROLLERS_FLAT_CONFIG,

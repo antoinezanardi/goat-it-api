@@ -74,6 +74,8 @@ COPY --chown=node:node package.json ./
 COPY --chown=node:node --from=build /app/node_modules node_modules/
 COPY --chown=node:node --from=build /app/dist dist/
 COPY --chown=node:node public/ public/
+COPY --chown=node:node configs/migrations ./configs/migrations
+COPY --chown=node:node migrations ./migrations
 
 HEALTHCHECK --interval=30s --timeout=5s --start-period=10s --retries=3 \
   CMD wget --no-verbose --tries=1 -O /dev/null http://127.0.0.1:${SERVER_PORT}/ || exit 1
