@@ -8,9 +8,9 @@ import { getSwaggerUrl } from "@src/infrastructure/api/server/swagger/helpers/sw
 import type { HealthCheckResult, HealthIndicatorResult } from "@nestjs/terminus";
 
 /**
- * Runs the readiness probes exposed by the health endpoint: the Mongo connection and the Swagger documentation page.
+ * Runs the readiness probes exposed by the health endpoint: the Mongo connection and, when Swagger is enabled, the documentation page.
  *
- * Both probes must pass; a failing probe becomes a 503 with a generic message so the response does not leak which dependency is down.
+ * Every configured probe must pass; a failing probe becomes a 503 with a generic message so the response does not leak which dependency is down.
  */
 @Injectable()
 export class HealthService {
@@ -22,16 +22,19 @@ export class HealthService {
   ) {}
 
   /**
-   * Runs every probe and returns their combined result.
+   * Runs every configured probe and returns their combined result.
    *
    * @throws `ServiceUnavailableException` when at least one probe fails, always with the same message; any other error is rethrown unchanged.
    */
   public async checkAppHealth(): Promise<HealthCheckResult> {
+    const docsHealthIndicator = async(): Promise<HealthIndicatorResult<typeof DOCS_ENDPOINT_HEALTH_KEY>> => this.checkGoatItDocs();
+    const healthIndicators = [
+      async(): Promise<HealthIndicatorResult<typeof MONGOOSE_HEALTH_KEY>> => this.checkMongooseConnection(),
+      ...(this.appConfig.isSwaggerEnabled ? [docsHealthIndicator] : []),
+    ];
+
     try {
-      return await this.healthCheckService.check([
-        async(): Promise<HealthIndicatorResult<typeof MONGOOSE_HEALTH_KEY>> => this.checkMongooseConnection(),
-        async(): Promise<HealthIndicatorResult<typeof DOCS_ENDPOINT_HEALTH_KEY>> => this.checkGoatItDocs(),
-      ]);
+      return await this.healthCheckService.check(healthIndicators);
     } catch(error) {
       if (error instanceof ServiceUnavailableException) {
         throw new ServiceUnavailableException(HEALTH_CHECK_UNAVAILABLE_MESSAGE);

@@ -3,9 +3,11 @@ import { expect } from "expect";
 import { z } from "zod";
 
 import { QUESTION_DTO } from "@question/application/dto/question/question.dto.shape";
+import { isQuestionAuthorRole, isQuestionCategory, isQuestionCognitiveDifficulty, isQuestionStatus } from "@question/domain/rules/question.rules";
 
 import { QUESTION_AUTHOR_DATATABLE_ROW_SCHEMA, QUESTION_CONTENT_DATATABLE_ROW_SCHEMA, QUESTION_CONTENT_TRIVIA_DATATABLE_ROW_SCHEMA, QUESTION_DATATABLE_ROW_SCHEMA, QUESTION_REJECTION_DATATABLE_ROW_SCHEMA, QUESTION_THEME_ASSIGNMENT_DATATABLE_ROW_SCHEMA } from "@acceptance-features/step-definitions/contexts/question/public/datatables/question.datatables.schemas";
 import { expectAllQuestionsToHaveField, expectAllQuestionsToHaveThemeId, expectQuestionThemeAssignmentsDtoToMatch, expectQuestionAuthorDtoToMatch, expectQuestionContentDtoToMatch, expectQuestionDtoToMatch, expectQuestionRejectionDtoToMatch, findQuestionByIdOrThrow } from "@acceptance-features/step-definitions/contexts/question/public/helpers/question.steps.helpers";
+import { ensureStepValueIsOneOf } from "@acceptance-features/step-definitions/shared/step-value/helpers/step-value.steps.helpers";
 
 import { validateDataTableAndGetFirstRow, validateDataTableAndGetRows } from "@acceptance-support/helpers/datatable.helpers";
 
@@ -155,6 +157,7 @@ Then(/^the response should contain up to (?<questionsCount>\d+) questions$/u, fu
 });
 
 Then(/^all returned questions should have status "(?<status>[^"]+)"$/u, function(this: GoatItWorld, status: string): void {
+  ensureStepValueIsOneOf(status, isQuestionStatus, "question status");
   const questions = this.expectLastResponseJson<QuestionDto[]>(z.array(QUESTION_DTO));
 
   expectAllQuestionsToHaveField(questions, "status", status);
@@ -168,12 +171,14 @@ Then(/^the response should not contain a question with id "(?<id>[^"]+)"$/u, fun
 });
 
 Then(/^all returned questions should have category "(?<category>[^"]+)"$/u, function(this: GoatItWorld, category: string): void {
+  ensureStepValueIsOneOf(category, isQuestionCategory, "question category");
   const questions = this.expectLastResponseJson<QuestionDto[]>(z.array(QUESTION_DTO));
 
   expectAllQuestionsToHaveField(questions, "category", category);
 });
 
 Then(/^all returned questions should have cognitive difficulty "(?<cognitiveDifficulty>[^"]+)"$/u, function(this: GoatItWorld, cognitiveDifficulty: string): void {
+  ensureStepValueIsOneOf(cognitiveDifficulty, isQuestionCognitiveDifficulty, "question cognitive difficulty");
   const questions = this.expectLastResponseJson<QuestionDto[]>(z.array(QUESTION_DTO));
 
   expectAllQuestionsToHaveField(questions, "cognitiveDifficulty", cognitiveDifficulty);
@@ -186,6 +191,7 @@ Then(/^all returned questions should have theme id "(?<themeId>[^"]+)"$/u, funct
 });
 
 Then(/^all returned questions should have author role "(?<authorRole>[^"]+)"$/u, function(this: GoatItWorld, authorRole: string): void {
+  ensureStepValueIsOneOf(authorRole, isQuestionAuthorRole, "question author role");
   const questions = this.expectLastResponseJson<QuestionDto[]>(z.array(QUESTION_DTO));
 
   expect(questions.length).toBeGreaterThan(0);

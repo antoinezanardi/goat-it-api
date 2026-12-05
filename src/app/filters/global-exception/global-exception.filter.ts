@@ -10,12 +10,11 @@ import {
   Logger,
   NotFoundException,
   PayloadTooLargeException,
-  ServiceUnavailableException,
   UnsupportedMediaTypeException,
 } from "@nestjs/common";
 import { ZodError } from "zod";
 
-import { captureServerError } from "@src/infrastructure/api/observability/sentry/helpers/sentry.helpers";
+import { captureServerError } from "@src/infrastructure/api/observability/sentry/helpers/sentry/sentry.helpers";
 
 import { GENERIC_INTERNAL_SERVER_ERROR_BODY, NON_ERROR_THROWN, SENTRY_CAPTURE_FAILED_LOG_MESSAGE, UNKNOWN_SENTRY_CONTEXT_VALUE } from "@app/filters/global-exception/constants/global-exception.constants";
 import { getErrorStackFrames } from "@app/filters/global-exception/helpers/error-stack/error-stack.helpers";
@@ -45,7 +44,7 @@ import type { SentryReportableRequest } from "@app/filters/global-exception/glob
 /**
  * Single composition point that turns any thrown value into the HTTP response.
  *
- * Known Fastify body-parser and handler-timeout errors are mapped to curated 400, 413, 415 and 503 envelopes, keyed only on
+ * Known Fastify body-parser errors are mapped to curated 400, 413 and 415 envelopes, keyed only on
  * their Fastify error code; Zod validation errors and unrelated `HttpException`s are forwarded as they are; a response
  * serialization failure is reported and answered with the generic 500; known domain errors are mapped to 404, 400 or 409
  * through a class-name table; everything else is reported to the error tracker, emitted as a structured `request.error`
@@ -74,7 +73,6 @@ export class GlobalExceptionFilter implements ExceptionFilter {
     FST_ERR_CTP_INVALID_CONTENT_LENGTH: (): HttpException => new BadRequestException("Invalid request body"),
     FST_ERR_CTP_BODY_TOO_LARGE: (): HttpException => new PayloadTooLargeException("Request body is too large"),
     FST_ERR_CTP_INVALID_MEDIA_TYPE: (): HttpException => new UnsupportedMediaTypeException("Unsupported Media Type"),
-    FST_ERR_HANDLER_TIMEOUT: (): HttpException => new ServiceUnavailableException("Request timed out"),
   };
 
   private readonly logger = new Logger(GlobalExceptionFilter.name);

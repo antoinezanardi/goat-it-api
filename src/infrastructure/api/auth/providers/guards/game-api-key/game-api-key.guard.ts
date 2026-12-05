@@ -3,7 +3,7 @@ import {
   Logger,
 } from "@nestjs/common";
 
-import { canActivateApiKeyGuardHandler } from "@src/infrastructure/api/auth/helpers/auth.helpers";
+import { canActivateApiKeyGuardHandler } from "@src/infrastructure/api/auth/helpers/auth/auth.helpers";
 import { AppConfigService } from "@src/infrastructure/api/config/providers/services/app-config.service";
 
 import type {

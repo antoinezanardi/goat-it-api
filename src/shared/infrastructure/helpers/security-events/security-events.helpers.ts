@@ -70,7 +70,7 @@ function logRequestErrorEvent(logger: LoggerService, context: RequestErrorSecuri
     status: SECURITY_EVENT_STATUS.requestError,
     route: context.route,
     errorClass: context.errorClass,
-    ...context.stack !== undefined && { stack: context.stack },
+    ...(context.stack !== undefined && { stack: context.stack }),
   }, SECURITY_EVENT_MESSAGE.requestError);
 }
 

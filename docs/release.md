@@ -1,9 +1,30 @@
 # Release a Version
 
-Maintainer procedure for publishing a version of the Goat It API. The automation internals live in
-[ci-cd.md](ci-cd.md); the ruleset posture and the break-glass procedure live in
-[ci-cd.md § Repository rulesets](ci-cd.md#repository-rulesets). Branching, commits and CI are also owned by
-[ci-cd.md](ci-cd.md).
+The maintainer procedure for publishing a version of the Goat It API.
+
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Who can release](#who-can-release)
+- [How the version is chosen](#how-the-version-is-chosen)
+- [Release checklist](#release-checklist)
+- [Why the release pull request check can be yellow](#why-the-release-pull-request-check-can-be-yellow)
+- [Troubleshooting](#troubleshooting)
+- [Emergency merge (break-glass)](#emergency-merge-break-glass)
+
+## Audience
+
+Maintainers preparing a release.
+
+## Related guides
+
+- [ci-cd.md](ci-cd.md) — release automation, rulesets and break-glass procedure.
+- [operations.md](operations.md) — release and rollback contract.
+- [scripts.md](scripts.md) — release scripts.
+- [schemas-package.md](schemas-package.md) — `@goat-it/schemas` release lifecycle, changeset decisions and publication channels.
+
+The host runtime, deployment and rollback procedure are owned by the private `goat-it-infra` repository (maintainer access only).
 
 ## Who can release
 
@@ -23,6 +44,8 @@ never chooses the version:
 
 The release run on `main` creates the Git tag and the GitHub release. It does not push a release commit.
 
+`@goat-it/schemas` follows its own Changesets plan. Patch, minor and major changesets merged to `develop` are consumed by `script:apply-schemas-changesets` during release preparation, so the app version and the package version are independent even though they ship in the same release pull request.
+
 ## Release checklist
 
 ### 1. Confirm `develop` is ready
@@ -37,17 +60,21 @@ The release run on `main` creates the Git tag and the GitHub release. It does no
 
 Run the preparation from `develop`:
 
-- Actions → `🔃️ Upsert PR Release Workflow` → **Run workflow** → branch `develop` → mode `prepare-release`;
-- or `gh workflow run upsert-pr-release.yml --ref develop -f mode=prepare-release`.
+- Actions → `🧾 Prepare Release Workflow` → **Run workflow** → branch `develop`;
+- or `gh workflow run prepare-release.yml --ref develop`.
 
-Until the workflow reaches `main`, the **Run workflow** button may not be available; the `gh` command works
-because the workflow file is already registered on the default branch.
+The workflow computes the version, runs `script:apply-schemas-changesets` to apply any pending
+`@goat-it/schemas` changesets, creates or updates the `chore(release): v<version>` pull request
+(`chore/release` → `develop`) containing the generated `CHANGELOG.md` section and the root `package.json`
+version bump, plus `packages/schemas/package.json` and `packages/schemas/CHANGELOG.md` when the package is
+being released, and arms it for squash auto-merge.
 
-The dispatch forwards to `prepare-release.yml`, which computes the version, creates or updates the
-`chore(release): v<version>` pull request (`chore/release` → `develop`) containing the generated
-`CHANGELOG.md` section and the `package.json` version bump, and arms it for squash auto-merge. Once
-`prepare-release.yml` is on `main` after the next release, it is dispatched directly and the `mode` input
-disappears ([#1496](https://github.com/antoinezanardi/goat-it-api/issues/1496)).
+Preparation requires a new app release version: the Prepare Release job runs only when semantic-release computes
+one. When it runs, it also applies a pending `@goat-it/schemas` changeset even if the generated notes are
+unchanged; a schemas-only changeset with no app release waits for the next release preparation. The resulting
+`chore/release` pull request is exempt from the changeset gate and the registry comparison: it is automation-owned and
+consumes the pending changesets, so both schema checks are skipped for that branch when it comes from this repository
+(`github.head_ref == 'chore/release' && github.event.pull_request.head.repo.full_name == github.repository`).
 
 Wait for that pull request to merge. The resulting push to `develop` runs `check-release-changelog.yml`, and
 the release pull request's `Verify release commit is merged 🛡️` check turns **green**. If `develop` moves
@@ -70,13 +97,22 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
 `deploy-to-production.yml` builds and deploys the images. Check that:
 
 - the GitHub release exists with the expected notes;
+- the production image is published with the release tag and `latest`, and the staging image with `develop`;
 - the production deployment and its liveness health check are green;
 - the root endpoint reports the released version in its metadata;
+- when the release commit contains a `@goat-it/schemas` version bump, that stable version is published under the `latest` dist-tag; the `beta` channel carries the develop snapshot;
 - the `chore: sync release v<version> from main` pull request into `develop` was created and merged
   automatically. If it is behind `develop`, choose **Update branch**; it then auto-merges. Wait for it before
-  starting the next release.
+  starting the next release. If you merge it manually, use **Create a merge commit**, never squash: the merge
+  commit is what keeps the release tag reachable from `develop`.
 
-### 5. If `develop` moves before the release pull request is merged
+### 5. Keep the release tag as the rollback target
+
+The release tag is the rollback reference. Until the infra cutover, the release pipeline deploys through the legacy SSH update path; the target `goat-it-infra` runtime deploys the tag from its private runbook and verifies `/health`. After either path, verify `GET /` and `GET /health`. The previous-tag lookup and the rollback contract are in [operations.md § Release and rollback](operations.md#release-and-rollback). Do not use a mutable `latest` or `develop` tag as the rollback target.
+
+The registry does not enforce tag immutability: re-running the release-triggered workflow rebuilds the image and can repoint the release tag. Do not re-run a published release; create a new patch release instead.
+
+### 6. If `develop` moves before the release pull request is merged
 
 Re-run step 2 for the same version. The regenerated notes refresh the changelog, the version pull request
 merges again, and the guard turns green for the new `develop` tip.
@@ -104,8 +140,9 @@ current tip, then merge the release pull request.
 - **The version workflow fails with `EGITNOPERMISSION` right after a release.** The sync pull request has not
   merged yet. Wait for `chore: sync release v<version> from main` to land, then re-run the workflow.
 - **The sync pull request is blocked.** Check its required checks and its title and branch name, and choose
-  **Update branch** when it is behind `develop`; a stale branch is not a break-glass case. Do not force-push
-  `develop`; use the break-glass procedure only when the merge is truly blocked.
+  **Update branch** when it is behind `develop`; a stale branch is not a break-glass case. Merge it with
+  **Create a merge commit**, never squash — a squash leaves `main` outside `develop`'s history. Do not
+  force-push `develop`; use the break-glass procedure only when the merge is truly blocked.
 - **The version pull request does not auto-merge.** Check `Lint Pull Request Name 🔃` and
   `Validate Branch Name 🌿`, and choose **Update branch** when it is behind `develop`.
 

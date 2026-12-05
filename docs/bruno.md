@@ -1,9 +1,11 @@
 # Bruno Collection
 
-Quick guide to the Bruno collection shipped in `configs/bruno/Goat It` and how developers can set it up and use it.
+How to set up and use the Bruno collection to exercise the API manually.
 
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [What is included](#what-is-included)
 - [Goals](#goals)
 - [Important environment variables](#important-environment-variables)
@@ -11,6 +13,16 @@ Quick guide to the Bruno collection shipped in `configs/bruno/Goat It` and how d
 - [Best practices used in this repo](#best-practices-used-in-this-repo)
 - [Recommendations](#recommendations)
 - [Where to find things](#where-to-find-things)
+
+## Audience
+
+Developers exercising the API manually.
+
+## Related guides
+
+- [api-contract.md](api-contract.md) — HTTP routes, DTOs and error shapes.
+- [acceptance-tests.md](acceptance-tests.md) — automated API scenarios.
+- [operations.md](operations.md) — runtime behaviour and health endpoints.
 
 ## What is included
 

@@ -2,10 +2,10 @@ import { getModelToken } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
 import { Types } from "mongoose";
 
-import { buildMongooseAggregationSortStages } from "@shared/infrastructure/persistence/mongoose/helpers/mongoose.helpers";
+import { buildMongooseAggregationSortStages } from "@shared/infrastructure/persistence/mongoose/helpers/mongoose/mongoose.helpers";
 import { LOCALES } from "@shared/domain/value-objects/locale/locale.constants";
 
-import * as arrayHelpers from "@question/infrastructure/persistence/mongoose/repository/helpers/array.helpers";
+import * as arrayHelpers from "@question/infrastructure/persistence/mongoose/repository/helpers/array/array.helpers";
 import * as questionMongooseMappers from "@question/infrastructure/persistence/mongoose/mappers/question.mongoose.mappers";
 import { QUESTION_MONGOOSE_REPOSITORY_PIPELINE } from "@question/infrastructure/persistence/mongoose/repository/pipelines/question.mongoose.repository.pipeline";
 import { QUESTION_STATS_MONGOOSE_REPOSITORY_PIPELINE } from "@question/infrastructure/persistence/mongoose/repository/pipelines/question-stats/question-stats.mongoose.repository.pipeline";
@@ -140,7 +140,7 @@ describe(QuestionMongooseRepository, () => {
 
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(1, questionAggregates[0], 0, questionAggregates);
       // Acceptable as testing multiple calls to the mapper function requires multiple expects in a single block
-      // oxlint-disable-next-line max-expects
+      // oxlint-disable-next-line vitest/max-expects
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(2, questionAggregates[1], 1, questionAggregates);
     });
 
@@ -754,6 +754,17 @@ describe(QuestionMongooseRepository, () => {
       expect(mocks.models.question.findByIdAndUpdate).toHaveBeenCalledExactlyOnceWith(questionId, expectedUpdate);
     });
 
+    it("should not set any field when the modification contract only contains empty nested objects.", async() => {
+      const questionId = "618c1f4b3a2f000000000074";
+      const contract = { content: {} };
+
+      await repositories.question.modify(questionId, contract);
+
+      const expectedUpdate = { $set: {} };
+
+      expect(mocks.models.question.findByIdAndUpdate).toHaveBeenCalledExactlyOnceWith(questionId, expectedUpdate);
+    });
+
     it("should call findById with the question id when called.", async() => {
       const questionId = "618c1f4b3a2f000000000071";
       const contract = createFakeQuestionModificationContract();
@@ -1148,7 +1159,7 @@ describe(QuestionMongooseRepository, () => {
 
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(1, questionAggregates[0], 0, questionAggregates);
       // Acceptable as testing multiple calls to the mapper function requires multiple expects in a single block
-      // oxlint-disable-next-line max-expects
+      // oxlint-disable-next-line vitest/max-expects
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(2, questionAggregates[1], 1, questionAggregates);
     });
 

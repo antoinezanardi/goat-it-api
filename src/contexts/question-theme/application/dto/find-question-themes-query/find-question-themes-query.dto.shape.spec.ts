@@ -1,7 +1,7 @@
 import { ZodError } from "zod";
 
 import { SORT_ORDERS } from "@shared/domain/constants/sort/sort.constants";
-import { LIMIT_DESCRIPTION, LIMIT_DEFAULT } from "@shared/application/dto/zod/validators/limit/constants/limit.zod.validators.constants";
+import { LIMIT_DESCRIPTION, LIMIT_DEFAULT, LIMIT_MAXIMUM, LIMIT_MINIMUM } from "@shared/application/dto/zod/validators/limit/constants/limit.zod.validators.constants";
 
 import { FIND_QUESTION_THEMES_QUERY_DTO } from "@question-theme/application/dto/find-question-themes-query/find-question-themes-query.dto.shape";
 import { QUESTION_THEME_SORTABLE_FIELDS } from "@question-theme/domain/constants/question-theme.constants";
@@ -32,7 +32,7 @@ describe("Find Question-Themes Query DTO Shape", () => {
   });
 
   describe("sort-by", () => {
-    it.each<(typeof QUESTION_THEME_SORTABLE_FIELDS)[number]>(QUESTION_THEME_SORTABLE_FIELDS)("should pass validation when sort-by is '%s'.", sortBy => {
+    it.each<typeof QUESTION_THEME_SORTABLE_FIELDS[number]>(QUESTION_THEME_SORTABLE_FIELDS)("should pass validation when sort-by is '%s'.", sortBy => {
       const dto = { ...validDto, "sort-by": sortBy };
 
       expect(() => FIND_QUESTION_THEMES_QUERY_DTO.parse(dto)).not.toThrow();
@@ -104,10 +104,18 @@ describe("Find Question-Themes Query DTO Shape", () => {
   });
 
   describe("limit", () => {
-    it.each<number>([0, 1, LIMIT_DEFAULT, 100])("should pass validation when limit is %d.", limit => {
+    it.each<{ limit: number; expected: number }>([
+      { limit: LIMIT_MINIMUM, expected: LIMIT_MAXIMUM },
+      { limit: 1, expected: 1 },
+      { limit: LIMIT_DEFAULT, expected: LIMIT_DEFAULT },
+      { limit: LIMIT_MAXIMUM, expected: LIMIT_MAXIMUM },
+      { limit: LIMIT_MAXIMUM + 1, expected: LIMIT_MAXIMUM },
+      { limit: 1000, expected: LIMIT_MAXIMUM },
+    ])("should resolve limit $limit to $expected when parsed.", ({ limit, expected }) => {
       const dto = { ...validDto, limit };
+      const result = FIND_QUESTION_THEMES_QUERY_DTO.parse(dto);
 
-      expect(() => FIND_QUESTION_THEMES_QUERY_DTO.parse(dto)).not.toThrow();
+      expect(result.limit).toBe(expected);
     });
 
     it.each<unknown>([-1, 1.5, "string", "", " ".repeat(3)])("should throw zod error when limit is '%s'.", limit => {

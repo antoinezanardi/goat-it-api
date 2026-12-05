@@ -20,6 +20,16 @@ export {
   QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS,
 } from "@question/domain/constants/question.constants";
 
+export {
+  isQuestionAuthorRole,
+  isQuestionCategory,
+  isQuestionCognitiveDifficulty,
+  isQuestionCreationAuthorRole,
+  isQuestionCreationStatus,
+  isQuestionRejectionType,
+  isQuestionStatus,
+} from "@question/domain/rules/question.rules";
+
 export { ADMIN_FIND_QUESTIONS_QUERY_DTO } from "@question/application/dto/admin-find-questions-query/admin-find-questions-query.dto.shape";
 export { ADMIN_QUESTION_CONTENT_DTO } from "@question/application/dto/admin-question/admin-question-content/admin-question-content.dto.shape";
 export { ADMIN_QUESTION_THEME_ASSIGNMENT_DTO } from "@question/application/dto/admin-question/admin-question-theme-assignment/admin-question-theme-assignment.dto.shape";
@@ -37,7 +47,15 @@ export { QUESTION_DTO } from "@question/application/dto/question/question.dto.sh
 export { QUESTION_AUTHOR_DTO } from "@question/application/dto/shared/question-author/question-author.dto.shape";
 export { QUESTION_REJECTION_DTO } from "@question/application/dto/shared/question-rejection/question-rejection.dto.shape";
 
-export type { QuestionAuthorRole, QuestionCategory, QuestionCognitiveDifficulty, QuestionRejectionType, QuestionStatus } from "@question/domain/types/question.value-objects";
+export type {
+  QuestionAuthorRole,
+  QuestionCategory,
+  QuestionCognitiveDifficulty,
+  QuestionCreationAuthorRole,
+  QuestionCreationStatus,
+  QuestionRejectionType,
+  QuestionStatus,
+} from "@question/domain/types/question.value-objects";
 
 export type { AdminFindQuestionsQueryDto } from "@question/application/dto/admin-find-questions-query/admin-find-questions-query.dto.shape";
 export type { AdminQuestionContentDto } from "@question/application/dto/admin-question/admin-question-content/admin-question-content.dto.shape";

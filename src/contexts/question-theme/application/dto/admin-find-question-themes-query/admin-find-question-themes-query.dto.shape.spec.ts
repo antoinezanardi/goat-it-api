@@ -1,7 +1,7 @@
 import { ZodError } from "zod";
 
 import { SORT_ORDERS } from "@shared/domain/constants/sort/sort.constants";
-import { LIMIT_DESCRIPTION, LIMIT_DEFAULT, LIMIT_MINIMUM } from "@shared/application/dto/zod/validators/limit/constants/limit.zod.validators.constants";
+import { LIMIT_DEFAULT, LIMIT_MAXIMUM, LIMIT_MINIMUM, UNBOUNDED_LIMIT_DESCRIPTION } from "@shared/application/dto/zod/validators/limit/constants/limit.zod.validators.constants";
 
 import { ADMIN_FIND_QUESTION_THEMES_QUERY_DTO } from "@question-theme/application/dto/admin-find-question-themes-query/admin-find-question-themes-query.dto.shape";
 import { ADMIN_QUESTION_THEME_SORTABLE_FIELDS, QUESTION_THEME_STATUSES } from "@question-theme/domain/constants/question-theme.constants";
@@ -34,7 +34,7 @@ describe("Admin Find Question-Themes Query DTO Shape", () => {
   });
 
   describe("sort-by", () => {
-    it.each<(typeof ADMIN_QUESTION_THEME_SORTABLE_FIELDS)[number]>(ADMIN_QUESTION_THEME_SORTABLE_FIELDS)("should pass validation when sort-by is '%s'.", sortBy => {
+    it.each<typeof ADMIN_QUESTION_THEME_SORTABLE_FIELDS[number]>(ADMIN_QUESTION_THEME_SORTABLE_FIELDS)("should pass validation when sort-by is '%s'.", sortBy => {
       const dto = { ...validDto, "sort-by": sortBy };
 
       expect(() => ADMIN_FIND_QUESTION_THEMES_QUERY_DTO.parse(dto)).not.toThrow();
@@ -69,7 +69,7 @@ describe("Admin Find Question-Themes Query DTO Shape", () => {
   });
 
   describe("sort-order", () => {
-    it.each<(typeof SORT_ORDERS)[number]>(SORT_ORDERS)("should pass validation when sort-order is '%s'.", sortOrder => {
+    it.each<typeof SORT_ORDERS[number]>(SORT_ORDERS)("should pass validation when sort-order is '%s'.", sortOrder => {
       const dto = { ...validDto, "sort-order": sortOrder };
 
       expect(() => ADMIN_FIND_QUESTION_THEMES_QUERY_DTO.parse(dto)).not.toThrow();
@@ -98,10 +98,18 @@ describe("Admin Find Question-Themes Query DTO Shape", () => {
   });
 
   describe("limit", () => {
-    it.each<number>([LIMIT_MINIMUM, LIMIT_DEFAULT, 100])("should pass validation when limit is %d.", limit => {
+    it.each<{ limit: number; expected: number }>([
+      { limit: LIMIT_MINIMUM, expected: LIMIT_MINIMUM },
+      { limit: 1, expected: 1 },
+      { limit: LIMIT_DEFAULT, expected: LIMIT_DEFAULT },
+      { limit: LIMIT_MAXIMUM, expected: LIMIT_MAXIMUM },
+      { limit: LIMIT_MAXIMUM + 1, expected: LIMIT_MAXIMUM },
+      { limit: 1000, expected: LIMIT_MAXIMUM },
+    ])("should resolve limit $limit to $expected when parsed.", ({ limit, expected }) => {
       const dto = { ...validDto, limit };
+      const result = ADMIN_FIND_QUESTION_THEMES_QUERY_DTO.parse(dto);
 
-      expect(() => ADMIN_FIND_QUESTION_THEMES_QUERY_DTO.parse(dto)).not.toThrow();
+      expect(result.limit).toBe(expected);
     });
 
     it.each<unknown>([-1, 1.5, "string", "", " ".repeat(3)])("should throw zod error when limit is '%s'.", limit => {
@@ -120,14 +128,14 @@ describe("Admin Find Question-Themes Query DTO Shape", () => {
 
     it("should have correct metadata when accessing the metadata.", () => {
       const metadata = ADMIN_FIND_QUESTION_THEMES_QUERY_DTO.shape.limit.meta();
-      const expectedMetadata = { description: LIMIT_DESCRIPTION, example: LIMIT_DEFAULT };
+      const expectedMetadata = { description: UNBOUNDED_LIMIT_DESCRIPTION, example: LIMIT_DEFAULT };
 
       expect(metadata).toStrictEqual<Record<string, unknown>>(expectedMetadata);
     });
   });
 
   describe("status", () => {
-    it.each<(typeof QUESTION_THEME_STATUSES)[number]>(QUESTION_THEME_STATUSES)("should pass validation when status is '%s'.", status => {
+    it.each<typeof QUESTION_THEME_STATUSES[number]>(QUESTION_THEME_STATUSES)("should pass validation when status is '%s'.", status => {
       const dto = { ...validDto, status };
 
       expect(() => ADMIN_FIND_QUESTION_THEMES_QUERY_DTO.parse(dto)).not.toThrow();

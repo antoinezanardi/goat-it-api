@@ -15,4 +15,8 @@ type AppFetchOptions = {
   extraHeaders?: Record<string, string>;
 };
 
-export type { AppFetchOptions };
+type AppOversizedBodyFetchOptions = Omit<AppFetchOptions, "body" | "query" | "retry" | "rawBody"> & {
+  rawBody: string;
+};
+
+export type { AppFetchOptions, AppOversizedBodyFetchOptions };

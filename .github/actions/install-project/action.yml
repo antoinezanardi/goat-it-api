@@ -9,7 +9,7 @@ runs:
       uses: pnpm/action-setup@73e46992e05b19abd31f2f3c20e0e7370d762115 # v6
 
     - name: Setup NodeJS ✨
-      uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7
+      uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7
       with:
         node-version-file: configs/node/.node-version
         cache: pnpm
@@ -21,7 +21,7 @@ runs:
         path: |
           node_modules
           packages/schemas/node_modules
-        key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml') }}
+        key: ${{ runner.os }}-pnpm-${{ hashFiles('pnpm-lock.yaml', 'pnpm-workspace.yaml', 'package.json', 'packages/schemas/package.json', 'configs/node/.node-version') }}
 
     - name: Install project dependencies 📦
       if: steps.cache-node-modules.outputs.cache-hit != 'true'

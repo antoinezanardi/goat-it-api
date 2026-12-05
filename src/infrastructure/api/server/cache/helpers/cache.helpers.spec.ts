@@ -1,5 +1,7 @@
 import { applyResponseCachePolicyOnSend, isPreservedPublicAssetResponse, setupResponseCachePolicy } from "@src/infrastructure/api/server/cache/helpers/cache.helpers";
 
+import { createMockedFastifyReply, createMockedFastifyRequest } from "@mocks/infrastructure/api/server/fastify/fastify.mock";
+
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
@@ -21,13 +23,8 @@ describe(isPreservedPublicAssetResponse, () => {
 
   beforeEach(() => {
     mocks = {
-      reply: {
-        statusCode: 200,
-        getHeader: vi.fn<(name: string) => string | undefined>().mockReturnValue(undefined),
-      } as unknown as FastifyReply,
-      request: {
-        url: "/public/img/logo/logo-16.avif",
-      } as FastifyRequest,
+      reply: createMockedFastifyReply(),
+      request: createMockedFastifyRequest({ url: "/public/img/logo/logo-16.avif" }),
     };
   });
 
@@ -104,7 +101,7 @@ describe(isPreservedPublicAssetResponse, () => {
       expected: false,
     },
   ])("$test", ({ url, statusCode, cacheControlValue, etagValue, lastModifiedValue, expected }) => {
-    mocks.request = { url } as FastifyRequest;
+    mocks.request = createMockedFastifyRequest({ url });
     mocks.reply.statusCode = statusCode;
     vi.mocked(mocks.reply.getHeader).mockImplementation((headerName: string): string | undefined => {
       const headerValues: Record<string, string | undefined> = {
@@ -129,14 +126,8 @@ describe(applyResponseCachePolicyOnSend, () => {
 
   beforeEach(() => {
     mocks = {
-      reply: {
-        statusCode: 200,
-        getHeader: vi.fn<(name: string) => string | undefined>().mockReturnValue(undefined),
-        header: vi.fn<(name: string, value: string) => void>(),
-      } as unknown as FastifyReply,
-      request: {
-        url: "/questions",
-      } as FastifyRequest,
+      reply: createMockedFastifyReply(),
+      request: createMockedFastifyRequest({ url: "/questions" }),
       done: vi.fn<(error?: Error | null, payload?: unknown) => void>(),
     };
   });
@@ -165,7 +156,7 @@ describe(applyResponseCachePolicyOnSend, () => {
   });
 
   it("should not rewrite the cache headers when the response is a preserved public asset.", () => {
-    mocks.request = { url: "/public/img/logo/logo-16.avif" } as FastifyRequest;
+    mocks.request = createMockedFastifyRequest({ url: "/public/img/logo/logo-16.avif" });
     vi.mocked(mocks.reply.getHeader).mockImplementation((headerName: string): string | undefined => {
       const headerValues: Record<string, string | undefined> = {
         "Cache-Control": "public, max-age=0",
@@ -189,7 +180,7 @@ describe(applyResponseCachePolicyOnSend, () => {
   });
 
   it("should pass the stream payload through when the response is a preserved public asset.", () => {
-    mocks.request = { url: "/public/img/logo/logo-16.avif" } as FastifyRequest;
+    mocks.request = createMockedFastifyRequest({ url: "/public/img/logo/logo-16.avif" });
     vi.mocked(mocks.reply.getHeader).mockImplementation((headerName: string): string | undefined => {
       const headerValues: Record<string, string | undefined> = {
         "Cache-Control": "public, max-age=0",

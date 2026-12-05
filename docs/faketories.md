@@ -1,5 +1,36 @@
 # Faketories (Test Data Factories)
 
+The shared faketory location, naming and construction conventions for randomized test data.
+
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Location and path alias](#location-and-path-alias)
+- [Purpose](#purpose)
+- [Directory layout](#directory-layout)
+- [Function signature](#function-signature)
+- [Faker usage patterns](#faker-usage-patterns)
+- [Conditional shapes (discriminated unions)](#conditional-shapes-discriminated-unions)
+- [Multiple exports from one file](#multiple-exports-from-one-file)
+- [Reusing other faketories](#reusing-other-faketories)
+- [Mongoose document faketories](#mongoose-document-faketories)
+- [Infrastructure faketories](#infrastructure-faketories)
+- [Import order inside a faketory file](#import-order-inside-a-faketory-file)
+- [Anti-patterns](#anti-patterns)
+- [Checklist when adding or changing a faketory](#checklist-when-adding-or-changing-a-faketory)
+
+## Audience
+
+Contributors writing tests that need realistic randomized data.
+
+## Related guides
+
+- [mocks.md](mocks.md) — mock factory conventions.
+- [unit-tests.md](unit-tests.md) — Vitest structure and assertions.
+- [acceptance-tests.md](acceptance-tests.md) — acceptance fixtures and payloads.
+- [architecture.md](architecture.md) — file placement, naming and dependency direction.
+
 ## Location and path alias
 
 All faketories live under:
@@ -13,6 +44,9 @@ Import them in test files via the `@faketories/*` path alias:
 ```ts
 import { createFakeQuestion } from "@faketories/contexts/question/entity/question.entity.faketory";
 ```
+
+When adding a new bounded context, register the path alias in `configs/swc/swc.config.json`,
+`configs/typescript/tsconfig.app.json` and `configs/vitest/vitest.config.ts`.
 
 ## Purpose
 
@@ -299,10 +333,3 @@ Follow the project-wide import order:
 6. Optional fields use `faker.helpers.maybe(...)`.
 7. Factory is pure — no DB calls, no network.
 8. Run: `pnpm run lint && pnpm run typecheck && pnpm run test:unit:cov`
-
-## References
-
-- [architecture.md](architecture.md) — file placement, naming and dependency direction.
-- `../AGENTS.md` — repository-level conventions.
-- Path alias registration when adding a new context: `configs/swc/swc.config.json`,
-  `configs/typescript/tsconfig.app.json`, `configs/vitest/vitest.config.ts`.

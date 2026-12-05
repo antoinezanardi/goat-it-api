@@ -2,7 +2,7 @@ import { ZodError } from "zod";
 import { faker } from "@faker-js/faker";
 
 import { SORT_ORDERS } from "@shared/domain/constants/sort/sort.constants";
-import { LIMIT_DESCRIPTION, LIMIT_DEFAULT, LIMIT_MINIMUM } from "@shared/application/dto/zod/validators/limit/constants/limit.zod.validators.constants";
+import { LIMIT_DESCRIPTION, LIMIT_DEFAULT, LIMIT_MAXIMUM, LIMIT_MINIMUM } from "@shared/application/dto/zod/validators/limit/constants/limit.zod.validators.constants";
 import { SORT_ORDER_DEFAULT, SORT_ORDER_DESCRIPTION } from "@shared/application/dto/zod/validators/sort/constants/sort.zod.validators.constants";
 
 import { FIND_QUESTIONS_QUERY_DTO } from "@question/application/dto/find-questions-query/find-questions-query.dto.shape";
@@ -47,7 +47,7 @@ describe("Find Questions Query DTO Shape", () => {
   });
 
   describe("sort-by", () => {
-    it.each<(typeof QUESTION_SORTABLE_FIELDS)[number]>(QUESTION_SORTABLE_FIELDS)("should pass validation when sort-by is '%s'.", sortBy => {
+    it.each<typeof QUESTION_SORTABLE_FIELDS[number]>(QUESTION_SORTABLE_FIELDS)("should pass validation when sort-by is '%s'.", sortBy => {
       const dto = { ...validDto, "sort-by": sortBy };
 
       expect(() => FIND_QUESTIONS_QUERY_DTO.parse(dto)).not.toThrow();
@@ -119,10 +119,17 @@ describe("Find Questions Query DTO Shape", () => {
   });
 
   describe("limit", () => {
-    it.each<number>([LIMIT_MINIMUM, LIMIT_DEFAULT, 100])("should pass validation when limit is %d.", limit => {
+    it.each<{ limit: number; expected: number }>([
+      { limit: LIMIT_MINIMUM, expected: LIMIT_MAXIMUM },
+      { limit: LIMIT_DEFAULT, expected: LIMIT_DEFAULT },
+      { limit: LIMIT_MAXIMUM, expected: LIMIT_MAXIMUM },
+      { limit: LIMIT_MAXIMUM + 1, expected: LIMIT_MAXIMUM },
+      { limit: 1000, expected: LIMIT_MAXIMUM },
+    ])("should resolve limit $limit to $expected when parsed.", ({ limit, expected }) => {
       const dto = { ...validDto, limit };
+      const result = FIND_QUESTIONS_QUERY_DTO.parse(dto);
 
-      expect(() => FIND_QUESTIONS_QUERY_DTO.parse(dto)).not.toThrow();
+      expect(result.limit).toBe(expected);
     });
 
     it.each<unknown>([-1, 1.5, "string", "", " ".repeat(3)])("should throw zod error when limit is '%s'.", limit => {

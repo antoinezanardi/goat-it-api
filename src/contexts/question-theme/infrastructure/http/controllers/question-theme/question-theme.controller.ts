@@ -1,9 +1,10 @@
 import { Controller, Get, HttpStatus, Param, Query } from "@nestjs/common";
-import { ApiOperation } from "@nestjs/swagger";
+import { ApiOperation, ApiSecurity } from "@nestjs/swagger";
 import { ZodResponse } from "nestjs-zod";
 
 import { GameAuth } from "@src/infrastructure/api/auth/providers/decorators/game-auth/game-auth.decorator";
-import { SWAGGER_TAGS } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
+import { SWAGGER_API_KEY_SCHEME_NAME, SWAGGER_TAGS } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
+import { ApiCommonErrorResponses, ApiNotFoundErrorResponse } from "@src/infrastructure/api/server/swagger/decorators/api-error-responses/api-error-responses.decorator";
 
 import { createSortOptionsFromSortQueryDto } from "@shared/application/mappers/sort-query-dto/sort-query-dto.mappers";
 import { Localization } from "@shared/infrastructure/http/decorators/localization/localization.decorator";
@@ -19,6 +20,8 @@ import { QUESTION_THEME_ROUTE_PREFIX } from "@question-theme/infrastructure/http
 import type { QuestionThemeDto } from "@question-theme/contracts/dto/question-theme/question-theme.dto.shape";
 import type { LocalizationOptions } from "@shared/domain/value-objects/locale/locale.types";
 
+@ApiSecurity(SWAGGER_API_KEY_SCHEME_NAME)
+@ApiCommonErrorResponses()
 @GameAuth()
 @Controller(QUESTION_THEME_ROUTE_PREFIX)
 export class QuestionThemeController {
@@ -53,6 +56,7 @@ export class QuestionThemeController {
     summary: "Get question theme by ID",
     description: "Get a specific question theme by its unique identifier in the desired localization.",
   })
+  @ApiNotFoundErrorResponse()
   @ZodResponse({
     status: HttpStatus.OK,
     type: QuestionThemeNestZodDto,

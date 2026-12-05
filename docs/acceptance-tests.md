@@ -1,7 +1,11 @@
 # Acceptance Tests — Guidelines
 
+How to write, run and review the Cucumber acceptance suite: stack, directory layout, world, fixtures, payloads and step conventions.
+
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [Purpose & Location](#purpose--location)
 - [Stack & Config](#stack--config)
 - [Directory Layout](#directory-layout)
@@ -11,11 +15,6 @@
 - [Fixtures](#fixtures)
 - [Payloads](#payloads)
 - [Step Definitions](#step-definitions)
-  - [General Rules](#general-rules)
-  - [Given Steps](#given-steps)
-  - [When Steps](#when-steps)
-  - [Then Steps](#then-steps)
-  - [Shared Steps](#shared-steps)
 - [DataTable Helpers](#datatable-helpers)
 - [Locale Helpers](#locale-helpers)
 - [Request Helpers](#request-helpers)
@@ -23,9 +22,18 @@
 - [Logging & Debugging](#logging--debugging)
 - [Path Aliases](#path-aliases)
 - [How To: Add a New Acceptance Test](#how-to-add-a-new-acceptance-test)
-- [Contacts & References](#contacts--references)
 
----
+## Audience
+
+Contributors writing or reviewing acceptance tests.
+
+## Related guides
+
+- [unit-tests.md](unit-tests.md) — Vitest structure, assertions and mutation expectations.
+- [mocks.md](mocks.md) — mock factory conventions.
+- [faketories.md](faketories.md) — faketory conventions.
+- [bruno.md](bruno.md) — manual API collection.
+- [architecture.md](architecture.md) — file placement, naming and dependency direction.
 
 ## Purpose & Location
 
@@ -39,7 +47,7 @@ Feature files live under `tests/acceptance/features/`. Support code (hooks, worl
 
 - **Framework**: [Cucumber.js](https://github.com/cucumber/cucumber-js) with BDD/Gherkin `.feature` files.
 - **TypeScript transpilation**: `tsx/esm` (via `requireModule` in Cucumber config) — no separate compilation step required.
-- **HTTP client**: `ofetch` (auto-serializes JSON, captures responses regardless of HTTP status).
+- **HTTP client**: `ofetch` (auto-serializes JSON, captures responses regardless of HTTP status). Oversized-body requests use a raw `node:http` request instead so they can read the early `413` before the body is written; see [Request Helpers](#request-helpers).
 - **Assertions**: `expect` from the `expect` package (same API as Vitest/Jest).
 - **Payload patching**: `radashi` (`crush` + `construct`) for deep-path overrides.
 - **Cucumber config**: `configs/cucumber/cucumber.config.ts` holds the shared settings plus two profiles: the `default` profile for the standard phase (it excludes the `@rate-limit-429` scenario) and the `lowLimit` profile for the serial low-limit phase (`parallel: 1`, selects only `@rate-limit-429`).
@@ -57,6 +65,7 @@ tests/acceptance/
     app/                             # App-level features
       app-<name>.feature             # New app features: flat, as required by [FT8]
       health/ docs/ metadata/        # Legacy nested folders (predate [FT8])
+      openapi/                       # Committed OpenAPI contract baseline (golden file, not a feature)
     contexts/
       question/                      # Domain features per audience
         admin/                       # Admin-facing question scenarios
@@ -73,7 +82,7 @@ tests/acceptance/
         locale/                      # Locale assertion helpers and datatable schemas
         request/                     # Shared Given/When/Then steps for request setup
   support/
-    constants/                       # App URL, API keys, HTTP status lists, logging consts
+    constants/                       # App URL, API keys, OpenAPI baseline URL and schema, HTTP status lists, logging consts
     fixtures/
       constants/fixture.constants.ts # FIXTURE_REGISTRY + FIXTURE_INSERTERS
       helpers/fixture.helpers.ts     # loadFixture() with dependency resolution
@@ -82,8 +91,10 @@ tests/acceptance/
       question-theme/                # question-theme.fixtures.ts + sets/*.fixture-set.ts
     helpers/
       datatable.helpers.ts           # zCoerceOptional* validators, validateDataTable* helpers
-      request.helpers.ts             # createFetchOptions(), createFetchHeaders()
+      openapi-baseline.helpers.ts    # normalize, read and write the OpenAPI contract baseline
+      request.helpers.ts             # createFetchOptions(), createFetchHeaders(), fetchOversizedBodyResponse()
       setup/
+        app.helpers.ts               # getAppBaseUrl(), getServerPort()
         build.helpers.ts             # buildAppForAcceptanceTests()
         env.helpers.ts               # loadEnvTestConfig()
         http.helpers.ts              # waitForAppToBeReady()
@@ -129,6 +140,16 @@ pnpm run test:acceptance tests/acceptance/features/app/app-rate-limit.feature:8
 ```
 
 > **Prerequisites**: MongoDB must be running and reachable at the URL defined in `env/.env.test` (host port `27019`, published by the acceptance container). The suite builds the app (`pnpm run build`) unless `--skip-build` is passed.
+
+### OpenAPI baseline
+
+`app-openapi-contract.feature` diffs the generated `/docs-json` document against `tests/acceptance/features/app/openapi/openapi-contract.baseline.json`. The comparison normalizes key order and removes `info.version`, so a release bump never fails the gate. After an intentional contract change, regenerate the committed baseline with:
+
+```bash
+UPDATE_OPENAPI_BASELINE=1 pnpm run test:acceptance --tags @app-openapi-contract
+```
+
+The write mode runs the same normalization as the check, so the generated file is directly comparable on the next run. The semantic scenario pins the API-key scheme and the common, 404 and 409 error responses on the guarded operations listed in `tests/acceptance/features/step-definitions/app/constants/app-openapi-contract.constants.ts`; adding, renaming or removing a guarded route updates `GUARDED_PATH_PREFIXES`, `NOT_FOUND_OPERATIONS` and `CONFLICT_OPERATIONS` there.
 
 ### Two acceptance phases
 
@@ -195,7 +216,7 @@ All step function bodies must declare `this: GoatItWorld`.
 
 | Property            | Type                                          | Description                                                                                               |
 |---------------------|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------|
-| `lastFetchResponse` | `FetchResponse<unknown> \| undefined`         | The raw `ofetch` response from the last HTTP call.                                                        |
+| `lastFetchResponse` | `FetchResponse<unknown> \| undefined`         | The response from the last HTTP call: an `ofetch` response, or the early-response `node:http` response for oversized-body requests. |
 | `appProcess`        | `ChildProcessWithoutNullStreams \| undefined` | Reference to the running app child process.                                                               |
 | `models`            | `{ questions, questionThemes }`               | Mongoose `Model` instances for direct DB access in fixtures.                                              |
 | `payload`           | `Record<string, unknown>`                     | The pending request body. Built by Given steps, consumed by When steps. Reset to `{}` after each request. |
@@ -206,6 +227,7 @@ All step function bodies must declare `this: GoatItWorld`.
 | Method                                                    | Description                                                                                                                                                            |
 |-----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `fetchAndStoreResponse(endpoint, fetchOptions?)`          | Fires the request via the `ofetch` instance. Swallows `ofetch` errors so that non-2xx responses are still stored in `lastFetchResponse` without throwing.              |
+| `fetchOversizedBodyAndStoreResponse(endpoint, options)`   | Sends only the request headers with a declared `Content-Length` above the body limit, then stores the early `413` response. Used by the oversized-body scenario to avoid the transport-level `EPIPE` race. |
 | `expectLastResponseJson<T>(schema)`                       | Parses `lastFetchResponse._data` through the provided Zod schema and returns typed `T`. Throws if no response is stored.                                               |
 | `expectLastResponseText()`                                | Returns `lastFetchResponse._data` as a raw string. Throws if the data is not a string.                                                                                 |
 | `expectLastResponseHeaderToBe(headerName, value)`         | Reads the stored response's header and throws when it differs from the expected value, or when no response is stored. Used by HEAD scenarios that cannot parse a body. |
@@ -368,7 +390,7 @@ This shared step looks up `PAYLOADS[scope][type][name]` and assigns the result t
 
 ### When Steps
 
-`When` steps fire HTTP requests. Each step builds a `FetchOptions` object via `createFetchOptions()` and calls `this.fetchAndStoreResponse(endpoint, options)`. When a step must send a header the typed options do not cover (for example `X-Forwarded-For` or a caller-supplied request ID), pass it through `extraHeaders`; overrides are applied last and case-insensitively, so they replace a generated header with the same name.
+`When` steps fire HTTP requests. Each step builds a `FetchOptions` object via `createFetchOptions()` and calls `this.fetchAndStoreResponse(endpoint, options)`, except the documented oversized-body step, which uses the raw transport described in [Request Helpers](#request-helpers). When a step must send a header the typed options do not cover (for example `X-Forwarded-For` or a caller-supplied request ID), pass it through `extraHeaders`; overrides are applied last and case-insensitively, so they replace a generated header with the same name.
 
 **Typical pattern:**
 
@@ -572,6 +594,12 @@ createFetchOptions({
 });
 ```
 
+### `fetchOversizedBodyResponse(endpoint, options)`
+
+Sends only the request headers with a declared `Content-Length` derived from `rawBody`, then reads the response without transmitting the body. The scenario step calls `world.fetchOversizedBodyAndStoreResponse(...)`, which stores the resulting `413` response on the World like any other request.
+
+This is deliberately not an `ofetch` call. When a client streams an oversized body, Fastify rejects it as soon as the declared `Content-Length` exceeds the body limit and closes the connection; a transport that is still writing can then fail with `write EPIPE` before it reads the `413`, making the scenario flaky. Fastify rejects on the declared length before parsing any body byte, so sending the headers alone exercises the same guard without the write-vs-response race. Do not replace this helper with a regular `fetch`/`ofetch` call for an oversized body.
+
 ---
 
 ## Feature Files
@@ -697,7 +725,7 @@ If the feature uses steps not yet implemented:
   - For DB setup: call `loadFixture(world, domain, name)`.
 - **When steps**: add to `tests/acceptance/features/step-definitions/contexts/<context>/<audience>/*.when-steps.ts`.
   - Build fetch options via `createFetchOptions({ apiKey, method, body })`; add `rawBody` (and `contentType`) when the exact bytes or the media type matter, and `extraHeaders` when a step must send a header the typed options do not cover.
-  - Call `this.fetchAndStoreResponse(endpoint, fetchOptions)`.
+  - Call `this.fetchAndStoreResponse(endpoint, fetchOptions)`. For an oversized body, use the raw `node:http` path documented in [Request Helpers](#request-helpers) instead.
 - **Then steps**: add to `tests/acceptance/features/step-definitions/contexts/<context>/<audience>/*.then-steps.ts`.
   - Parse response with `this.expectLastResponseJson<T>(ZOD_SCHEMA)`.
   - Assert with `expect(actual).toStrictEqual(expected)` or a helper from `helpers/`.
@@ -725,13 +753,3 @@ pnpm run test:acceptance
 ```
 
 Fix any failures before merging. Acceptance tests must pass in CI alongside lint, typecheck, and unit tests.
-
----
-
-## Contacts & References
-
-- `../AGENTS.md` — repository-wide conventions and stack overview.
-- [architecture.md](architecture.md) — file placement, naming and dependency direction.
-- [unit-tests.md](unit-tests.md) — unit test guidelines.
-- [faketories.md](faketories.md) — faketory conventions.
-- [mocks.md](mocks.md) — mock factory conventions.

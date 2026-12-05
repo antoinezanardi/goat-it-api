@@ -1,5 +1,7 @@
 import { applyNoStoreResponseHeadersToFastifyReply, applyNoStoreResponseHeadersToServerResponse, mergeVaryHeaderValue } from "@shared/infrastructure/helpers/response-headers/response-headers.helpers";
 
+import { createMockedFastifyReply } from "@mocks/infrastructure/api/server/fastify/fastify.mock";
+
 import type { ServerResponse } from "node:http";
 import type { FastifyReply } from "fastify";
 
@@ -74,10 +76,7 @@ describe(applyNoStoreResponseHeadersToFastifyReply, () => {
   beforeEach(() => {
     mocks = {
       replies: {
-        fastifyReply: {
-          getHeader: vi.fn<(name: string) => string | undefined>().mockReturnValue(undefined),
-          header: vi.fn<(name: string, value: string) => void>(),
-        } as unknown as FastifyReply,
+        fastifyReply: createMockedFastifyReply(),
       },
     };
   });

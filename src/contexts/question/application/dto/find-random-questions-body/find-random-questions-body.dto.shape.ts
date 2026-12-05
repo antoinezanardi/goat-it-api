@@ -12,7 +12,7 @@ import {
   zQuestionExcludedIdsFilter,
   zQuestionIsAdultContentBooleanFilter,
   zQuestionThemeIdsFilter,
-} from "@question/application/dto/zod/validators/question.dto.zod.validators";
+} from "@question/application/dto/zod/validators/question/question.dto.zod.validators";
 
 /**
  * Validates a random-question request body: the result limit plus the exclusion, category, difficulty, theme and adult-content filters.

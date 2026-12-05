@@ -1,8 +1,27 @@
 # Package scripts
 
-Reference for every `pnpm run` script declared in `package.json`, grouped by purpose. Entries marked **internal** are invoked only by Git hooks, CI or other scripts rather than as a contributor workflow.
+Every `pnpm run` script declared in `package.json`, grouped by purpose. Entries marked **internal** are invoked only by Git hooks, CI or other scripts rather than as a contributor workflow.
 
-Related guides: [CI/CD, branching and release workflow](ci-cd.md) for the hook and CI orchestration, and [acceptance tests](acceptance-tests.md) for the dedicated MongoDB setup.
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Install and build](#install-and-build)
+- [Run](#run)
+- [Lint and repository checks](#lint-and-repository-checks)
+- [Tests](#tests)
+- [Git, pull request and release helpers](#git-pull-request-and-release-helpers)
+- [Docker](#docker)
+
+## Audience
+
+Contributors adding or changing package scripts.
+
+## Related guides
+
+- [ci-cd.md](ci-cd.md) — hook and CI orchestration.
+- [acceptance-tests.md](acceptance-tests.md) — dedicated MongoDB setup.
+- [release.md](release.md) — release procedure.
 
 ## Install and build
 
@@ -43,7 +62,13 @@ Related guides: [CI/CD, branching and release workflow](ci-cd.md) for the hook a
 | `check:dockerignore` | **Internal.** Verify `.dockerignore` still excludes the required paths and secret-file patterns. |
 | `check:tracked-env-files` | **Internal.** Fail when a tracked `.env*` file is not one of the two intentionally tracked ones. |
 | `check:licenses` | Verify dependency licenses against `configs/licenses/allowed-licenses.json`. |
+| `check:schemas-package:changeset` | **Internal.** Build the pull request base and the head, compare their packed `@goat-it/schemas` tarballs and require a changeset when the pull request's own change alters the package content. |
+| `check:schemas-package:size` | **Internal.** Enforce the per-entry `size-limit` budgets and the packed-tarball budget of `@goat-it/schemas`, write the CI summary and a JSON size report uploaded as the `schemas-package-size-report` artifact. |
+| `check:schemas-package:tarball` | **Internal.** Compare the packed `@goat-it/schemas` tarball with the last published beta and report differences as a warning without failing the pull request. |
+| `check:schemas-package:consumer` | **Internal.** Pack `@goat-it/schemas`, install it with its declared peer dependencies in a throwaway consumer project, import every subpath and typecheck the consumer. |
 | `check:workflows:expressions` | **Internal.** Verify GitHub Actions expressions are not interpolated into shell scripts. |
+
+`packages/schemas` also exposes its own `size:check` script (`size-limit`), documented in [packages/schemas/README.md](../packages/schemas/README.md).
 
 ## Tests
 
@@ -70,6 +95,8 @@ Related guides: [CI/CD, branching and release workflow](ci-cd.md) for the hook a
 | `script:create-release-changelog` | **Internal.** Generate the release notes with semantic-release into `RELEASE.md` and `CHANGELOG_SECTION.md` (release workflows). |
 | `script:check-release-changelog` | **Internal.** Verify `package.json` and the top `CHANGELOG.md` section match the computed release version and generated notes (release workflows). |
 | `script:prepare-release-commit` | **Internal.** Write the changelog section and version bump, then commit them (release workflow). |
+| `script:apply-schemas-changesets` | **Internal.** Apply the pending `@goat-it/schemas` changesets during release preparation; prints a no-op notice when none are pending. `--check-pending` prints `pending` or `none` without applying. |
+| `script:resolve-schemas-publish` | **Internal.** Resolve the publication channel, dist-tag, version and publish flag for `@goat-it/schemas` and write the publication workflow outputs. |
 | `script:clean-pr-description` | Remove numbered diffhunk links from a pull request description. |
 
 ## Docker

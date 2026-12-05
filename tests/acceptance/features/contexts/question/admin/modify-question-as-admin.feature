@@ -79,6 +79,18 @@ Feature: Modify Question as Admin
       | id                       | category    | cognitiveDifficulty | status | isAdultContent | sourceUrls                                       |
       | a1b2c3d4e5f6012345678901 | explanation | medium              | active | true           | https://en.wikipedia.org/wiki/Psycho_(1960_film) |
 
+  Scenario: Modifying a question with an empty content object preserves its content
+    Given the database is populated with questions fixture set with name "five-questions"
+    And the request payload is set from scope "question", type "modification" and name "emptyContent"
+    When the admin modifies the question with id "a1b2c3d4e5f6012345678901" with the request payload
+    Then the request should have succeeded with status code 200
+    And the response should contain the following admin question:
+      | id                       | category | cognitiveDifficulty | status | isAdultContent | sourceUrls                                       |
+      | a1b2c3d4e5f6012345678901 | riddle   | medium              | active | false          | https://en.wikipedia.org/wiki/Psycho_(1960_film) |
+    And the response should contain the following question statement for the admin question:
+      | locale | statement                                                |
+      | en     | Which director is known for the movie 'Psycho' (1960)?   |
+
   Scenario: Modifying only the English statement of a question with deep merge
     Given the database is populated with questions fixture set with name "five-questions"
     And the request payload is set from scope "question", type "modification" and name "complete"

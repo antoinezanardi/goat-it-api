@@ -18,14 +18,12 @@ When(/^the client searches random questions with a valid JSON body$/u, async fun
 });
 
 When(/^the client searches random questions with a JSON body larger than the limit$/u, async function(this: GoatItWorld): Promise<void> {
-  const fetchOptions = createFetchOptions({
+  await this.fetchOversizedBodyAndStoreResponse(RANDOM_QUESTIONS_ENDPOINT, {
     apiKey: APP_GAME_API_KEY,
     method: "POST",
     rawBody: OVERSIZED_JSON_BODY,
     contentType: JSON_CONTENT_TYPE,
   });
-
-  await this.fetchAndStoreResponse(RANDOM_QUESTIONS_ENDPOINT, fetchOptions);
 });
 
 When(/^the client searches random questions with the "(?<contentType>[^"]+)" content type$/u, async function(this: GoatItWorld, contentType: string): Promise<void> {

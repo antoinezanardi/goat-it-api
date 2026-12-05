@@ -12,7 +12,7 @@ Feature: Limit Question Themes
     Then the request should have succeeded with status code 200
     And the response should contain 2 question themes
 
-  Scenario: Returning all question themes when limit is 0 (unlimited)
+  Scenario: Returning the maximum number of question themes when limit is 0
     Given the database is populated with question themes fixture set with name "five-question-themes"
     When the client retrieves all question themes with the following query:
       | limit |

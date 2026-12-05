@@ -17,6 +17,8 @@ type FakeResponse = {
   header: (name: string, value: string | number) => void;
 };
 
+const FAKE_CLIENT_IP = "127.0.0.1";
+
 function createFakeResponse(): FakeResponse {
   const headers: Map<string, string> = new Map();
 
@@ -26,8 +28,8 @@ function createFakeResponse(): FakeResponse {
   return { headers, header };
 }
 
-function createFakeExecutionContext(handlerName: string, clientIp: string, response: FakeResponse, route?: string): ExecutionContext {
-  const request = { ip: clientIp, headers: {}, routeOptions: route === undefined ? undefined : { url: route } };
+function createFakeExecutionContext(handlerName: string, response: FakeResponse, route?: string): ExecutionContext {
+  const request = { ip: FAKE_CLIENT_IP, headers: {}, routeOptions: route === undefined ? undefined : { url: route } };
   const handler = { name: handlerName };
 
   return {
@@ -88,7 +90,7 @@ describe(ApiThrottlerGuard, () => {
   // oxlint-disable-next-line typescript/dot-notation
   describe(ApiThrottlerGuard.prototype["generateKey"], () => {
     it("should hash the tier name and the tracker with sha256 when called.", () => {
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
       const expectedKey = createHash("sha256")
         .update(`${THROTTLER_DEFAULT_TIER_NAME}:127.0.0.1`)
         .digest("hex");
@@ -97,29 +99,29 @@ describe(ApiThrottlerGuard, () => {
     });
 
     it("should return the same key for two different business handlers when the client and the tier are identical.", () => {
-      const firstContext = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
-      const secondContext = createFakeExecutionContext("findQuestions", "127.0.0.1", fakeResponse);
+      const firstContext = createFakeExecutionContext("getApiMetadata", fakeResponse);
+      const secondContext = createFakeExecutionContext("findQuestions", fakeResponse);
       const firstKey = apiThrottlerGuard["generateKey"](firstContext, "127.0.0.1", THROTTLER_DEFAULT_TIER_NAME);
 
       expect(apiThrottlerGuard["generateKey"](secondContext, "127.0.0.1", THROTTLER_DEFAULT_TIER_NAME)).toBe(firstKey);
     });
 
     it("should return different keys when the client trackers differ.", () => {
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
       const firstKey = apiThrottlerGuard["generateKey"](context, "127.0.0.1", THROTTLER_DEFAULT_TIER_NAME);
 
       expect(apiThrottlerGuard["generateKey"](context, "2001:db8:0:1::/64", THROTTLER_DEFAULT_TIER_NAME)).not.toBe(firstKey);
     });
 
     it("should return different keys when the tier names differ.", () => {
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
       const defaultTierKey = apiThrottlerGuard["generateKey"](context, "127.0.0.1", THROTTLER_DEFAULT_TIER_NAME);
 
       expect(apiThrottlerGuard["generateKey"](context, "127.0.0.1", THROTTLER_SUSTAINED_TIER_NAME)).not.toBe(defaultTierKey);
     });
 
     it("should not expose the raw tracker in the returned key when called.", () => {
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
       const key = apiThrottlerGuard["generateKey"](context, "127.0.0.1", THROTTLER_DEFAULT_TIER_NAME);
 
       expect(key).not.toContain("127.0.0.1");
@@ -128,7 +130,7 @@ describe(ApiThrottlerGuard, () => {
 
   describe(ApiThrottlerGuard.prototype.canActivate, () => {
     it("should return true when the client is below both budgets.", async() => {
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
 
       await expect(apiThrottlerGuard.canActivate(context)).resolves.toBe(true);
     });
@@ -141,7 +143,7 @@ describe(ApiThrottlerGuard, () => {
       { test: "should expose the sustained tier remaining header when the client is below both budgets.", headerName: "X-RateLimit-Remaining-sustained", expectedValue: "9" },
       { test: "should expose the sustained tier reset header in seconds when the client is below both budgets.", headerName: "X-RateLimit-Reset-sustained", expectedValue: "60" },
     ])("$test", async({ headerName, expectedValue }) => {
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
 
       await apiThrottlerGuard.canActivate(context);
 
@@ -149,7 +151,7 @@ describe(ApiThrottlerGuard, () => {
     });
 
     it("should throw the curated 429 envelope when the default tier budget is exhausted.", async() => {
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
       await apiThrottlerGuard.canActivate(context);
       const caught = await activateAndCatch(apiThrottlerGuard, context);
 
@@ -157,7 +159,7 @@ describe(ApiThrottlerGuard, () => {
     });
 
     it("should expose a plain Retry-After header in seconds when the default tier budget is exhausted.", async() => {
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
       await apiThrottlerGuard.canActivate(context);
       await activateAndCatch(apiThrottlerGuard, context);
 
@@ -166,7 +168,7 @@ describe(ApiThrottlerGuard, () => {
 
     it("should emit the request throttled event with only the route and retry delay when the default tier budget is exhausted.", async() => {
       const logger = getMockedLoggerInstance();
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse, "/questions/:id");
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse, "/questions/:id");
       await apiThrottlerGuard.canActivate(context);
       await activateAndCatch(apiThrottlerGuard, context);
 
@@ -180,7 +182,7 @@ describe(ApiThrottlerGuard, () => {
 
     it("should emit the unknown route in the request throttled event when the request carries no route options.", async() => {
       const logger = getMockedLoggerInstance();
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
       await apiThrottlerGuard.canActivate(context);
       await activateAndCatch(apiThrottlerGuard, context);
 
@@ -193,7 +195,7 @@ describe(ApiThrottlerGuard, () => {
     });
 
     it("should expose only the plain retry header when the default tier budget is exhausted.", async() => {
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
       await apiThrottlerGuard.canActivate(context);
       await activateAndCatch(apiThrottlerGuard, context);
       const retryHeaderNames = fakeResponse.headers.keys().filter(name => name.toLowerCase().startsWith(RETRY_AFTER_HEADER_NAME.toLowerCase())).toArray();
@@ -203,7 +205,7 @@ describe(ApiThrottlerGuard, () => {
 
     it("should throw the curated 429 envelope when the sustained tier budget is exhausted.", async() => {
       const { apiThrottlerGuard: sustainedGuard, module: sustainedModule } = await createApiThrottlerGuard(5, 1);
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
       await sustainedGuard.canActivate(context);
       const caught = await activateAndCatch(sustainedGuard, context);
 
@@ -214,7 +216,7 @@ describe(ApiThrottlerGuard, () => {
 
     it("should expose a plain Retry-After header in seconds when the sustained tier budget is exhausted.", async() => {
       const { apiThrottlerGuard: sustainedGuard, module: sustainedModule } = await createApiThrottlerGuard(5, 1);
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse);
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse);
       await sustainedGuard.canActivate(context);
       await activateAndCatch(sustainedGuard, context);
 
@@ -226,7 +228,7 @@ describe(ApiThrottlerGuard, () => {
     it("should emit the sustained retry delay in the request throttled event when the sustained tier budget is exhausted.", async() => {
       const { apiThrottlerGuard: sustainedGuard, module: sustainedModule } = await createApiThrottlerGuard(5, 1);
       const logger = getMockedLoggerInstance();
-      const context = createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse, "/questions/:id");
+      const context = createFakeExecutionContext("getApiMetadata", fakeResponse, "/questions/:id");
       await sustainedGuard.canActivate(context);
       await activateAndCatch(sustainedGuard, context);
 
@@ -242,9 +244,9 @@ describe(ApiThrottlerGuard, () => {
 
     it("should share one budget across two different business handlers when the same client calls them.", async() => {
       const { apiThrottlerGuard: sharedGuard, module: sharedModule } = await createApiThrottlerGuard(2, 10);
-      await sharedGuard.canActivate(createFakeExecutionContext("getApiMetadata", "127.0.0.1", fakeResponse));
-      await sharedGuard.canActivate(createFakeExecutionContext("findQuestions", "127.0.0.1", fakeResponse));
-      const caught = await activateAndCatch(sharedGuard, createFakeExecutionContext("findQuestionThemes", "127.0.0.1", fakeResponse));
+      await sharedGuard.canActivate(createFakeExecutionContext("getApiMetadata", fakeResponse));
+      await sharedGuard.canActivate(createFakeExecutionContext("findQuestions", fakeResponse));
+      const caught = await activateAndCatch(sharedGuard, createFakeExecutionContext("findQuestionThemes", fakeResponse));
 
       expect(getThrottlingException(caught).getResponse()).toStrictEqual(TOO_MANY_REQUESTS_ERROR_BODY);
 

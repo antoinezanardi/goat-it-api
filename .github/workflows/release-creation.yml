@@ -39,7 +39,7 @@ jobs:
   release:
     name: Release 🏷️
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 20
     needs:
       - install
     steps:
@@ -88,9 +88,10 @@ jobs:
           git push --force "https://x-access-token:${GH_TOKEN}@github.com/${REPOSITORY}.git" "refs/remotes/origin/main:refs/heads/${branch}"
           existing=$(gh pr list --repo "$REPOSITORY" --base develop --head "$branch" --state open --json number --jq '.[0].number // empty')
           if [[ -z "$existing" ]]; then
-            gh pr create --repo "$REPOSITORY" --base develop --head "$branch" --title "chore: sync release v${RELEASE_VERSION} from main" --body "Automated post-release merge of main into develop so the next release pull request stays up to date and the release tag stays reachable from develop. See docs/release.md."
+            gh pr create --repo "$REPOSITORY" --base develop --head "$branch" --title "chore: sync release v${RELEASE_VERSION} from main" --body "Automated post-release merge of main into develop so the next release pull request stays up to date and the release tag stays reachable from develop. See docs/release.md." --label "🏷️ release"
           fi
           number=$(gh pr list --repo "$REPOSITORY" --base develop --head "$branch" --state open --json number --jq '.[0].number')
+          gh pr edit "$number" --repo "$REPOSITORY" --add-label "🏷️ release"
           gh pr merge "$number" --repo "$REPOSITORY" --merge --auto
 
   unit-tests:

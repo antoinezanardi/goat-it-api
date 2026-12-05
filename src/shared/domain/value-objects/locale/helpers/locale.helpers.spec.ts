@@ -3,7 +3,7 @@ import { isValidLocale } from "@shared/domain/value-objects/locale/helpers/local
 describe(isValidLocale, () => {
   it.each<{
     test: string;
-    input: string;
+    input: unknown;
     expected: boolean;
   }>([
     {
@@ -49,6 +49,36 @@ describe(isValidLocale, () => {
     {
       test: "should return false when the locale is 'invalid-locale'.",
       input: "invalid-locale",
+      expected: false,
+    },
+    {
+      test: "should return false when the locale is 'EN'.",
+      input: "EN",
+      expected: false,
+    },
+    {
+      test: "should return false when the locale is ' en '.",
+      input: " en ",
+      expected: false,
+    },
+    {
+      test: "should return false when the locale is undefined.",
+      input: undefined,
+      expected: false,
+    },
+    {
+      test: "should return false when the locale is null.",
+      input: null,
+      expected: false,
+    },
+    {
+      test: "should return false when the locale is a number.",
+      input: 42,
+      expected: false,
+    },
+    {
+      test: "should return false when the locale is an object.",
+      input: {},
       expected: false,
     },
   ])("$test", ({ input, expected }) => {

@@ -32,6 +32,11 @@ reviews:
   auto_review:
     enabled: true
     drafts: false
+    labels:
+      - "!🏷️ release"
+    ignore_title_keywords:
+      - "sync release"
+      - "merge main into develop"
     base_branches:
       - "main"
       - "develop"

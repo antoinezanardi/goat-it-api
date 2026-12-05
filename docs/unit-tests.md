@@ -1,22 +1,26 @@
 # Unit Tests — Guidelines
 
+The Vitest structure, per-file-type templates, assertion style and mutation expectations.
+
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [Purpose & Location](#purpose--location)
 - [Test config](#test-config)
 - [Mutation tests](#mutation-tests)
 - [How To: write tests per file type](#how-to-write-tests-per-file-type)
-  - [General rules](#general-rules)
-  - [Controller tests](#controller-tests)
-  - [Use-case tests (application layer) or Services](#use-case-tests-application-layer-or-services)
-  - [Repository tests (persistence adapters)](#repository-tests-persistence-adapters)
-  - [Module wiring tests](#module-wiring-tests)
-  - [DTOs and Zod validators](#dtos-and-zod-validators)
-  - [Helpers and utilities (pure functions)](#helpers-and-utilities-pure-functions)
-  - [Errors (domain & infra)](#errors-domain--infra)
-  - [Mocks & Faketories (where and how)](#mocks--faketories-where-and-how)
-  - [Mocking modules vs instances](#mocking-modules-vs-instances)
-  - [Assertion style and helpers](#assertion-style-and-helpers)
+
+## Audience
+
+Contributors writing or reviewing unit and mutation tests.
+
+## Related guides
+
+- [mocks.md](mocks.md) — mock factory conventions.
+- [faketories.md](faketories.md) — randomized test-data factories.
+- [acceptance-tests.md](acceptance-tests.md) — Cucumber acceptance tests.
+- [architecture.md](architecture.md) — file placement, naming and dependency direction.
 
 ## Purpose & Location
 
@@ -572,7 +576,7 @@ describe(formatDate, () => {
 });
 ```
 
-- Reference: `src/shared/infrastructure/persistence/mongoose/helpers/mongoose.helpers.spec.ts`
+- Reference: `src/shared/infrastructure/persistence/mongoose/helpers/mongoose/mongoose.helpers.spec.ts`
 
 ### Errors (domain & infra)
 
