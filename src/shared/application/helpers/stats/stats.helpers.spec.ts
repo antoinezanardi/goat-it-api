@@ -1,11 +1,23 @@
 import { createStatsZeroFilledRecord } from "@shared/application/helpers/stats/stats.helpers";
 
 describe(createStatsZeroFilledRecord, () => {
-  it.each<{ keys: readonly string[]; expected: Record<string, number> }>([
-    { keys: ["alpha", "beta", "gamma"], expected: { alpha: 0, beta: 0, gamma: 0 } },
-    { keys: [], expected: {} },
-    { keys: ["only"], expected: { only: 0 } },
-  ])("should return a record with all keys set to zero when given $keys.", ({ keys, expected }) => {
+  it.each<{ test: string; keys: readonly string[]; expected: Record<string, number> }>([
+    {
+      test: "should return a record with all keys set to zero when given multiple keys.",
+      keys: ["alpha", "beta", "gamma"],
+      expected: { alpha: 0, beta: 0, gamma: 0 },
+    },
+    {
+      test: "should return a record with all keys set to zero when given no keys.",
+      keys: [],
+      expected: {},
+    },
+    {
+      test: "should return a record with all keys set to zero when given a single key.",
+      keys: ["only"],
+      expected: { only: 0 },
+    },
+  ])("$test", ({ keys, expected }) => {
     expect(createStatsZeroFilledRecord(keys)).toStrictEqual(expected);
   });
 

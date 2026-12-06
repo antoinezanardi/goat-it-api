@@ -326,22 +326,26 @@ describe(createSentryInitOptions, () => {
 });
 
 describe(createSentryIntegrations, () => {
-  it("should drop the Fastify integration when called with it.", () => {
-    const integrationNames = createSentryIntegrations([fastifyIntegration(), consoleIntegration()]).map(integration => integration.name);
+  it.each<{ test: string; integrations: Parameters<typeof createSentryIntegrations>[0]; expected: string[] }>([
+    {
+      test: "should drop the Fastify integration when the default integrations include it.",
+      integrations: [fastifyIntegration(), consoleIntegration()],
+      expected: [consoleIntegration().name, onUncaughtExceptionIntegration().name],
+    },
+    {
+      test: "should drop the unhandled-rejection integration when the default integrations include it.",
+      integrations: [onUnhandledRejectionIntegration(), consoleIntegration()],
+      expected: [consoleIntegration().name, onUncaughtExceptionIntegration().name],
+    },
+    {
+      test: "should drop the default uncaught-exception integration when the default integrations include it.",
+      integrations: [onUncaughtExceptionIntegration(), consoleIntegration()],
+      expected: [consoleIntegration().name, onUncaughtExceptionIntegration().name],
+    },
+  ])("$test", ({ integrations, expected }) => {
+    const integrationNames = createSentryIntegrations(integrations).map(integration => integration.name);
 
-    expect(integrationNames).toStrictEqual([consoleIntegration().name, onUncaughtExceptionIntegration().name]);
-  });
-
-  it("should drop the unhandled-rejection integration when called with it.", () => {
-    const integrationNames = createSentryIntegrations([onUnhandledRejectionIntegration(), consoleIntegration()]).map(integration => integration.name);
-
-    expect(integrationNames).toStrictEqual([consoleIntegration().name, onUncaughtExceptionIntegration().name]);
-  });
-
-  it("should drop the default uncaught-exception integration when called with it.", () => {
-    const integrationNames = createSentryIntegrations([onUncaughtExceptionIntegration(), consoleIntegration()]).map(integration => integration.name);
-
-    expect(integrationNames).toStrictEqual([consoleIntegration().name, onUncaughtExceptionIntegration().name]);
+    expect(integrationNames).toStrictEqual(expected);
   });
 });
 
