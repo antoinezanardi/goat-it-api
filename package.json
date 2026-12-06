@@ -120,7 +120,7 @@
     "docker:acceptance-tests:reset": "docker compose -f docker/goat-it-api-acceptance-tests/docker-compose.yml down --volumes && pnpm run docker:acceptance-tests:start"
   },
   "devDependencies": {
-    "@changesets/changelog-github": "2.0.0",
+    "@changesets/changelog-github": "2.0.1",
     "@changesets/cli": "3.1.0",
     "@commitlint/config-conventional": "21.3.0",
     "@cucumber/cucumber": "13.3.0",
