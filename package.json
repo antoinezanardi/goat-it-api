@@ -184,7 +184,7 @@
     "@nestjs/terminus": "^12.2.0",
     "@nestjs/throttler": "^6.8.0",
     "@sentry/nestjs": "^11.23.0",
-    "axios": "^1.21.1",
+    "axios": "^1.22.0",
     "cross-env": "^10.1.0",
     "fastify": "^5.12.8",
     "migrate-mongo": "^14.0.7",
