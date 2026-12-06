@@ -1,6 +1,6 @@
 # Performance
 
-The indexing policy, query and aggregation patterns, pagination and page-size limits, payload guidance and response caching. Every claim cites the repository file it is based on.
+The indexing policy, query and aggregation patterns, measured capacity, pagination and page-size limits, payload guidance and response caching. Every claim cites the repository file it is based on.
 
 ## Table of Contents
 
@@ -10,6 +10,7 @@ The indexing policy, query and aggregation patterns, pagination and page-size li
 - [Query patterns](#query-patterns)
 - [Pagination and limits](#pagination-and-limits)
 - [Payload size guidance](#payload-size-guidance)
+- [Measured capacity](#measured-capacity)
 - [Performance decisions in docs/architecture.md](#performance-decisions-in-docsarchitecturemd)
 - [Response caching](#response-caching)
 - [Known limitations](#known-limitations)
@@ -106,6 +107,65 @@ The cap bounds **bytes only**. The random-search body's `themeIds` array still h
 | `POST /questions/search/random` | match → `$sample` → theme `$lookup` → in-memory shuffle | `$sample` scan; unindexed match fields |
 | `GET /admin/questions/stats`, `GET /admin/question-themes/stats` | single `$facet` aggregation | full scan per bucket group; dynamic completeness `$expr`; theme stats add an indexed local/foreign `$lookup` per theme row |
 
+## Measured capacity
+
+Last measured: 2026-12-06 from `f47e2e94` plus the capacity harness in this change, on an Apple M1 Pro host (8 vCPU, 16 GiB) with Docker Desktop 29.10.1 (8 vCPU and 7.7 GiB for the Docker VM). Re-run after any change to an index, an aggregation pipeline, a pagination bound, the Node/Mongoose major version or the deployment topology.
+
+### Topology under test
+
+The production image (root `file:Dockerfile`, `production` stage, single instance), `mongo:9.0.8` and `grafana/k6:2.4.0` on one Docker bridge network, per `file:docker/goat-it-api-capacity-tests/docker-compose.yml`. k6 runs inside the same network, so no proxied hop contributes to the measurement. The API runs with `THROTTLER_DEFAULT_LIMIT` and `THROTTLER_SUSTAINED_LIMIT` raised so the sweep measures the request path instead of the per-client policy; production defaults cap one client at 20 req/s burst and 300 req/min sustained (about 5 req/s average), so the measured capacity is a server-side ceiling that requires multiple client IPs to reach.
+
+This approximates the production topology; the production host profile is not recorded in this repository, so absolute rates are host-bound and the endpoint ratios and the curve shape are the transferable results.
+
+### Dataset
+
+`file:scripts/perf/seed-dataset/seed-dataset.ts` inserts 20,000 questions across 500 themes: 80 % `active` and the rest split across `pending`/`archived`/`rejected`; 80 % fully translated in all six locales and 20 % in `en`/`fr` only; 1–3 theme assignments with exactly one primary; 2 source URLs; `createdAt` spread over 180 days. The count is an assumption because the production content volume is not recorded in this repository; both counts are overridable through `CAPACITY_QUESTION_COUNT` and `CAPACITY_QUESTION_THEME_COUNT`, and the assumption is repeated next to the tables.
+
+### Method
+
+One endpoint per run, `constant-arrival-rate`, 60 seconds per rate, a fresh container pair and a fresh seed per sweep. Sustainable rate = the highest tested arrival rate where actual RPS ≥ 95 % of the target, error rate < 0.1 %, dropped iterations = 0 and p95 ≤ 250 ms; the breaking point is the first rate above it where any criterion fails. Rates are adaptive: start at 5 req/s, double until a failure, then refine with midpoints. The raw result lines are written under the git-ignored `docs/audits/capacity-tests/<timestamp>/`.
+
+### Results — `GET /questions?limit=20` (`$lookup` path)
+
+| Target rate (req/s) | Actual RPS | p50 (ms) | p95 (ms) | p99 (ms) | Error rate | Dropped |
+|---|---|---|---|---|---|---|
+| 1 | 1.00 | 780.26 | 835.77 | 978.49 | 0 % | 0 |
+| 5 | 3.19 | 15,001.68 | 15,009.58 | 15,021.94 | 99.58 % | 62 |
+
+The 1 req/s row is a targeted second run: the adaptive sweep's starting rate of 5 req/s already failed, so the low point was measured separately.
+
+**Sustainable:** none at the 250 ms criterion. **Breaking point:** not a throughput cliff — the p95 is already 836 ms at 1 req/s, and at 5 req/s the API reaches the 15-second response deadline while the driver raises `MongoNetworkTimeoutError` at the 10-second socket timeout and 99.58 % of requests fail.
+
+The list aggregation resolves themes for every matching question before applying `limit` (`file:src/contexts/question/infrastructure/persistence/mongoose/repository/question.mongoose.repository.ts`); the public list filter does not narrow by status, so the seeded collection matches all 20,000 questions, and with 1–3 assignments (about two on average) the request performs roughly 40,000 `$lookup` operations. The cost therefore scales with the matching collection rather than with the 20 returned rows. That is a measured finding, not an SLO: it is the trigger for a query optimization.
+
+`pnpm run perf:capacity` exits non-zero when an endpoint does not bracket its breaking point; the raw result lines are still written. The list path is such a case: the default starting rate of 5 req/s already failed, so the 1 req/s point was measured with `CAPACITY_ENDPOINTS=list CAPACITY_START_RATE=1 CAPACITY_MAX_RATE=4 pnpm run perf:capacity`.
+
+### Results — `POST /questions/search/random` (`$sample` path)
+
+| Target rate (req/s) | Actual RPS | p50 (ms) | p95 (ms) | p99 (ms) | Error rate | Dropped |
+|---|---|---|---|---|---|---|
+| 5 | 5.01 | 51.54 | 71.79 | 142.76 | 0 % | 0 |
+| 10 | 10.01 | 44.78 | 51.43 | 67.09 | 0 % | 0 |
+| 20 | 20.00 | 42.00 | 48.66 | 63.32 | 0 % | 0 |
+| 30 | 29.99 | 47.88 | 68.29 | 99.61 | 0 % | 0 |
+| 35 | 34.99 | 51.55 | 75.41 | 125.37 | 0 % | 0 |
+| 40 | 39.77 | 67.00 | 345.21 | 675.01 | 0 % | 0 |
+
+**Sustainable:** 35 req/s at the 250 ms criterion. **Breaking point:** 40 req/s, where the actual rate is still delivered (39.77 req/s) and no request errors, but p95 reaches 345 ms and p99 675 ms.
+
+### What these numbers mean
+
+- The random path is the healthy one: it stays far below 250 ms through 35 req/s and breaks sharply at 40 req/s through latency, not errors or dropped iterations.
+- The list path is the bottleneck at the assumed 20k scale: even 1 req/s takes 836 ms at p95, and 5 req/s overloads the server. Its `$lookup` runs before the limit, so the cost is per matching question (and per assignment), not per returned question. The production content count is unknown; a smaller collection reduces the join count linearly.
+- The production per-client throttle (20 req/s burst, 300 req/min sustained) caps a single client below both measured ceilings; the measured numbers are server-side capacity.
+- These are measurements, not SLOs: they describe what this build can serve, not a promise to API consumers. The latency target they constrain is recorded in the operations guide.
+
+### Re-run triggers
+
+- An index, aggregation-pipeline, pagination-bound, Node/Mongoose major or deployment-topology change.
+- A change to the seed shape or count.
+- A change to the throttler defaults or the capacity compose.
+
 ## Performance decisions in docs/architecture.md
 
 - Cross-context `$lookup` is accepted because both contexts share one MongoDB deployment; the join must be revisited "if the database is split or the join becomes a measurable performance bottleneck" (`file:docs/architecture.md` §5.4).
@@ -127,6 +187,7 @@ Enabling any real caching later needs a per-route policy, validators, a reviewed
 - **Semantic sorts are in-memory**: `$indexOfArray` priorities are computed per result after filtering (`buildMongooseAggregationSortStages`), so `sort-by=status`/`cognitiveDifficulty` do not benefit from an index even if one existed.
 - **Correlated `$expr` lookups cannot use multikey indexes.** The theme-stats pipeline therefore uses the indexed `localField`/`foreignField` form for `themes.themeId` and applies the `status` match in the sub-pipeline; a `$expr`/`$in` correlated form would scan `questions` per theme.
 - **Concurrency is proven at the repository layer, not end-to-end.** The acceptance harness has no parallel-request helper, so the conditional filters and update pipelines are pinned by repository specs and the use-case interleaving tests; no acceptance scenario fires two simultaneous writes.
+- **The question list joins themes before applying `limit`.** `findAll` runs the theme-resolution `$lookup` pipeline before `$sort` and `$limit`, so every matching question is joined even when only 20 are returned. At the assumed 20,000-question scale even 1 req/s exceeds the 250 ms criterion (p95 836 ms), and at 5 req/s the API reaches the 15-second response deadline; the measured bottleneck is recorded in [Measured capacity](#measured-capacity). Optimize only after an `explain` plan confirms the cost.
 - **`$sample` random questions** cannot use indexes; the endpoint is bounded to 50 results but the pre-sample `$match` still scans unindexed filter fields.
 - **Admin list endpoints remain unbounded at `limit=0`.** `GET /questions` and `GET /question-themes` resolve `0` and values above `LIMIT_MAXIMUM = 200` to `200`; `GET /admin/questions` and `GET /admin/question-themes` keep `0` as unbounded so the admin app can keep its current no-pagination behavior, while positive values above `200` are clamped (`file:src/shared/application/dto/zod/validators/limit/limit.zod.validators.ts` and its `constants/`). The admin cap or cursor pagination is tracked in #1543; `[PERF-20]` remains a GAP for those two routes until it lands.
 - **Read-after-write double round trips** on every question write add latency by design (verified in the repository implementation).

@@ -28,7 +28,7 @@ The application security posture: authentication, validation, CORS, secrets, dis
 
 Contributors, reviewers and security reviewers.
 
-Last reviewed: 2026-12-05.
+Last reviewed: 2026-12-06.
 
 ## Related guides
 
@@ -206,7 +206,7 @@ Unexpected server errors and process crashes are reported to a Sentry SaaS proje
 - The event carries the error class, the matched route template, the method, the `500` status tag and stack frames only. Every `dataCollection` surface is denied, breadcrumbs and tracing are off, server-name collection is off, and `beforeSend` rebuilds the event from an allow-list instead of deleting fields, so an unknown SDK field cannot leak.
 - The error value is always `[REDACTED]`, the stack's message header is dropped, and frames are dropped for a multiline-message exception, so neither an internal message nor a connection string can reach the tracker. The request object itself is never handed to the SDK.
 - `SENTRY_DSN`, `SENTRY_DISABLED` and `SENTRY_ENVIRONMENT` are validated at boot; a DSN is required whenever the environment is `staging` or `production`, `NODE_ENV=production` also requires `staging` or `production`, and `SENTRY_DISABLED=true` is rejected on a deployment environment (`file:src/infrastructure/api/config/schemas/env.schema.ts`). SDK debug output is pinned off (`debug: false`), so an inherited `SENTRY_DEBUG` cannot print an event payload. No tracker token or source-map credential is stored in the repository, and the tracked env files hold no live DSN.
-- The production 5xx alert is a Sentry-project setting owned by the project administration; its threshold and destination are not repository configuration. The allow-list and the processor record live in `docs/privacy.md`; setup lives in `docs/operations.md`.
+- The production 5xx alert is a Sentry-project setting owned by the project administration. Its deployed rule, threshold and destination are recorded in the [operations guide](operations.md#alert-routes); the allow-list and the processor record live in `docs/privacy.md`.
 
 ## Known limitations
 

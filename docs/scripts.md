@@ -11,6 +11,7 @@ Every `pnpm run` script declared in `package.json`, grouped by purpose. Entries 
 - [Run](#run)
 - [Lint and repository checks](#lint-and-repository-checks)
 - [Tests](#tests)
+- [Performance](#performance)
 - [Migrations](#migrations)
 - [Git, pull request and release helpers](#git-pull-request-and-release-helpers)
 - [Docker](#docker)
@@ -37,6 +38,7 @@ The source tree under `scripts/` is organized by purpose, not by language:
 | `git/` | Git and GitHub pull-request helpers. |
 | `release/` | Release preparation and changeset application. |
 | `tests/` | The acceptance-suite runner. |
+| `perf/` | Capacity measurement harness. |
 | `deploy/` | Post-deploy checks. |
 | `setup/` | Post-install setup. |
 | `shared/` | TypeScript helpers, constants and types shared by two or more scripts. |
@@ -108,6 +110,12 @@ A multi-file script lives in a unit folder named after its entry basename, with 
 | `test:acceptance` | Build the application, run the migration test, then run the three-phase Cucumber suite against the acceptance MongoDB. |
 | `test:acceptance:skip-build` | Run the migration test and the Cucumber suite without rebuilding. |
 | `test:migrations` | **Internal.** Run the real migrations against `goat-it-migrations-test` and the synthetic fixture against `goat-it-migrations-fixture` on the acceptance MongoDB. |
+
+## Performance
+
+| Script | Purpose |
+|--------|---------|
+| `perf:capacity` | Build the production image, seed the capacity dataset, sweep the question list and random-search paths, and record the raw k6 results under `docs/audits/capacity-tests/`. Manual, not a quality gate. The command exits non-zero when an endpoint does not bracket its breaking point; the raw result lines are still written. |
 
 ## Migrations
 

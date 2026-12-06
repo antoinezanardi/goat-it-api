@@ -1,5 +1,5 @@
 const SCRIPTS_DIRECTORY = "scripts";
-const ALLOWED_TOP_LEVEL_DIRECTORIES = ["checks", "ci", "git", "release", "tests", "deploy", "setup", "shared"] as const;
+const ALLOWED_TOP_LEVEL_DIRECTORIES = ["checks", "ci", "git", "release", "tests", "perf", "deploy", "setup", "shared"] as const;
 const ALLOWED_TOP_LEVEL_FILES = ["README.md"] as const;
 const ENTRY_TYPESCRIPT_SUFFIXES = [".constants.ts", ".types.ts", ".helpers.ts"] as const;
 const DESCRIPTION_PATTERN = /(?:^#|\*)\s*Description:\s+\S/u;

@@ -1,0 +1,22 @@
+{
+  "compilerOptions": {
+    "allowSyntheticDefaultImports": true,
+    "allowImportingTsExtensions": true,
+    "composite": true,
+    "declaration": true,
+    "forceConsistentCasingInFileNames": true,
+    "incremental": true,
+    "module": "preserve",
+    "moduleResolution": "bundler",
+    "noImplicitAny": true,
+    "outDir": "../../dist/k6-types",
+    "rewriteRelativeImportExtensions": true,
+    "rootDir": "../../configs/k6",
+    "skipLibCheck": true,
+    "lib": ["ESNext"],
+    "strict": true,
+    "target": "ES2023",
+    "types": ["k6"]
+  },
+  "include": ["../../configs/k6/**/*.ts"]
+}

@@ -110,6 +110,7 @@ scripts/                          # standalone repository tools
   git/                            # Git and GitHub pull-request helpers
   release/                        # release preparation and changeset application
   tests/                          # acceptance-suite runner
+  perf/                           # capacity measurement harness
   deploy/                         # post-deploy checks
   setup/                          # post-install setup
   shared/                         # TypeScript helpers, constants and types shared by scripts
@@ -117,7 +118,7 @@ migrations/                       # versioned MongoDB migrations applied at depl
 tests/{unit,shared,acceptance,mutation}/
 docs/                             # maintained documentation
 env/                              # environment files
-docker/                           # acceptance-test containers
+docker/                           # acceptance-test and capacity-test containers
 .changeset/                       # Changesets release metadata for the workspace
 .github/                          # contribution docs, templates and workflows
 .opencode/                        # OpenCode agents and commands
@@ -159,14 +160,14 @@ Apply the first matching rule:
 
 | Location                                 | Responsibility                                                                                                                                                                                                         |
 |------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `configs/`                               | ESLint, Vitest, Stryker, Cucumber, SWC, TypeScript, Nest, Node, lint-staged, commitlint, semantic-release, Bruno, branch-name and `migrate-mongo` configuration (the Oxlint config lives at the repository root, `oxlint.config.jsonc`; semantic-release discovers the repository config through the root `release.config.ts`) |
-| `scripts/`                               | Standalone scripts split by purpose: `checks/` (validators), `ci/` (CI-only orchestration), `git/` (branch/PR helpers), `release/` (release preparation), `tests/` (acceptance runner), `deploy/`, `setup/` and `shared/` (TypeScript helpers, constants and types). A multi-file script lives in a unit folder named after its entry basename with `<entry>.constants.ts` / `<entry>.types.ts`; no script file sits at the `scripts/` root. See `scripts/README.md`. |
+| `configs/`                               | ESLint, Vitest, Stryker, Cucumber, k6, SWC, TypeScript, Nest, Node, lint-staged, commitlint, semantic-release, Bruno, branch-name and `migrate-mongo` configuration (the Oxlint config lives at the repository root, `oxlint.config.jsonc`; semantic-release discovers the repository config through the root `release.config.ts`) |
+| `scripts/`                               | Standalone scripts split by purpose: `checks/` (validators), `ci/` (CI-only orchestration), `git/` (branch/PR helpers), `release/` (release preparation), `tests/` (acceptance runner), `perf/` (capacity measurement), `deploy/`, `setup/` and `shared/` (TypeScript helpers, constants and types). A multi-file script lives in a unit folder named after its entry basename with `<entry>.constants.ts` / `<entry>.types.ts`; no script file sits at the `scripts/` root. See `scripts/README.md`. |
 | `scripts/ci/`                            | CI-only helper scripts (bash or TypeScript) invoked by workflows and composite actions, including the dependency security fix, the migration test harness, the image smoke, the report transformers and the schema publish resolver; a `run:` block longer than 15 lines or embedding a heredoc/multi-line embedded program delegates to them; smaller inline orchestration stays in the workflow  |
 | `migrations/`                            | Versioned, immutable MongoDB migrations (`<timestamp>-<slug>.ts`), run by `migrate-mongo` at deploy and never imported by application code, plus the typed `sample-migration.ts` template that `migrate-mongo create` copies (the runner skips it).                                                                               |
 | `docs/`                                  | Maintained documentation, including this guide and the local (git-ignored) agent workflow artifacts under `docs/superpowers/`                                                                                          |
 | `configs/bruno/`                         | Bruno API collection (`configs/bruno/Goat It/`)                                                                                                                                                                        |
 | `env/`                                   | `.env.example` and `.env.test` (tracked); other `.env*` files are local-only and git-ignored |
-| `docker/`                                | Acceptance-test Docker Compose configuration                                                                                                                                                                           |
+| `docker/`                                | Acceptance-test and capacity-test Docker Compose configurations                                                                                                                                                        |
 | `.changeset/`                            | Changesets release metadata and pending changesets for the workspace; only `@goat-it/schemas` is versioned                                                                                                              |
 | `Dockerfile`, `.dockerignore`            | Production image build                                                                                                                                                                                                 |
 | `.github/`                               | Contribution docs, PR template, Copilot instructions, Renovate config and workflows                                                                                                                                    |
@@ -433,6 +434,8 @@ This is a deliberate partnership, not a general license. `QuestionModule` import
 - **Index changes:** measure the query plan with `explain` before adding an index; do not add speculative indexes. Mongoose never drops an index, so removing a declaration does not remove an existing index — drop it through a versioned migration or the documented manual step. The deployment procedure is in [operations.md § Database index builds](operations.md#database-index-builds).
 
 > Both contexts share one MongoDB deployment. Cross-context `$lookup` is accepted; collection and field names are published in `contracts/persistence` and covered by acceptance tests. Revisit only if the database is split or the join becomes a measurable performance bottleneck.
+
+The 2026-12-06 capacity baseline measured the question-list join as the bottleneck at the assumed 20,000-question scale ([performance.md § Measured capacity](performance.md#measured-capacity)); the cross-context `$lookup` remains accepted until the list query optimization lands.
 
 - **Live vs active:** `CountLiveQuestionsByThemeIdUseCase` counts `pending + active` questions and protects theme archive. Theme stats `activeQuestionCount` counts only `active` questions. The names are intentionally different; do not use “live” and “active” interchangeably.
 

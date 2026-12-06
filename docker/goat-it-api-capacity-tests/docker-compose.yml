@@ -1,0 +1,62 @@
+# Docker Compose topology for the capacity sweep: production API image, MongoDB and k6.
+# Linked to the "perf:capacity" script in the root package.json.
+
+services:
+  mongo:
+    container_name: "mongo-capacity-tests"
+    image: mongo:9.0.8@sha256:f3ab7aaf2a3e69494655e418eb450569a0bb6a1a913c3dc624245a0000bfaf4b
+    ports:
+      - "127.0.0.1:27218:27017"
+    healthcheck:
+      test: mongosh localhost:27017 --eval 'db.adminCommand("ping")' --quiet
+      interval: 5s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+
+  api:
+    container_name: "api-capacity-tests"
+    build:
+      context: ../..
+      dockerfile: Dockerfile
+      target: production
+    environment:
+      SERVER_HOST: "0.0.0.0"
+      SERVER_PORT: 3000
+      MONGODB_HOST: "mongo"
+      MONGODB_PORT: 27017
+      MONGODB_DATABASE: "goat-it-capacity-tests"
+      API_KEY_HMAC_SECRET: "capacity-test-hmac-secret-32-characters"
+      ADMIN_API_KEY: "capacity-test-admin-key-240"
+      GAME_API_KEY: "capacity-test-game-key-240"
+      SWAGGER_ENABLED: "false"
+      SENTRY_DISABLED: "false"
+      # Non-routable DSN: the isolated stack must not send events to a real host.
+      SENTRY_DSN: "https://capacity@capacity.invalid/1"
+      SENTRY_ENVIRONMENT: "staging"
+      THROTTLER_DEFAULT_TTL_SECONDS: 1
+      THROTTLER_DEFAULT_LIMIT: 100000000
+      THROTTLER_SUSTAINED_TTL_SECONDS: 60
+      THROTTLER_SUSTAINED_LIMIT: 100000000
+    ports:
+      - "127.0.0.1:3001:3000"
+    depends_on:
+      mongo:
+        condition: service_healthy
+    healthcheck:
+      test: wget --no-verbose --tries=1 -O /dev/null http://127.0.0.1:3000/health || exit 1
+      interval: 5s
+      timeout: 5s
+      retries: 12
+      start_period: 10s
+
+  k6:
+    image: grafana/k6:2.4.0
+    volumes:
+      - ../../configs/k6:/scripts:ro
+    environment:
+      BASE_URL: "http://api:3000"
+      GAME_API_KEY: "capacity-test-game-key-240"
+    depends_on:
+      api:
+        condition: service_healthy

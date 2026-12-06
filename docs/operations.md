@@ -21,6 +21,7 @@ The operational contract for health checking, deployment runtime, release and ro
 - [External uptime monitoring](#external-uptime-monitoring)
 - [Error tracking](#error-tracking)
 - [Failure-mode and detection matrix](#failure-mode-and-detection-matrix)
+- [Service level objectives](#service-level-objectives)
 - [Out of scope](#out-of-scope)
 - [GOAT audit decisions](#goat-audit-decisions)
 
@@ -241,7 +242,7 @@ UptimeRobot monitors the API readiness endpoint in both environments. The monito
 | Production  | GET, keyword | `https://api.goat-it.fr/health`     | HTTP `200` and body contains `"status":"ok"` | 5 minutes | Maintainer email  |
 | Staging     | GET, keyword | `https://api.staging.goat-it.fr/health` | HTTP `200` and body contains `"status":"ok"` | 5 minutes | Maintainer email  |
 
-The monitor checks readiness, so a MongoDB outage that turns `/health` into `503` or removes the keyword raises the alert. It does not replace the container liveness probe (`GET /`) or the Sentry 5xx alert. A 5-minute cadence bounds detection to about five minutes; a shorter cadence is a monitor setting, not a repository variable.
+The monitor checks readiness, so a MongoDB outage that turns `/health` into `503` or removes the keyword raises the alert. It does not replace the container liveness probe (`GET /`) or the Sentry 5xx alert. A 5-minute cadence bounds detection to about five minutes; a shorter cadence is a monitor setting, not a repository variable. This monitor is the SLI-3 evidence described in [Service level objectives](#service-level-objectives).
 
 ## Error tracking
 
@@ -269,7 +270,7 @@ The rows above cover the tracker only.
 
 ### Enabling error tracking
 
-Before deploying either environment, the Sentry project administrator must provision the project and its DSN, choose the Sentry data region, review the DPA and retention terms (then record them in `docs/privacy.md`), inject `SENTRY_DSN`, `SENTRY_ENVIRONMENT` (`staging` or `production`) and `SENTRY_DISABLED=false` into the host environment, and configure a production 5xx spike alert with its threshold and notification destination. The alert threshold and the channel are project-owned settings, not repository variables.
+Before deploying either environment, the Sentry project administrator must provision the project and its DSN, choose the Sentry data region, review the DPA and retention terms (then record them in `docs/privacy.md`), inject `SENTRY_DSN`, `SENTRY_ENVIRONMENT` (`staging` or `production`) and `SENTRY_DISABLED=false` into the host environment. The production project carries the `Production 5xx spike` metric alert recorded in [Service level objectives](#service-level-objectives); a new environment must configure the same rule, threshold and destination.
 
 ## Failure-mode and detection matrix
 
@@ -277,8 +278,8 @@ The matrix covers the dependency and runtime failures that change the API's obse
 
 | Failure mode | API behaviour | Container health | Detection signal |
 |---|---|---|---|
-| MongoDB unavailable | `/health` answers `503` (mongoose down). When no server is selectable, a data route answers the sanitized `500` within the 5-second server-selection window; when the driver still holds an established socket, the operation waits up to the 10-second socket timeout and may answer the 15-second response deadline `503` first. | Healthy: the container probe targets liveness `GET /` | UptimeRobot email alert on `/health`; the `503` is not sent to Sentry |
-| MongoDB slow or degraded | `/health` may stay `200` while the ping succeeds; data routes can fail on `socketTimeoutMS` or the 15-second response deadline | Healthy | Sentry 500 events; no latency alert today (numeric SLOs out of scope, [#1407](https://github.com/antoinezanardi/goat-it-api/issues/1407)) |
+| MongoDB unavailable | `/health` answers `503` (mongoose down). When no server is selectable, a data route answers the sanitized `500` within the 5-second server-selection window; when the driver still holds an established socket, the operation waits up to the 10-second socket timeout and may answer the 15-second response deadline `503` first. | Healthy: the container probe targets liveness `GET /` | UptimeRobot email alert on `/health`; the `503` is not sent to Sentry, while data-route `500`s feed the Sentry 5xx spike alert. |
+| MongoDB slow or degraded | `/health` may stay `200` while the ping succeeds; data routes can fail on `socketTimeoutMS` or the 15-second response deadline | Healthy | Sentry 500 events and the Sentry 5xx spike alert; the SLO-2 burn-rate rule is specified but not wired ([Service level objectives](#service-level-objectives)) |
 | Migration fails during deploy | The one-shot migration step exits non-zero; the API is not recreated and the old API keeps serving | Healthy: the previous container keeps running | The deploy job fails; `deploy-history.log` and `migration_changelog` show the last applied file; fix the migration, release, re-run, or restore the verified backup for destructive changes |
 | Swagger documentation probe stalled (only when `SWAGGER_ENABLED=true`) | `/health` answers `503` after the 1-second documentation timeout; production leaves the flag unset | Healthy | UptimeRobot email alert on `/health`; the probe is absent when Swagger is disabled |
 | Process crash or kill | The in-flight request fails; Docker restarts the API because the restart policy is `unless-stopped` | Briefly unhealthy, then healthy | An uncaught exception produces a Sentry event. A `SIGKILL` produces none, and a restart between two UptimeRobot checks can go unnoticed; the `docker inspect` restart count is available for manual inspection only, not as an alert. |
@@ -288,9 +289,106 @@ The matrix covers the dependency and runtime failures that change the API's obse
 | Configuration deploy | Only changed containers are recreated; the stack health check gates the run | Healthy after the check | Deploy history and health-check output |
 | Full-stack update | The whole stack is recreated, including MongoDB; a short full outage occurs | Recreated | Deploy history; the post-deploy probe; the legacy path is being retired |
 
+## Service level objectives
+
+Internal reliability targets for the production deployment. They define what "healthy enough" means, who owns it, what the error budget buys and when an alert fires. They are **not an SLA**: no contractual guarantee is offered to API consumers.
+
+### Scope, owner and window
+
+- **Owner:** `@antoinezanardi` — the `*` entry in `.github/CODEOWNERS`, acting as the single on-call and the only person who can approve a budget exception. There is no rotation.
+- **Window:** rolling 30 days (720 hours). Every target uses the same window so budgets are comparable.
+- **Environment:** production only. Staging and the acceptance-test stack are excluded; their failures are caught by CI.
+- **In scope:**
+
+  | Flow | Routes |
+  |---|---|
+  | Question browsing | `GET /questions`, `GET /questions/:id`, `POST /questions/search/random` |
+  | Theme browsing | `GET /question-themes`, `GET /question-themes/:id` |
+  | Readiness | `GET /health` and `HEAD /health`, probe traffic only |
+
+  **Out of scope:** admin routes (`/admin/**`) — operator-driven traffic, failures immediately visible to the caller and 4xx-heavy by design; `GET /` (metadata and the container liveness probe), `/docs`, `/docs-json` and `/public/**`; CORS preflight; staging. Client errors (`4xx`) are excluded everywhere: they are the documented client-error contract, not a service failure.
+
+### SLIs
+
+| ID | SLI | Definition |
+|---|---|---|
+| SLI-1 | Read availability | `1 − (responses with status ≥ 500) / (all in-scope responses)`. A timeout or a dropped connection with no response counts as a failure. |
+| SLI-2 | Read latency | Fraction of in-scope responses whose server-side duration is ≤ 250 ms. |
+| SLI-3 | Readiness | Fraction of `/health` probe attempts that return `200`. `503`, a timeout and a connection error are failures. |
+
+`GET /health` answers `200` for `ok` and `degraded`, and `503` for `error` and `shutting_down`, so SLI-3 measures dependency readiness — MongoDB and the Swagger probe when enabled — not process liveness. 250 ms is a default OpenTelemetry and Prometheus histogram bucket boundary, so the latency ratio is exact rather than interpolated.
+
+### Targets and error budgets
+
+These are internal targets, calibrated by the first 30-day window. A target the measured baseline cannot support is adjusted through the revisit trigger below; that is not treated as a regression.
+
+| SLO | SLI | Target | Budget over 30 days |
+|---|---|---|---|
+| SLO-1 | SLI-1 | ≥ 99.5 % of in-scope requests succeed | 0.5 % — 216 minutes of full unavailability |
+| SLO-2 | SLI-2 | ≥ 95 % of in-scope requests ≤ 250 ms | 5 % of in-scope requests may exceed 250 ms |
+| SLO-3 | SLI-3 | ≥ 99.5 % of probe attempts succeed | 0.5 % — 216 minutes, about 43 failed probes |
+
+The measured capacity baseline in [performance.md](performance.md#measured-capacity) records where the 250 ms criterion holds. At the assumed 20,000-question scale, the random-search path sustains 35 req/s at the 250 ms criterion while the question-list path does not meet it even at 1 req/s (p95 836 ms); that result is the capacity finding and the trigger for a query optimization. The first 30-day window calibrates the target; a target the measured baseline cannot support is adjusted through the revisit trigger, not treated as a regression. Planned maintenance consumes budget: on a single-node deployment a host restart is real unavailability, not an exempt window.
+
+### Error-budget policy
+
+The error budget is the release brake. Budget is consumed by production failures in scope; client `4xx`, staging, admin traffic and `/docs` do not consume it.
+
+| Budget remaining | Action |
+|---|---|
+| > 50 % | Normal delivery. |
+| 25–50 % | Review recent changes that correlate with the burn; no risky database or index work during peak hours. |
+| < 25 % | Feature freeze: only fixes, dependency and security patches, and changes that reduce the failure rate. A post-incident review is required before feature work resumes. |
+| 0 % (exhausted) | Freeze until a rolling 7-day window closes with no new failures. Roll back a suspected release using [Release and rollback](#release-and-rollback). |
+
+- Every freeze and every exception is recorded on the tracking issue and named in the post-incident review, with the burn-rate alert that fired.
+- Readiness budget is measurable today through UptimeRobot, so SLO-3 can be enforced immediately. Availability and latency budget accounting starts when a request-level measurement source exists; until then, Sentry 5xx events and UptimeRobot probe results are the available evidence, and a freeze based on them requires the owner's confirmation.
+- A monitor-side probe failure counts as a readiness failure. Changing the monitor cadence, URL or keyword is an SLO change and is reviewed in the same way as a target change.
+
+### Burn-rate alerts
+
+Alert on the rate at which the budget is consumed, not on the raw error rate. Over a 30-day window, a burn rate `B` sustained for a window `W` consumes `B × W / 720` of the budget. With a 99.5 % SLO the budget ratio is 0.5 %, so `B = observed error ratio / 0.005`. For SLO-2 the budget ratio is 5 %, so its burn rate is `B = slow-request ratio / 0.05`; for SLO-3 it is `B = failed-probe ratio / 0.005`.
+
+| Alert | Burn rate | Long window | Short window | Budget consumed | Severity | Action |
+|---|---|---|---|---|---|---|
+| `<slo>-fast-burn` | 14.4× | 1 h | 5 min | 2 % | Page | Acknowledge immediately; check MongoDB and the release history. |
+| `<slo>-slow-burn` | 6× | 6 h | 30 min | 5 % | Page | Investigate within the hour; open an incident issue. |
+| `<slo>-budget-burn` | 1× | 3 days | 6 h | 10 % | Ticket | Triage the next working day; plan the fix or roll back. |
+
+- One rule set per SLO, with `<slo>` replaced by `slo-1-availability`, `slo-2-latency` and `slo-3-readiness`. For SLO-2 the error ratio is the fraction of requests slower than 250 ms; for SLO-3 it is the fraction of failed probe attempts.
+- Both windows must exceed the multiplier before the alert fires, so a one-minute spike does not page; the short window makes the alert resolve quickly once the burn stops.
+- The short window is the flap protection. Any `for:` delay must stay below the short window (0 s, or 2 min only to absorb scrape lag).
+- Alert contract: SLO id, long and short windows, current burn rate, budget consumed, affected flow and a link to this section.
+- **These rules are specified but not wired.** No metrics pipeline evaluates them today; the alert routes below are the available detectors.
+
+### Alert routes
+
+| Signal | Rule | Threshold and destination | Environment |
+|---|---|---|---|
+| Readiness | UptimeRobot keyword monitor on `/health` | HTTP `200` and body contains `"status":"ok"`; maintainer email; 5-minute cadence | Production and staging |
+| Server-error spike | Sentry metric alert `Production 5xx spike` (rule `2829374`) | `count()` of `http.response.status_code:500` above **5 in 10 minutes**; email through the `Send a notification for high priority issues` workflow (`1519825`) | Production |
+| High-priority issues | Sentry issue alert `Send a notification for high priority issues` (`1519825`) | New or existing high-priority issue; email to issue owners, falling back to active members | All |
+| Budget burn | Burn-rate rules above | Not wired | — |
+
+The Sentry 5xx rule is a proxy for SLI-1: the SDK reports only the generic 500 path, so Fastify-mapped `503`s and the response-deadline `503` are not counted. UptimeRobot owns readiness detection. The Sentry project, rule and destination are configured outside the repository; this table records the deployed configuration as of 2026-12-06. Re-confirm it when the Sentry project or the maintainer contact changes.
+
+### Measurement status
+
+| SLI | Source available today | Gap |
+|---|---|---|
+| SLI-1, SLI-2 | None owned by the repository. Request logs are JSON on stdout and are not shipped or aggregated; there is no metrics endpoint. Sentry counts generic 500 events but has no request denominator. The measured capacity in [performance.md](performance.md#measured-capacity) is a one-off baseline, not continuous traffic. | A request-level metrics source is required: an in-process metrics endpoint or a host-level log aggregation. Follow-up tracked separately; do not extend request-log retention to reach a 30-day window. |
+| SLI-3 | UptimeRobot at its 5-minute cadence: 8,640 probes per 30-day window, so one failed probe is 0.012 % of the window. | The monitor is configured outside the repository (see [External uptime monitoring](#external-uptime-monitoring)) and is not provisioned by this repository; a new environment must add the same monitor. |
+
+### Revisit triggers
+
+- The first 30-day window of production traffic and probe data, or the first capacity re-run after an index, aggregation, pagination bound, Node/Mongo major or deployment topology change.
+- Two target breaches in one quarter.
+- A request-level metrics source lands, which changes the measurement status and lets the burn-rate rules be wired.
+- The production topology changes (a replica set, a second API instance or a managed MongoDB), which invalidates the single-node assumptions behind the 99.5 % targets.
+
 ## Out of scope
 
-Numeric SLOs ([#1407](https://github.com/antoinezanardi/goat-it-api/issues/1407)), automatic rollback on a failed gate ([#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408)), remote log shipping and Kubernetes probes are intentionally not configured here. Manual rollback is documented above; UptimeRobot monitors readiness externally; error tracking is configured as described in [Error tracking](#error-tracking), and numeric alert thresholds and error budgets are not repository configuration. The private infrastructure repository's hardening plan tracks the remaining host-level runtime gaps.
+Automatic rollback on a failed gate ([#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408)), remote log shipping and Kubernetes probes are intentionally not configured here. The numeric SLOs, error budget and burn-rate alert specification are in [Service level objectives](#service-level-objectives); manual rollback is documented above; UptimeRobot monitors readiness externally; error tracking is configured as described in [Error tracking](#error-tracking). The private infrastructure repository's hardening plan tracks the remaining host-level runtime gaps.
 
 ## GOAT audit decisions
 

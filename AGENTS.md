@@ -255,12 +255,12 @@ The GOAT audit ("Greatest Of All Time" × Goat It) is the repository-wide, evide
 - `docs/scripts.md`          – Every `pnpm run` script, grouped by purpose, with internal entries marked.
 - `scripts/README.md`        – Script source layout, entry headers, fixture exemption and the `check:scripts` / `lint:shell` guards.
 - `docs/release.md`          – Step-by-step maintainer release checklist.
-- `docs/operations.md`       – Health/readiness contract, deployment runtime, release and rollback, failure modes and uptime monitoring.
+- `docs/operations.md`       – Health/readiness contract, SLOs and error budget, deployment runtime, release and rollback, failure modes and uptime monitoring.
 - `docs/security.md`         – Security posture: authentication, validation, CORS, secrets, disclosure policy and known limitations.
 - `docs/dependencies.md`     – Install-time supply-chain policy, scoped overrides, duplicate-major inventory and dependency-audit policy.
 - `docs/privacy.md`          – Data inventory, logging/telemetry PII policy, external processors, retention and legal posture.
 - `docs/domain-logic.md`     – Question and question-theme domain rules, invariants and error contracts.
-- `docs/performance.md`      – Indexing, query patterns, pagination and payload bounds.
+- `docs/performance.md`      – Indexing, query patterns, measured capacity, pagination and payload bounds.
 - `docs/i18n.md`             – `Accept-Language` pipeline, locales, fallback and translation completeness.
 - `docs/api-contract.md`     – HTTP surface, DTO/error conventions, Swagger, versioning and the published schemas package.
 - `docs/schemas-package.md`  – `@goat-it/schemas` entrypoints, compatibility, changeset decisions, channels and size budgets.

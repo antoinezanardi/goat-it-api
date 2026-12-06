@@ -29,6 +29,7 @@ Contributors and agents adding, moving or invoking repository scripts.
 | `git/` | Local Git and GitHub pull-request helpers. |
 | `release/` | Release preparation, changelog generation and changeset application. |
 | `tests/` | The acceptance-suite runner. |
+| `perf/` | Capacity measurement harness; not a quality gate. |
 | `deploy/` | Post-deploy health checks. |
 | `setup/` | Post-install setup. |
 | `shared/` | TypeScript helpers, constants and types shared by two or more scripts. |
