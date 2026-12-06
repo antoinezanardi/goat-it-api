@@ -35,7 +35,7 @@ runs:
       run: |
         set -o pipefail
         pnpm run test:mutation:ci 2>&1 | tee stryker-output.log
-        cat stryker-output.log | "$GITHUB_WORKSPACE/scripts/transform-stryker-results-as-env-variables.sh" >> "$GITHUB_ENV"
+        cat stryker-output.log | "$GITHUB_WORKSPACE/scripts/ci/reports/transform-stryker-results-as-env-variables.sh" >> "$GITHUB_ENV"
 
     - name: Set Stryker Dashboard URL output 📝
       id: stryker-dashboard-url

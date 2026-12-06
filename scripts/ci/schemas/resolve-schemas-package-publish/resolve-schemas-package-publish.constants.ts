@@ -1,0 +1,6 @@
+const BETA_CHANNEL = "beta";
+const LATEST_CHANNEL = "latest";
+const DEVELOP_REFERENCE = "develop";
+const MAIN_REFERENCE = "main";
+
+export { BETA_CHANNEL, LATEST_CHANNEL, DEVELOP_REFERENCE, MAIN_REFERENCE };

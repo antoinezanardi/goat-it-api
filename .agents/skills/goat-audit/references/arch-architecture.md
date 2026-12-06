@@ -15,6 +15,7 @@ Conformance of the repository to its canonical architecture guide, `docs/archite
 - [5. Path aliases and imports](#5-path-aliases-and-imports)
 - [6. Error placement and classification](#6-error-placement-and-classification)
 - [7. Test placement](#7-test-placement)
+- [8. Repository tooling placement](#8-repository-tooling-placement)
 - [Sources](#sources)
 
 ## 1. Layering and dependency direction
@@ -129,6 +130,11 @@ Placement only: spec structure, per-file-type templates, mock and faketory facto
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/**/*.spec.ts`, `tests/acceptance/**` · Src: project: docs/architecture.md §10, project: AGENTS.md
 - **[ARCH-45] `packages/schemas` re-exports only pure modules through explicit entrypoints** — `packages/schemas` re-exports only pure DTO shapes, constants, value objects, pure helpers and faketories; it never exports DTO wrappers, controllers, Nest modules, Mongoose schemas/repositories, application use cases or internal mappers, and its `index.ts` entrypoints use explicit named exports with no `export *`.
   Evidence: `static` · Diff: ✓ · Severity: high · Look: `packages/schemas/src/**`, `packages/schemas/package.json` · Src: [11], project: docs/architecture.md §11, project: AGENTS.md
+
+## 8. Repository tooling placement
+
+- **[ARCH-46] Repository scripts live in purpose folders with one unit folder per multi-file script** — Every script entry under `scripts/` sits under `checks/`, `ci/`, `git/`, `release/`, `tests/`, `deploy/`, `setup/` or `shared/`; no `.sh` or entry `.ts` file sits directly under `scripts/`; a script with supporting files lives in a unit folder named after its entry basename and keeps `<name>.constants.ts` / `<name>.types.ts` beside the entry, while harness fixtures stay under their own `fixtures/` folder and are exempt from the entry conventions.
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `scripts/**` · Src: project: docs/architecture.md §2.3, project: docs/scripts.md, project: scripts/README.md
 
 ## Sources
 

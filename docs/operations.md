@@ -200,7 +200,7 @@ The legacy hand-managed stack is being retired. Do not add new secrets or config
 
 ## Post-deploy smoke verification
 
-The staging and production workflows run the `health-check` composite action as a separate step after the SSH deploy step. The action executes `scripts/post-deploy-health-check.sh` against the `PREPRODUCTION_API_URL` or `PRODUCTION_API_URL` variable, read from the matching `Docker Image Staging` / `Docker Image Production` GitHub environment when it is defined there:
+The staging and production workflows run the `health-check` composite action as a separate step after the SSH deploy step. The action executes `scripts/deploy/post-deploy-health-check.sh` against the `PREPRODUCTION_API_URL` or `PRODUCTION_API_URL` variable, read from the matching `Docker Image Staging` / `Docker Image Production` GitHub environment when it is defined there:
 
 - 5 attempts, 5 seconds apart, with a 3-second request timeout each;
 - only HTTP `200` passes; every other status, timeout or connection error keeps retrying;

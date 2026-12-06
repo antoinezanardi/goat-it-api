@@ -77,7 +77,7 @@ checks that failures are detected, attributed and actionable, not what data may 
 - **[OPS-23] Post-deploy gate in every deploy workflow** — Both deploy workflows run a health-check verification step as a separate job step after the SSH deploy, probing their environment's API URL, and a gate failure fails the deployment job.
   Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `.github/workflows/deploy-*.yml`, `.github/actions/health-check/**` · Src: [6], [1], project: docs/ci-cd.md
 - **[OPS-24] Bounded gate with strict success** — The post-deploy verification script uses a bounded budget from documented constants, treats only the documented success status as success, retries every other status, timeout or connection error, and exits non-zero with an error annotation after the last attempt.
-  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `scripts/post-deploy-health-check.sh` · Src: [1], project: docs/operations.md
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `scripts/deploy/post-deploy-health-check.sh` · Src: [1], project: docs/operations.md
 - **[OPS-25] Gate probes the documented liveness target** — The gate probes the root liveness URL (`GET /`), matching the container health-check signal, and the operations guide states exactly what the probe proves and does not prove (MongoDB readiness, build SHA, rollback).
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `.github/actions/health-check/**`, `docs/operations.md` · Src: [1], [14], project: docs/operations.md
 - **[OPS-26] Smoke beyond liveness** — Post-deploy verification also exercises the readiness endpoint and one authenticated business call, not only the liveness root, or the liveness-only scope is a documented decision.

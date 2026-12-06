@@ -70,7 +70,7 @@ jobs:
           RELEASE_VERSION: ${{ needs.resolve-release-version.outputs.new-release-version }}
         run: |
           pending_schemas_changesets=$(pnpm run --silent script:apply-schemas-changesets -- --check-pending)
-          if bash scripts/check-release-changelog.sh --quiet && [[ "$pending_schemas_changesets" != "pending" ]]; then
+          if bash scripts/checks/release/check-release-changelog.sh --quiet && [[ "$pending_schemas_changesets" != "pending" ]]; then
             echo "prepare=false" >> "$GITHUB_OUTPUT"
             echo "The release commit already matches v${RELEASE_VERSION} and no @goat-it/schemas changeset is pending."
           else

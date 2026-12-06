@@ -58,7 +58,7 @@ runs:
       run: |
         set -o pipefail
         pnpm run test:unit:cov 2>&1 | tee vitest-output.log
-        cat vitest-output.log | "$GITHUB_WORKSPACE/scripts/transform-vitest-results-as-env-variables.sh" >> "$GITHUB_ENV"
+        cat vitest-output.log | "$GITHUB_WORKSPACE/scripts/ci/reports/transform-vitest-results-as-env-variables.sh" >> "$GITHUB_ENV"
 
     - name: Set Vitest Results As Outputs 📝
       id: vitest-results

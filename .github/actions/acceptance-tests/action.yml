@@ -30,7 +30,7 @@ runs:
       shell: bash
       run: |
         pnpm run test:acceptance
-        "$GITHUB_WORKSPACE/scripts/transform-cucumber-report-as-env-variables.sh" >> "$GITHUB_ENV"
+        "$GITHUB_WORKSPACE/scripts/ci/reports/transform-cucumber-report-as-env-variables.sh" >> "$GITHUB_ENV"
 
     - name: Set Cucumber Results As Outputs 📝
       id: cucumber-results

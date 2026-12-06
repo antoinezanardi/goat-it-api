@@ -32,6 +32,7 @@ Contributors, reviewers and agents.
 - [ci-cd.md](ci-cd.md) — branching, commits, hooks, pull requests, CI and deployment.
 - [release.md](release.md) — maintainer release checklist.
 - [scripts.md](scripts.md) — every `pnpm run` script, grouped by purpose.
+- [scripts/README.md](../scripts/README.md) — script source layout, entry headers and guards.
 - [migrations.md](migrations.md) — versioned MongoDB migrations and release path.
 - [jsdoc.md](jsdoc.md) — JSDoc scope and concise-TSDoc style.
 - [unit-tests.md](unit-tests.md) — Vitest unit-test conventions per file type.
@@ -104,7 +105,14 @@ src/
 packages/schemas/                 # publishable facade re-exporting pure DTO shapes and faketories
 configs/                          # lint, test, build, release and tool configuration
 scripts/                          # standalone repository tools
-  ci/                             # CI-only helper scripts invoked by workflows and composite actions
+  checks/                         # pass/fail repository validators
+  ci/                             # CI-only orchestration and reports
+  git/                            # Git and GitHub pull-request helpers
+  release/                        # release preparation and changeset application
+  tests/                          # acceptance-suite runner
+  deploy/                         # post-deploy checks
+  setup/                          # post-install setup
+  shared/                         # TypeScript helpers, constants and types shared by scripts
 migrations/                       # versioned MongoDB migrations applied at deploy
 tests/{unit,shared,acceptance,mutation}/
 docs/                             # maintained documentation
@@ -129,7 +137,7 @@ docker/                           # acceptance-test containers
 | `src/infrastructure`                    | Cross-cutting adapters: auth, config, health, server bootstrap, database.                                                                  |
 | `packages/schemas`                      | Publishable facade over pure contracts and faketories.                                                                                     |
 | `tests`                                 | Unit, shared utilities, acceptance and mutation state.                                                                                     |
-| `configs`, `scripts`                    | Standalone tooling; `scripts/ci/` holds CI-only helpers invoked by workflows and composite actions.                                         |
+| `configs`, `scripts`                    | Standalone tooling; `scripts/` is split into purpose folders (`checks/`, `ci/`, `git/`, `release/`, `tests/`, `deploy/`, `setup/`, `shared/`), and `scripts/ci/` holds CI-only helpers invoked by workflows and composite actions. |
 
 Context and domain directory names are **singular** (`question-theme/`, not `question-themes/`). Do not invent a new top-level folder or a `misc` bucket; propose the boundary through an approved design.
 
@@ -144,7 +152,7 @@ Apply the first matching rule:
 5. **Reusable, context-free building block?** `src/shared/**`, following the shared-kernel layer rules and the two-context promotion rule.
 6. **Application shell?** `src/app/**` — root controller, app metadata, logger, shell service, global HTTP exception filter.
 7. **Test or test infrastructure?** Colocated `*.spec.ts`; shared faketories, mocks and helpers under `tests/`.
-8. **Tooling, configuration or documentation?** `configs/`, `scripts/` (standalone tools) or `scripts/ci/` (CI-only helpers invoked by workflows), `docs/`, `migrations/`, `env/`, `docker/`, `.changeset/`, `.github/`, `.husky/`, `.opencode/`, `.agents/` or `.run/`.
+8. **Tooling, configuration or documentation?** `configs/`, `scripts/<purpose>/` (standalone tools) or `scripts/ci/` (CI-only helpers invoked by workflows), `docs/`, `migrations/`, `env/`, `docker/`, `.changeset/`, `.github/`, `.husky/`, `.opencode/`, `.agents/` or `.run/`.
 9. **Nothing fits?** Stop and propose the new boundary through an approved design. Do not invent a new top-level folder or a `misc` bucket.
 
 ### 2.3 Repository file classes
@@ -152,8 +160,8 @@ Apply the first matching rule:
 | Location                                 | Responsibility                                                                                                                                                                                                         |
 |------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `configs/`                               | ESLint, Vitest, Stryker, Cucumber, SWC, TypeScript, Nest, Node, lint-staged, commitlint, semantic-release, Bruno, branch-name and `migrate-mongo` configuration (the Oxlint config lives at the repository root, `oxlint.config.jsonc`; semantic-release discovers the repository config through the root `release.config.ts`) |
-| `scripts/`                               | Standalone maintenance and validation scripts (`check-eslint-rules`, `check-oxlint-rules`, branch/PR/release helpers)                                                                                                  |
-| `scripts/ci/`                            | CI-only helper scripts (bash or TypeScript) invoked by workflows and composite actions, including the migration test harness, the migration TypeScript check and the image smoke; a `run:` block longer than 15 lines or embedding a heredoc/multi-line embedded program delegates to them; smaller inline orchestration stays in the workflow  |
+| `scripts/`                               | Standalone scripts split by purpose: `checks/` (validators), `ci/` (CI-only orchestration), `git/` (branch/PR helpers), `release/` (release preparation), `tests/` (acceptance runner), `deploy/`, `setup/` and `shared/` (TypeScript helpers, constants and types). A multi-file script lives in a unit folder named after its entry basename with `<entry>.constants.ts` / `<entry>.types.ts`; no script file sits at the `scripts/` root. See `scripts/README.md`. |
+| `scripts/ci/`                            | CI-only helper scripts (bash or TypeScript) invoked by workflows and composite actions, including the dependency security fix, the migration test harness, the image smoke, the report transformers and the schema publish resolver; a `run:` block longer than 15 lines or embedding a heredoc/multi-line embedded program delegates to them; smaller inline orchestration stays in the workflow  |
 | `migrations/`                            | Versioned, immutable MongoDB migrations (`<timestamp>-<slug>.ts`), run by `migrate-mongo` at deploy and never imported by application code, plus the typed `sample-migration.ts` template that `migrate-mongo create` copies (the runner skips it).                                                                               |
 | `docs/`                                  | Maintained documentation, including this guide and the local (git-ignored) agent workflow artifacts under `docs/superpowers/`                                                                                          |
 | `configs/bruno/`                         | Bruno API collection (`configs/bruno/Goat It/`)                                                                                                                                                                        |
@@ -648,7 +656,7 @@ Companion test mechanics, test naming, mock and faketory conventions live in [un
 
 ### 8.4 Source comments and JSDoc
 
-- Source comments are limited to JSDoc on the public logic surfaces listed in [jsdoc.md](jsdoc.md) and to the two-line lint-disable pair described in [`AGENTS.md`](../AGENTS.md).
+- Source comments are limited to JSDoc on the public logic surfaces listed in [jsdoc.md](jsdoc.md), the two-line lint-disable pair described in [`AGENTS.md`](../AGENTS.md), and the `Description:` / `Usage:` header owned by `scripts/README.md` on a script entry point.
 - Do not add explanatory comments, `TODO`/`FIXME` markers, section markers or commented-out code. Rename or restructure the code when it needs an explanation.
 
 ## 9. Aliases and imports

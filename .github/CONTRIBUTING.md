@@ -202,7 +202,7 @@ pnpm run validate:branch-name
 ```
 
 > [!TIP]
-> The repo includes a helper script (`scripts/create-git-branch.sh`) if you prefer a guided flow.
+> The repo includes a helper script (`scripts/git/create-git-branch.sh`) if you prefer a guided flow.
 
 ---
 
@@ -325,10 +325,11 @@ This repository uses Husky hooks stored in the `.husky/` directory to enforce so
   <package-manager> run typecheck
   <package-manager> run validate:branch-name
   <package-manager> run lint:staged:fix
-  <package-manager> run check:workflows:expressions   # only when workflows, actions or its script changed
+  <package-manager> run check:workflows:expressions   # only when workflows, actions or the workflow guard changed
   <package-manager> run check:tracked-env-files
-  <package-manager> run check:dockerfile-pins         # only when Dockerfile, .dockerignore or a guard script changed
-  <package-manager> run check:dockerignore            # only when Dockerfile, .dockerignore or a guard script changed
+  <package-manager> run check:scripts                 # only when scripts/ or package.json changed
+  <package-manager> run check:dockerfile-pins         # only when Dockerfile, .dockerignore or a Docker guard changed
+  <package-manager> run check:dockerignore            # only when Dockerfile, .dockerignore or a Docker guard changed
   <package-manager> run test:unit:staged
   ```
 

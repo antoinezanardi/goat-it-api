@@ -24,7 +24,7 @@ COPY --chown=node:node pnpm-workspace.yaml ./
 COPY --chown=node:node packages/schemas/package.json ./packages/schemas/package.json
 COPY --chown=node:node tsconfig*.json ./
 COPY --chown=node:node configs/typescript ./configs/typescript/
-COPY --chown=node:node scripts/post-install-prepare.sh ./scripts/post-install-prepare.sh
+COPY --chown=node:node scripts/setup/post-install-prepare.sh ./scripts/setup/post-install-prepare.sh
 
 RUN pnpm install --frozen-lockfile
 
@@ -48,8 +48,8 @@ COPY --chown=node:node tsconfig*.json ./
 COPY --chown=node:node configs/typescript ./configs/typescript/
 COPY --chown=node:node configs/nest ./configs/nest/
 COPY --chown=node:node configs/swc ./configs/swc/
-COPY --chown=node:node scripts/post-install-prepare.sh ./scripts/post-install-prepare.sh
-COPY --chown=node:node scripts/check-secrets-in-built-output.sh ./scripts/check-secrets-in-built-output.sh
+COPY --chown=node:node scripts/setup/post-install-prepare.sh ./scripts/setup/post-install-prepare.sh
+COPY --chown=node:node scripts/checks/secrets/check-secrets-in-built-output.sh ./scripts/checks/secrets/check-secrets-in-built-output.sh
 COPY --chown=node:node src/ src/
 COPY --chown=node:node --from=development /app/node_modules node_modules/
 
