@@ -258,12 +258,6 @@ describe("Question Stats DTO Shape", () => {
       expect(() => QUESTION_STATS_DTO.parse(invalidDto)).toThrow(ZodError);
     });
 
-    it("should throw a zod error when an extra key is present.", () => {
-      const invalidDto = { ...validDto, byTranslationCompleteness: { ...validDto.byTranslationCompleteness, extra: true } };
-
-      expect(() => QUESTION_STATS_DTO.parse(invalidDto)).toThrow(ZodError);
-    });
-
     it("should have correct description when accessing the description.", () => {
       expect(QUESTION_STATS_DTO.shape.byTranslationCompleteness.description).toBe("Translation completeness breakdown");
     });

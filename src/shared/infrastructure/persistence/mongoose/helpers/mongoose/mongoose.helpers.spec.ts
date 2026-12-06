@@ -192,10 +192,10 @@ describe(getDefinedFieldsForMongoArrayElementUpdate, () => {
 });
 
 describe(getMongoSortDirectionFromSortOrder, () => {
-  it.each<{ sortOrder: SortOrder; expected: MongoSortDirection }>([
-    { sortOrder: "asc", expected: 1 },
-    { sortOrder: "desc", expected: -1 },
-  ])("should return $expected when sort order is $sortOrder.", ({ sortOrder, expected }) => {
+  it.each<{ test: string; sortOrder: SortOrder; expected: MongoSortDirection }>([
+    { test: "should return 1 when sort order is asc.", sortOrder: "asc", expected: 1 },
+    { test: "should return -1 when sort order is desc.", sortOrder: "desc", expected: -1 },
+  ])("$test", ({ sortOrder, expected }) => {
     const result = getMongoSortDirectionFromSortOrder(sortOrder);
 
     expect(result).toBe(expected);

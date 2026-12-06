@@ -61,7 +61,7 @@ Audit subagents apply this checklist verbatim. Violations are recorded with rule
 - **[U6] Type safety** — No `any`; no unsafe assertions without an `// Acceptable as ...` + `// oxlint-disable-next-line ...` comment pair.
 - **[U7] Faketory sources** — Fake data from `@faketories/*`. No inline mock data factories — **except** DTO shape specs (`*.dto.shape.spec.ts`) which must use inline literals for `validDto` (see `[DT5]`).
 - **[U8] `it.each` usage** — Always use `it.each` for parameterized tests. Don't write multiple `it(...)` for the same test with different inputs. `it.each` should always be typed like `it.each<T>([...])`. Do NOT flag tests that describe semantically different conditions or edge cases as mergeable — only pure input duplicates of identical test logic count.
-- **[U9] Test title format** — Every `it` title and every `it.each` row title states the expected behaviour first and the triggering condition second, and **ends with a period**: `should <expected behavior> when <condition>.` Flag any title missing the trailing period, including the `test`-field values of object-form tables (`it.each([{ test: "…" }])("$test", …)`). In an `it.each` title template, never write `$key.` — `.` belongs to Vitest's `$key` character class, so the period is absorbed into the property name and the title renders `undefined`; a period after `%s`-style placeholders is safe.
+- **[U9] Test title format** — Every `it` title and every `it.each` row title states the expected behaviour first and the triggering condition second, and **ends with a period**: `should <expected behavior> when <condition>.` Flag any title missing the trailing period, including the `test`-field values of object-form tables (`it.each([{ test: "…" }])("$test", …)`). In an `it.each` title template, never write `$key.` — `.` belongs to Vitest's `$key` character class, so the period is absorbed into the property name and the title renders `undefined`; a period after `%s`-style placeholders is safe. Every `$key` used in a template must exist on the row object — a key that is not on the row renders `undefined` (for example `$expr` in a table whose rows have no `expr`). Prescribed fix for object-form tables: give every row a typed `test: string` holding the full title sentence ending with `.` and render it with the `"$test"` template; for array-form tables use `%s`-style placeholders with the period after the last `%s`. Vitest truncates interpolated `$test` string values at 40 characters in reporters (`taskTitleValueFormatTruncate`), so keep row sentences short.
 
 #### Established patterns — do NOT flag
 
@@ -79,6 +79,7 @@ These recurring shapes are accepted codebase conventions. Auditors must not repo
 - String `describe("prop", ...)` for getter properties (e.g., `AppConfigService` getters `serverConfig`, `corsConfig`, etc.) — getters have no callable symbol reference, so a string label is the correct pattern and not a `[U3]`/`[HP2]` violation.
 - Inline `validDto` literal in `*.dto.shape.spec.ts` (per new `[DT5]`) — not a `[U7]` violation.
 - `describe(validatorFn, ...)` for Zod validator specs (`.validators.spec.ts` classified as Helper per §3 rule 6) — validators are pure functions with a symbol reference, so `[HP2]` symbol describe is the correct pattern, not a `[U3]` string-label violation.
+- String `describe("privateMethodName", ...)` for private methods in use-case specs — `docs/unit-tests.md` uses this form (a private method has no callable symbol reference for `describe(UseCase.prototype.privateMethod)`), so it is not a `[U3]`/`[UC2]` violation.
 
 #### Controller checks
 
@@ -108,7 +109,7 @@ These recurring shapes are accepted codebase conventions. Auditors must not repo
 
 - **[DT1] Zod parse** — Positive tests use `DTO.parse(valid)` or `expect(() => DTO.parse(valid)).not.toThrow()`.
 - **[DT2] ZodError assertions** — Negative tests use `expect(() => DTO.parse(bad)).toThrow(ZodError)`.
-- **[DT3] Metadata checks** — For every field that defines `.meta()` in the Zod schema, assert `DTO.shape.field.meta()` with `toStrictEqual` for description + example. Fields without `.meta()` in the schema are exempt — do not flag them.
+- **[DT3] Metadata checks** — For every field that defines `.meta()` in the Zod schema — **including metadata inherited from a shared validator** — assert `DTO.shape.field.meta()` with `toStrictEqual` for description + example. For an optional wrapper, assert the inner schema through `DTO.shape.field.unwrap().meta()` when the wrapper only carries the description. Fields without `.meta()` in the schema (own or inherited) are exempt — do not flag them.
 - **[DT4] Per-field coverage** — Every field has at least one positive + one negative test.
 - **[DT5] Inline valid DTO (shape specs)** — `*.dto.shape.spec.ts` must define `validDto` as an **inline literal**. The `beforeEach` assigns `validDto = { ... }` with a plain object literal — never `createFake*Dto()`, never a faketory call, never `Object.assign(validDto, {...})` (mutating). Negative tests use `{ ...validDto, field: badValue }` (spread copy). When testing parameterized valid values (e.g. `it.each` over enums), rebuild the DTO inline with `{ ...validDto, field: value }` — do NOT call faketories. Nested objects (e.g. `themes: [{ ... }]`) must also be inline literals. Remove ALL `@faketories/*` imports from shape spec files. Remove ALL `as SomeDto` or `as unknown as SomeDto` casts on DTO objects — the structural type on the `let` declaration handles typing. Flag any remaining faketory call, faketory import, or `as` cast in `*.dto.shape.spec.ts`.
 - **[DT6] No DTO type annotation on validDto** — `*.dto.shape.spec.ts` must NOT use the DTO type name on `validDto`. The `let` declaration must use a structural type (e.g., `let validDto: { field: type; ... };`) or be untyped, with assignment in `beforeEach`. Never `let validDto: SomeDto` or `let validDto = {} as SomeDto`. OxLint flags `let validDto = { ... }` at top level as `require-hook`, so the `let` must be declared without initialization and assigned in `beforeEach`.
@@ -131,7 +132,7 @@ These recurring shapes are accepted codebase conventions. Auditors must not repo
 During the audit phase the main agent must NOT read spec files itself — that is what overflows context (the fix-phase direct-fix allowance in step 8 is the only exception). Instead:
 
 1. **Batch** — Group the classified specs by type in batches of 4-8 files per group (single-file input → one group of one; smaller remainders are acceptable).
-2. **Dispatch** — Launch one `general` subagent per group via the Task tool, in parallel waves of at most ~6 concurrent tasks. Mark each task as read-only research/audit work.
+2. **Dispatch** — Launch one `general` subagent per group via the Task tool. Keep **at most 10 audit tasks running concurrently**: dispatch the next group as soon as a slot frees up (flow dispatch, no artificial wave barrier), and never exceed 10 even when the user asks for more throughput. Mark each task as read-only research/audit work.
 3. **Prompt** — Use exactly this template per group, filling `<TYPE>`, listing the file paths:
 
    ```text
@@ -206,6 +207,7 @@ Work through approved categories ONE at a time. **NO parallel work across catego
 - For each remaining category, dispatch ONE `general` subagent per category via the Task tool. The subagent receives ALL files for that category in a single prompt and fixes them sequentially. This avoids concurrent write races and inconsistent cross-batch state. **NEVER split a category into parallel batches** — multiple subagents writing to different files in the same category causes revert races and lost edits. The subagent must NOT run `pnpm run lint:fix` or `pnpm run test:unit:cov` — verification is done by the main agent after the subagent returns. **NEVER run mutation testing or acceptance tests in subagents.**
 - Each subagent prompt must contain: exact file paths, the violations to fix with their tags/lines, the expected pattern from `docs/unit-tests.md`, the current working-tree state (pre-existing modifications), and the structured `FILE / STATUS / NOTES` return format.
 - Apply corrections following the exact patterns from `docs/unit-tests.md` — never invent alternatives.
+- For U9 title fixes, use the prescribed pattern from §4: object-form tables carry a typed `test:` sentence rendered via `"$test"`, array-form tables use `%s`-style placeholders with the period after the last `%s`, and every `$key` must exist on the row.
 - Judgmental items may require adding or removing test cases; write them per the file-type pattern.
 - Respect repo conventions: no comments (except allowed lint-disable/JSDoc forms), correct import grouping/order, no `any`.
 - When a category is done, run focused lint + tests across its modified files **plus** `pnpm run test:unit:cov` (full coverage gate — fixes may add or reshape tests), and fix forward until green BEFORE moving to the next category.
@@ -235,13 +237,13 @@ pnpm run test:unit:cov
 
 Fix forward and re-run from the failing command until all three pass.
 
-After the three gates pass, run mutation testing:
+After the three gates pass, run mutation testing. When the change touches many spec files (roughly 10 or more) or the incremental state is missing, run the forced full run instead of the incremental one:
 
 ```bash
-pnpm run test:mutation
+pnpm run test:mutation:force
 ```
 
-If the score is below threshold (survived mutants), fix the issues, then re-run the **full gate sequence** (`pnpm run lint:fix` → `pnpm run typecheck` → `pnpm run test:unit:cov` → `pnpm run test:mutation`). Do **not** finish until `pnpm run test:mutation` passes the configured score threshold.
+Otherwise run `pnpm run test:mutation`. Both rewrite `tests/mutation/incremental/incremental.json`; keep that file in the working tree and report its diff — never revert it. If the score is below threshold (survived mutants), fix the issues, then re-run the **full gate sequence** (`pnpm run lint:fix` → `pnpm run typecheck` → `pnpm run test:unit:cov` → the same mutation command). Do **not** finish until the mutation command passes the configured score threshold.
 
 ### 10. Finish
 

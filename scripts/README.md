@@ -2,6 +2,24 @@
 
 Standalone repository tools invoked by `pnpm run`, Git hooks, workflows and composite actions. `docs/scripts.md` owns the command catalogue; this file owns the source layout.
 
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Layout](#layout)
+- [Entry headers](#entry-headers)
+- [Guards](#guards)
+
+## Audience
+
+Contributors and agents adding, moving or invoking repository scripts.
+
+## Related guides
+
+- [scripts.md](../docs/scripts.md) — every `pnpm run` script, grouped by purpose.
+- [architecture.md](../docs/architecture.md) — file placement, naming and dependency direction.
+- [ci-cd.md](../docs/ci-cd.md) — the hooks, workflows and composite actions that invoke the scripts.
+
 ## Layout
 
 | Folder | Purpose |

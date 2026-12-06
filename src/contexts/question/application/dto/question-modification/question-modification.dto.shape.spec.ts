@@ -160,10 +160,10 @@ describe("Question Modification DTO Shape", () => {
   });
 
   describe("isAdultContent", () => {
-    it.each<{ isAdultContent: boolean }>([
-      { isAdultContent: true },
-      { isAdultContent: false },
-    ])("should pass validation when isAdultContent is $isAdultContent.", ({ isAdultContent }) => {
+    it.each<{ test: string; isAdultContent: boolean }>([
+      { test: "should pass validation when isAdultContent is true.", isAdultContent: true },
+      { test: "should pass validation when isAdultContent is false.", isAdultContent: false },
+    ])("$test", ({ isAdultContent }) => {
       const dto = { ...validDto, isAdultContent };
 
       expect(() => QUESTION_MODIFICATION_DTO.parse(dto)).not.toThrow();

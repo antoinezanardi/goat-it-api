@@ -33,14 +33,38 @@ describe(buildQuestionAggregationFilterStages, () => {
     expect(result).toStrictEqual([]);
   });
 
-  it.each<{ filter: Partial<QuestionFilterOptions>; expectedMatch: Record<string, unknown> }>([
-    { filter: { status: "pending" }, expectedMatch: { status: "pending" } },
-    { filter: { category: "trivia" }, expectedMatch: { category: "trivia" } },
-    { filter: { cognitiveDifficulty: "easy" }, expectedMatch: { cognitiveDifficulty: "easy" } },
-    { filter: { authorRole: "admin" }, expectedMatch: { "author.role": "admin" } },
-    { filter: { isAdultContent: true }, expectedMatch: { isAdultContent: true } },
-    { filter: { isAdultContent: false }, expectedMatch: { isAdultContent: false } },
-  ])("should return a match stage with expected conditions when filter is $filter.", ({ filter, expectedMatch }) => {
+  it.each<{ test: string; filter: Partial<QuestionFilterOptions>; expectedMatch: Record<string, unknown> }>([
+    {
+      test: "should return a match stage with expected conditions when filter sets status to pending.",
+      filter: { status: "pending" },
+      expectedMatch: { status: "pending" },
+    },
+    {
+      test: "should return a match stage with expected conditions when filter sets category to trivia.",
+      filter: { category: "trivia" },
+      expectedMatch: { category: "trivia" },
+    },
+    {
+      test: "should return a match stage with expected conditions when filter sets cognitiveDifficulty to easy.",
+      filter: { cognitiveDifficulty: "easy" },
+      expectedMatch: { cognitiveDifficulty: "easy" },
+    },
+    {
+      test: "should return a match stage with expected conditions when filter sets authorRole to admin.",
+      filter: { authorRole: "admin" },
+      expectedMatch: { "author.role": "admin" },
+    },
+    {
+      test: "should return a match stage with expected conditions when filter sets isAdultContent to true.",
+      filter: { isAdultContent: true },
+      expectedMatch: { isAdultContent: true },
+    },
+    {
+      test: "should return a match stage with expected conditions when filter sets isAdultContent to false.",
+      filter: { isAdultContent: false },
+      expectedMatch: { isAdultContent: false },
+    },
+  ])("$test", ({ filter, expectedMatch }) => {
     const result = buildQuestionAggregationFilterStages(filter);
 
     expect(result).toStrictEqual([{ $match: expectedMatch }]);
@@ -247,9 +271,9 @@ describe(buildQuestionAggregationFilterStages, () => {
     ]);
   });
 
-  it.each<{ name: string; filters: Partial<QuestionFilterOptions>; expected: Record<string, unknown> }>([
+  it.each<{ test: string; filters: Partial<QuestionFilterOptions>; expected: Record<string, unknown> }>([
     {
-      name: "isFullyTranslated: true",
+      test: "should return expected $expr match stage when isFullyTranslated is true.",
       filters: { isFullyTranslated: true },
       expected: {
         $expr: {
@@ -337,7 +361,7 @@ describe(buildQuestionAggregationFilterStages, () => {
       },
     },
     {
-      name: "isFullyTranslated: false",
+      test: "should return expected $expr match stage when isFullyTranslated is false.",
       filters: { isFullyTranslated: false },
       expected: {
         $expr: {
@@ -424,7 +448,7 @@ describe(buildQuestionAggregationFilterStages, () => {
         },
       },
     },
-  ])("should return expected $expr match stage when $name.", ({ filters, expected }) => {
+  ])("$test", ({ filters, expected }) => {
     const result = buildQuestionAggregationFilterStages(filters);
 
     expect(result).toStrictEqual([{ $match: expected }]);

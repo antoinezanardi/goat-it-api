@@ -11,6 +11,7 @@ Every `pnpm run` script declared in `package.json`, grouped by purpose. Entries 
 - [Run](#run)
 - [Lint and repository checks](#lint-and-repository-checks)
 - [Tests](#tests)
+- [Migrations](#migrations)
 - [Git, pull request and release helpers](#git-pull-request-and-release-helpers)
 - [Docker](#docker)
 

@@ -1,6 +1,8 @@
 import { ZodError } from "zod";
 import { faker } from "@faker-js/faker";
 
+import { ISO_DATE_TIME_EXAMPLE } from "@shared/application/dto/zod/validators/string/constants/string.zod.validators.constants";
+
 import { zQuestionAuthorRole, zQuestionCognitiveDifficulty, zQuestionStatus, zQuestionCategory, zQuestionApplicableLocales, zQuestionSourceUrls, zQuestionThemeIdsFilter, zQuestionIdsFilter, zQuestionIsAdultContentFilter, zQuestionIsAdultContentBooleanFilter, zQuestionId, zQuestionCreatedAt, zQuestionUpdatedAt, zQuestionIsAdultContent, zQuestionExcludedIdsFilter, zQuestionCategoriesFilter, zQuestionCognitiveDifficultiesFilter } from "@question/application/dto/zod/validators/question/question.dto.zod.validators";
 
 describe("Question DTO Zod Validators", () => {
@@ -439,10 +441,14 @@ describe("Question DTO Zod Validators", () => {
       expect(result.success).toBe(expected);
     });
 
-    it("should have the correct description when called.", () => {
+    it("should have the correct metadata when called.", () => {
       const schema = zQuestionId();
+      const expectedMeta = {
+        description: "Question's unique identifier",
+        example: "60af924f4f1a2563f8e8b456",
+      };
 
-      expect(schema.description).toBe("Question's unique identifier");
+      expect(schema.meta()).toStrictEqual<Record<string, unknown>>(expectedMeta);
     });
   });
 
@@ -468,10 +474,14 @@ describe("Question DTO Zod Validators", () => {
       expect(result.success).toBe(expected);
     });
 
-    it("should have the correct description when called.", () => {
+    it("should have the correct metadata when called.", () => {
       const schema = zQuestionCreatedAt();
+      const expectedMeta = {
+        description: "Question's creation date",
+        example: ISO_DATE_TIME_EXAMPLE,
+      };
 
-      expect(schema.description).toBe("Question's creation date");
+      expect(schema.meta()).toStrictEqual<Record<string, unknown>>(expectedMeta);
     });
   });
 
@@ -497,10 +507,14 @@ describe("Question DTO Zod Validators", () => {
       expect(result.success).toBe(expected);
     });
 
-    it("should have the correct description when called.", () => {
+    it("should have the correct metadata when called.", () => {
       const schema = zQuestionUpdatedAt();
+      const expectedMeta = {
+        description: "Question's last update date",
+        example: ISO_DATE_TIME_EXAMPLE,
+      };
 
-      expect(schema.description).toBe("Question's last update date");
+      expect(schema.meta()).toStrictEqual<Record<string, unknown>>(expectedMeta);
     });
   });
 

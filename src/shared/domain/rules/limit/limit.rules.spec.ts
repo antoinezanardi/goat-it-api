@@ -1,13 +1,13 @@
 import { hasLimit } from "@shared/domain/rules/limit/limit.rules";
 
 describe(hasLimit, () => {
-  it.each<{ limit: number | undefined; expected: boolean }>([
-    { limit: undefined, expected: false },
-    { limit: 0, expected: false },
-    { limit: 1, expected: true },
-    { limit: 50, expected: true },
-    { limit: 100, expected: true },
-  ])("should return $expected when limit is $limit.", ({ limit, expected }) => {
+  it.each<{ test: string; limit: number | undefined; expected: boolean }>([
+    { test: "should return false when limit is undefined.", limit: undefined, expected: false },
+    { test: "should return false when limit is 0.", limit: 0, expected: false },
+    { test: "should return true when limit is 1.", limit: 1, expected: true },
+    { test: "should return true when limit is 50.", limit: 50, expected: true },
+    { test: "should return true when limit is 100.", limit: 100, expected: true },
+  ])("$test", ({ limit, expected }) => {
     const isLimited = hasLimit(limit);
 
     expect(isLimited).toBe(expected);

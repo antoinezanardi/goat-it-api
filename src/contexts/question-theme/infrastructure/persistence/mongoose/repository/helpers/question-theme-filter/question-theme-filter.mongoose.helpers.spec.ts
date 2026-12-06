@@ -15,14 +15,14 @@ describe(buildQuestionThemeFilterQuery, () => {
     expect(result).toStrictEqual({});
   });
 
-  it.each<{ name: string; filters: Partial<AdminQuestionThemeFilterOptions>; expected: Record<string, unknown> }>([
+  it.each<{ test: string; filters: Partial<AdminQuestionThemeFilterOptions>; expected: Record<string, unknown> }>([
     {
-      name: "status only",
+      test: "should return expected query when filters include status only.",
       filters: { status: "active" },
       expected: { status: "active" },
     },
     {
-      name: "isFullyTranslated: true",
+      test: "should return expected query when filters include isFullyTranslated set to true.",
       filters: { isFullyTranslated: true },
       expected: {
         $and: [
@@ -54,7 +54,7 @@ describe(buildQuestionThemeFilterQuery, () => {
       },
     },
     {
-      name: "isFullyTranslated: false",
+      test: "should return expected query when filters include isFullyTranslated set to false.",
       filters: { isFullyTranslated: false },
       expected: {
         $or: [
@@ -92,7 +92,7 @@ describe(buildQuestionThemeFilterQuery, () => {
       },
     },
     {
-      name: "status and isFullyTranslated: true",
+      test: "should return expected query when filters include status and isFullyTranslated set to true.",
       filters: { status: "active", isFullyTranslated: true },
       expected: {
         status: "active",
@@ -124,7 +124,7 @@ describe(buildQuestionThemeFilterQuery, () => {
         ],
       },
     },
-  ])("should return expected query when filters include $name.", ({ filters, expected }) => {
+  ])("$test", ({ filters, expected }) => {
     const result = buildQuestionThemeFilterQuery(filters);
 
     expect(result).toStrictEqual(expected);

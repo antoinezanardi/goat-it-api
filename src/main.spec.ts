@@ -27,61 +27,59 @@ const appEnv = createFakeAppEnv({ TRUST_PROXY: "127.0.0.1" });
 const environmentError = new Error("The application environment is not loaded yet");
 
 describe("Main", () => {
-  describe("Root", () => {
-    let observedBootstrapCalls: unknown[][];
+  let observedBootstrapCalls: unknown[][];
 
-    beforeAll(async() => {
-      vi.spyOn(ConfigModuleHelpers, "getAppEnv").mockReturnValue(appEnv);
-      const bootstrapSpy = vi.spyOn(Server, "bootstrap").mockResolvedValue({} as NestFastifyApplication);
+  beforeAll(async() => {
+    vi.spyOn(ConfigModuleHelpers, "getAppEnv").mockReturnValue(appEnv);
+    const bootstrapSpy = vi.spyOn(Server, "bootstrap").mockResolvedValue({} as NestFastifyApplication);
 
-      await import("@src/main");
+    await import("@src/main");
 
-      observedBootstrapCalls = bootstrapSpy.mock.calls;
-    });
+    observedBootstrapCalls = bootstrapSpy.mock.calls;
+  });
 
-    afterAll(() => {
-      for (const [name, value] of Object.entries(environment.originalVariables)) {
-        if (value === undefined) {
-          Reflect.deleteProperty(process.env, name);
-        } else {
-          process.env[name] = value;
-        }
+  afterAll(() => {
+    for (const [name, value] of Object.entries(environment.originalVariables)) {
+      if (value === undefined) {
+        Reflect.deleteProperty(process.env, name);
+      } else {
+        process.env[name] = value;
       }
+    }
+  });
+
+  it("should bootstrap the application with the app module and the env-file trust proxy when the file is imported.", () => {
+    expect(observedBootstrapCalls).toStrictEqual([[AppModule, "127.0.0.1"]]);
+  });
+
+  it("should reject when the application environment is not available.", async() => {
+    vi.spyOn(ConfigModuleHelpers, "getAppEnv").mockImplementation(() => {
+      throw environmentError;
     });
+    const { main } = await import("@src/main");
 
-    it("should bootstrap the application with the app module and the env-file trust proxy when the file is imported.", () => {
-      expect(observedBootstrapCalls).toStrictEqual([[AppModule, "127.0.0.1"]]);
+    await expect(main()).rejects.toThrow(environmentError);
+  });
+
+  it("should not bootstrap the application when the application environment is not available.", async() => {
+    vi.spyOn(ConfigModuleHelpers, "getAppEnv").mockImplementation(() => {
+      throw environmentError;
     });
+    const bootstrapSpy = vi.spyOn(Server, "bootstrap").mockResolvedValue({} as NestFastifyApplication);
+    const { main } = await import("@src/main");
 
-    it("should reject when the application environment is not available.", async() => {
-      vi.spyOn(ConfigModuleHelpers, "getAppEnv").mockImplementation(() => {
-        throw environmentError;
-      });
-      const { main } = await import("@src/main");
+    await Promise.allSettled([main()]);
 
-      await expect(main()).rejects.toThrow(environmentError);
-    });
+    expect(bootstrapSpy).not.toHaveBeenCalled();
+  });
 
-    it("should not bootstrap the application when the application environment is not available.", async() => {
-      vi.spyOn(ConfigModuleHelpers, "getAppEnv").mockImplementation(() => {
-        throw environmentError;
-      });
-      const bootstrapSpy = vi.spyOn(Server, "bootstrap").mockResolvedValue({} as NestFastifyApplication);
-      const { main } = await import("@src/main");
+  it("should read the application environment before bootstrapping the application when the composition root runs.", async() => {
+    const getAppEnvSpy = vi.spyOn(ConfigModuleHelpers, "getAppEnv").mockReturnValue(appEnv);
+    const bootstrapSpy = vi.spyOn(Server, "bootstrap").mockResolvedValue({} as NestFastifyApplication);
+    const { main } = await import("@src/main");
 
-      await Promise.allSettled([main()]);
+    await main();
 
-      expect(bootstrapSpy).not.toHaveBeenCalled();
-    });
-
-    it("should read the application environment before bootstrapping the application when the composition root runs.", async() => {
-      const getAppEnvSpy = vi.spyOn(ConfigModuleHelpers, "getAppEnv").mockReturnValue(appEnv);
-      const bootstrapSpy = vi.spyOn(Server, "bootstrap").mockResolvedValue({} as NestFastifyApplication);
-      const { main } = await import("@src/main");
-
-      await main();
-
-      expect(getAppEnvSpy.mock.invocationCallOrder[0]).toBeLessThan(bootstrapSpy.mock.invocationCallOrder[0]);
-    });
+    expect(getAppEnvSpy.mock.invocationCallOrder[0]).toBeLessThan(bootstrapSpy.mock.invocationCallOrder[0]);
   });
 });
