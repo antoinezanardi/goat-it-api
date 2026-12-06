@@ -1,6 +1,5 @@
 import { ZodError } from "zod";
 
-import { isGameIdSetOnGameRole } from "@question/application/dto/zod/refinements/question-author/question-author.dto.zod.refinements";
 import { QUESTION_AUTHOR_DTO } from "@question/application/dto/shared/question-author/question-author.dto.shape";
 
 describe("Question Author DTO Shape", () => {
@@ -80,39 +79,18 @@ describe("Question Author DTO Shape", () => {
     });
 
     it("should have correct metadata when accessing the metadata.", () => {
-      const metadata = QUESTION_AUTHOR_DTO.shape.gameId.meta();
+      const metadata = {
+        ...QUESTION_AUTHOR_DTO.shape.gameId.meta(),
+        ...QUESTION_AUTHOR_DTO.shape.gameId.unwrap().meta(),
+      };
       const expectedMetadata = {
         description: "Game's unique identifier, if the author is a game",
+        example: "60af924f4f1a2563f8e8b456",
       };
 
       expect(metadata).toStrictEqual<Record<string, unknown>>(expectedMetadata);
     });
-  });
 
-  describe("name", () => {
-    it("should throw a zod error when assigned a non-string value.", () => {
-      const invalidDto = { ...validQuestionAuthorDto, name: 123 };
-
-      expect(() => QUESTION_AUTHOR_DTO.parse(invalidDto)).toThrow(ZodError);
-    });
-
-    it("should pass validation when name is omitted.", () => {
-      const dtoWithoutName = { ...validQuestionAuthorDto, name: undefined };
-
-      expect(() => QUESTION_AUTHOR_DTO.parse(dtoWithoutName)).not.toThrow(ZodError);
-    });
-
-    it("should have correct metadata when accessing the metadata.", () => {
-      const expectedMetadata = {
-        description: "Question author's name, if applicable",
-        example: "TriviaMaster3000",
-      };
-
-      expect(QUESTION_AUTHOR_DTO.shape.name.meta()).toStrictEqual<Record<string, unknown>>(expectedMetadata);
-    });
-  });
-
-  describe(isGameIdSetOnGameRole, () => {
     it("should throw a zod error when role is 'game' and gameId is not set.", () => {
       const invalidDto = { ...validQuestionAuthorDto, role: "game", gameId: undefined };
 
@@ -136,6 +114,29 @@ describe("Question Author DTO Shape", () => {
       const parseResult = QUESTION_AUTHOR_DTO.safeParse(invalidDto);
 
       expect(parseResult.error?.issues[0].message).toBe("Game ID must be set if and only if the author role is 'game'.");
+    });
+  });
+
+  describe("name", () => {
+    it("should throw a zod error when assigned a non-string value.", () => {
+      const invalidDto = { ...validQuestionAuthorDto, name: 123 };
+
+      expect(() => QUESTION_AUTHOR_DTO.parse(invalidDto)).toThrow(ZodError);
+    });
+
+    it("should pass validation when name is omitted.", () => {
+      const dtoWithoutName = { ...validQuestionAuthorDto, name: undefined };
+
+      expect(() => QUESTION_AUTHOR_DTO.parse(dtoWithoutName)).not.toThrow(ZodError);
+    });
+
+    it("should have correct metadata when accessing the metadata.", () => {
+      const expectedMetadata = {
+        description: "Question author's name, if applicable",
+        example: "TriviaMaster3000",
+      };
+
+      expect(QUESTION_AUTHOR_DTO.shape.name.meta()).toStrictEqual<Record<string, unknown>>(expectedMetadata);
     });
   });
 });

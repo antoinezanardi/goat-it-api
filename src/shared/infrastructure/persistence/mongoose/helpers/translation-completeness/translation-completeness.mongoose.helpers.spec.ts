@@ -9,13 +9,13 @@ describe(buildIsFullyTranslatedMatchCondition, () => {
   const optionalFieldSpec: TranslationCompletenessFieldSpec = { path: "content.context", isMandatory: false };
 
   it.each<{
-    name: string;
+    test: string;
     specs: TranslationCompletenessFieldSpec[];
     isFullyTranslated: boolean;
     expected: Record<string, unknown>;
   }>([
     {
-      name: "single mandatory field when true",
+      test: "should return expected condition when a single mandatory field is fully translated.",
       specs: [mandatoryFieldSpec],
       isFullyTranslated: true,
       expected: {
@@ -32,7 +32,7 @@ describe(buildIsFullyTranslatedMatchCondition, () => {
       },
     },
     {
-      name: "single mandatory field when false",
+      test: "should return expected condition when a single mandatory field is not fully translated.",
       specs: [mandatoryFieldSpec],
       isFullyTranslated: false,
       expected: {
@@ -51,7 +51,7 @@ describe(buildIsFullyTranslatedMatchCondition, () => {
       },
     },
     {
-      name: "single optional field when true",
+      test: "should return expected condition when a single optional field is fully translated.",
       specs: [optionalFieldSpec],
       isFullyTranslated: true,
       expected: {
@@ -73,7 +73,7 @@ describe(buildIsFullyTranslatedMatchCondition, () => {
       },
     },
     {
-      name: "single optional field when false",
+      test: "should return expected condition when a single optional field is not fully translated.",
       specs: [optionalFieldSpec],
       isFullyTranslated: false,
       expected: {
@@ -97,7 +97,7 @@ describe(buildIsFullyTranslatedMatchCondition, () => {
       },
     },
     {
-      name: "two fields (mandatory + optional) when true",
+      test: "should return expected condition when a mandatory and an optional field are fully translated.",
       specs: [mandatoryFieldSpec, optionalFieldSpec],
       isFullyTranslated: true,
       expected: {
@@ -127,7 +127,7 @@ describe(buildIsFullyTranslatedMatchCondition, () => {
       },
     },
     {
-      name: "two fields (mandatory + optional) when false",
+      test: "should return expected condition when a mandatory and an optional field are not fully translated.",
       specs: [mandatoryFieldSpec, optionalFieldSpec],
       isFullyTranslated: false,
       expected: {
@@ -160,7 +160,7 @@ describe(buildIsFullyTranslatedMatchCondition, () => {
         ],
       },
     },
-  ])("should return expected condition when $name.", ({ specs, isFullyTranslated, expected }) => {
+  ])("$test", ({ specs, isFullyTranslated, expected }) => {
     const result = buildIsFullyTranslatedMatchCondition(specs, isFullyTranslated);
 
     expect(result).toStrictEqual(expected);
@@ -302,13 +302,13 @@ describe(buildIsFullyTranslatedForLocaleMatchCondition, () => {
   const optionalFieldSpec: TranslationCompletenessFieldSpec = { path: "content.context", isMandatory: false };
 
   it.each<{
-    name: string;
+    test: string;
     specs: TranslationCompletenessFieldSpec[];
     locale: Locale;
     expected: Record<string, unknown>;
   }>([
     {
-      name: "a single mandatory field",
+      test: "should return expected condition when specs are a single mandatory field.",
       specs: [mandatoryFieldSpec],
       locale: "it",
       expected: {
@@ -316,7 +316,7 @@ describe(buildIsFullyTranslatedForLocaleMatchCondition, () => {
       },
     },
     {
-      name: "a single mandatory field for another locale",
+      test: "should return expected condition when specs are a single mandatory field for another locale.",
       specs: [mandatoryFieldSpec],
       locale: "fr",
       expected: {
@@ -324,7 +324,7 @@ describe(buildIsFullyTranslatedForLocaleMatchCondition, () => {
       },
     },
     {
-      name: "a single optional field",
+      test: "should return expected condition when specs are a single optional field.",
       specs: [optionalFieldSpec],
       locale: "it",
       expected: {
@@ -339,7 +339,7 @@ describe(buildIsFullyTranslatedForLocaleMatchCondition, () => {
       },
     },
     {
-      name: "a mandatory and an optional field",
+      test: "should return expected condition when specs are a mandatory and an optional field.",
       specs: [mandatoryFieldSpec, optionalFieldSpec],
       locale: "de",
       expected: {
@@ -355,12 +355,12 @@ describe(buildIsFullyTranslatedForLocaleMatchCondition, () => {
       },
     },
     {
-      name: "no field spec",
+      test: "should return expected condition when there is no field spec.",
       specs: [],
       locale: "it",
       expected: { $and: [] },
     },
-  ])("should return expected condition when specs are $name.", ({ specs, locale, expected }) => {
+  ])("$test", ({ specs, locale, expected }) => {
     const result = buildIsFullyTranslatedForLocaleMatchCondition(specs, locale);
 
     expect(result).toStrictEqual(expected);

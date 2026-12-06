@@ -1,3 +1,5 @@
+import { HEX_COLOR_EXAMPLE, ISO_DATE_TIME_EXAMPLE } from "@shared/application/dto/zod/validators/string/constants/string.zod.validators.constants";
+
 import {
   QUESTION_THEME_ALIASES_EXAMPLE,
   QUESTION_THEME_DESCRIPTION_EXAMPLE,
@@ -48,10 +50,14 @@ describe("Question Theme DTO Zod Validators", () => {
       expect(result.success).toBe(expected);
     });
 
-    it("should have the correct description when called.", () => {
+    it("should have the correct metadata when called.", () => {
       const schema = zQuestionThemeId();
+      const expectedMeta = {
+        description: "Question Theme's unique identifier",
+        example: "60af924f4f1a2563f8e8b456",
+      };
 
-      expect(schema.description).toBe("Question Theme's unique identifier");
+      expect(schema.meta()).toStrictEqual<Record<string, unknown>>(expectedMeta);
     });
   });
 
@@ -353,10 +359,14 @@ describe("Question Theme DTO Zod Validators", () => {
       expect(result.success).toBe(expected);
     });
 
-    it("should have the correct description when called.", () => {
+    it("should have the correct metadata when called.", () => {
       const schema = zQuestionThemeColor();
+      const expectedMeta = {
+        description: "Question Theme's hex color",
+        example: HEX_COLOR_EXAMPLE,
+      };
 
-      expect(schema.description).toBe("Question Theme's hex color");
+      expect(schema.meta()).toStrictEqual<Record<string, unknown>>(expectedMeta);
     });
   });
 
@@ -428,10 +438,14 @@ describe("Question Theme DTO Zod Validators", () => {
       expect(result.success).toBe(expected);
     });
 
-    it("should have the correct description when called.", () => {
+    it("should have the correct metadata when called.", () => {
       const schema = zQuestionThemeCreatedAt();
+      const expectedMeta = {
+        description: "Question Theme's creation date",
+        example: ISO_DATE_TIME_EXAMPLE,
+      };
 
-      expect(schema.description).toBe("Question Theme's creation date");
+      expect(schema.meta()).toStrictEqual<Record<string, unknown>>(expectedMeta);
     });
   });
 
@@ -462,10 +476,14 @@ describe("Question Theme DTO Zod Validators", () => {
       expect(result.success).toBe(expected);
     });
 
-    it("should have the correct description when called.", () => {
+    it("should have the correct metadata when called.", () => {
       const schema = zQuestionThemeUpdatedAt();
+      const expectedMeta = {
+        description: "Question Theme's last update date",
+        example: ISO_DATE_TIME_EXAMPLE,
+      };
 
-      expect(schema.description).toBe("Question Theme's last update date");
+      expect(schema.meta()).toStrictEqual<Record<string, unknown>>(expectedMeta);
     });
   });
 });

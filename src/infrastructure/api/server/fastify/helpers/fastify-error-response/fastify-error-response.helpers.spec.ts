@@ -9,40 +9,38 @@ import type { FastifyClientError } from "@src/infrastructure/api/server/fastify/
 import type { FastifyReply } from "fastify";
 
 describe(createClientErrorResponse, () => {
-  it("should map a request timeout to a 408 response when called.", () => {
-    const error: FastifyClientError = Object.assign(new Error("timeout"), { code: "ERR_HTTP_REQUEST_TIMEOUT" });
+  it.each<{ test: string; code: string; expected: ReturnType<typeof createClientErrorResponse> }>([
+    {
+      test: "should map a request timeout to a 408 response when the error code is ERR_HTTP_REQUEST_TIMEOUT.",
+      code: "ERR_HTTP_REQUEST_TIMEOUT",
+      expected: {
+        statusCode: HttpStatus.REQUEST_TIMEOUT,
+        statusText: "Request Timeout",
+        body: JSON.stringify({ error: "Request Timeout", message: "Client Timeout", statusCode: HttpStatus.REQUEST_TIMEOUT }),
+      },
+    },
+    {
+      test: "should map a header overflow to a 431 response when the error code is HPE_HEADER_OVERFLOW.",
+      code: "HPE_HEADER_OVERFLOW",
+      expected: {
+        statusCode: 431,
+        statusText: "Request Header Fields Too Large",
+        body: JSON.stringify({ error: "Request Header Fields Too Large", message: "Exceeded maximum allowed HTTP header size", statusCode: 431 }),
+      },
+    },
+    {
+      test: "should map an unknown client error to a 400 response when the error code is HPE_INVALID_HEADER_TOKEN.",
+      code: "HPE_INVALID_HEADER_TOKEN",
+      expected: {
+        statusCode: HttpStatus.BAD_REQUEST,
+        statusText: "Bad Request",
+        body: JSON.stringify({ error: "Bad Request", message: "Client Error", statusCode: HttpStatus.BAD_REQUEST }),
+      },
+    },
+  ])("$test", ({ code, expected }) => {
+    const error: FastifyClientError = Object.assign(new Error(code), { code });
 
-    const response = createClientErrorResponse(error);
-
-    expect(response).toStrictEqual({
-      statusCode: HttpStatus.REQUEST_TIMEOUT,
-      statusText: "Request Timeout",
-      body: JSON.stringify({ error: "Request Timeout", message: "Client Timeout", statusCode: HttpStatus.REQUEST_TIMEOUT }),
-    });
-  });
-
-  it("should map a header overflow to a 431 response when called.", () => {
-    const error: FastifyClientError = Object.assign(new Error("overflow"), { code: "HPE_HEADER_OVERFLOW" });
-
-    const response = createClientErrorResponse(error);
-
-    expect(response).toStrictEqual({
-      statusCode: 431,
-      statusText: "Request Header Fields Too Large",
-      body: JSON.stringify({ error: "Request Header Fields Too Large", message: "Exceeded maximum allowed HTTP header size", statusCode: 431 }),
-    });
-  });
-
-  it("should map an unknown client error to a 400 response when called.", () => {
-    const error: FastifyClientError = Object.assign(new Error("parse error"), { code: "HPE_INVALID_HEADER_TOKEN" });
-
-    const response = createClientErrorResponse(error);
-
-    expect(response).toStrictEqual({
-      statusCode: HttpStatus.BAD_REQUEST,
-      statusText: "Bad Request",
-      body: JSON.stringify({ error: "Bad Request", message: "Client Error", statusCode: HttpStatus.BAD_REQUEST }),
-    });
+    expect(createClientErrorResponse(error)).toStrictEqual(expected);
   });
 });
 

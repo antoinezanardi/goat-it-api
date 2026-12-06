@@ -81,7 +81,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       mocks.repositories.question.assignTheme.mockResolvedValueOnce(undefined);
       const expectedError = new QuestionThemeAssignmentCreationError(command.payload.themeId, command.questionId);
 
-      await expect(async() => assignThemeToQuestionUseCase.assign(command)).rejects.toThrow(expectedError);
+      await expect(assignThemeToQuestionUseCase.assign(command)).rejects.toThrow(expectedError);
     });
 
     it("should throw QuestionMaximumThemesError when the conditional write matches no document and the question reached the maximum.", async() => {
@@ -249,7 +249,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       mocks.useCases.findQuestionThemeById.getById.mockResolvedValue(createFakeQuestionTheme({ id: command.payload.themeId }));
       const expectedError = new QuestionThemeAssignmentAlreadyExistsError(command.payload.themeId, command.questionId);
 
-      await expect(async() => assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
+      await expect(assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
     });
 
     it("should throw ReferencedQuestionThemeArchivedError when theme is archived.", async() => {
@@ -263,7 +263,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       }));
       const expectedError = new ReferencedQuestionThemeArchivedError(command.payload.themeId);
 
-      await expect(async() => assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
+      await expect(assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
     });
 
     it("should throw QuestionMaximumThemesError when the question already has the maximum number of themes.", async() => {
@@ -280,7 +280,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       mocks.useCases.findQuestionThemeById.getById.mockResolvedValue(createFakeQuestionTheme({ id: command.payload.themeId }));
       const expectedError = new QuestionMaximumThemesError(command.questionId);
 
-      await expect(async() => assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
+      await expect(assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
     });
   });
 });

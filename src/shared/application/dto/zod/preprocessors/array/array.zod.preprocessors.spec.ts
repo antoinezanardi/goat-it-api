@@ -7,12 +7,12 @@ describe(normalizeToArray, () => {
     expect(result).toStrictEqual(["hello"]);
   });
 
-  it.each<{ description: string; value: unknown }>([
-    { value: ["a", "b"], description: "an array" },
-    { value: undefined, description: "undefined" },
-    { value: 42, description: "a number" },
-    { value: null, description: "null" },
-  ])("should return the value unchanged when value is $description.", ({ value }) => {
+  it.each<{ test: string; value: unknown }>([
+    { test: "should return the value unchanged when value is an array.", value: ["a", "b"] },
+    { test: "should return the value unchanged when value is undefined.", value: undefined },
+    { test: "should return the value unchanged when value is a number.", value: 42 },
+    { test: "should return the value unchanged when value is null.", value: null },
+  ])("$test", ({ value }) => {
     const result = normalizeToArray(value);
 
     expect(result).toBe(value);
