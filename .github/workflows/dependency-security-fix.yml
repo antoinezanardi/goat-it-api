@@ -37,7 +37,7 @@ jobs:
         shell: bash
         env:
           DRY_RUN: ${{ inputs.dry_run }}
-        run: bash scripts/ci/prepare-dependency-fix.sh
+        run: bash scripts/ci/dependency-fix/prepare-dependency-fix.sh
 
       - name: Publish dependency fix 🛡️
         if: ${{ inputs.dry_run != true }}
@@ -48,4 +48,4 @@ jobs:
           SUMMARY_PATH: ${{ steps.prepare.outputs.summary_path }}
           BRANCH: ${{ steps.prepare.outputs.branch }}
           TITLE: ${{ steps.prepare.outputs.title }}
-        run: bash scripts/ci/publish-dependency-fix.sh
+        run: bash scripts/ci/dependency-fix/publish-dependency-fix.sh

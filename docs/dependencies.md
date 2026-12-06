@@ -35,7 +35,7 @@ Maintainers who update dependencies or triage an advisory.
 | Deprecated packages    | `pnpm audit deprecations`               | any deprecated package    |
 | Engine compatibility   | `pnpm audit engines`                    | any incompatible package  |
 | Lockfile dedupe        | `pnpm dedupe --check`                   | any dedupable entry       |
-| Weekly report          | `scripts/report-dependency-audit.sh`    | all severities            |
+| Weekly report          | `scripts/ci/reports/report-dependency-audit.sh`    | all severities            |
 | Automated fix          | `pnpm audit --prod --fix=update` / `pnpm audit --fix=update` | in-range patches only; PR or issue |
 
 The deprecation gate covers the full tree, not only production: the current graph is clean and no allowlist is needed. `pnpm audit engines` reads the lockfile and makes no registry requests. Neither command uses `--ignore-registry-errors`, which would turn a registry failure into exit 0 and hide deprecations.

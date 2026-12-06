@@ -140,7 +140,7 @@ Evaluate all items at the end of implementation. Each applies only if its condit
 ### Source comments
 
 - Agents must not add explanatory comments, `TODO`/`FIXME` markers, section markers or commented-out code.
-- The only allowed source comments are JSDoc on the public logic surfaces defined in `docs/jsdoc.md`, the two-line lint-disable pair below, and inline comments inside an `@example` sample.
+- The only allowed source comments are JSDoc on the public logic surfaces defined in `docs/jsdoc.md`, the two-line lint-disable pair below, inline comments inside an `@example` sample, and the `Description:` / `Usage:` header owned by `scripts/README.md` on a script entry point.
 
 ### Documentation
 
@@ -253,6 +253,7 @@ The GOAT audit ("Greatest Of All Time" × Goat It) is the repository-wide, evide
 - `docs/architecture.md`     – **Canonical** file placement, naming, dependency direction and companion rules. Read before any file change.
 - `docs/ci-cd.md`            – Branching, commits, hooks, pull requests, CI, environments and deployment.
 - `docs/scripts.md`          – Every `pnpm run` script, grouped by purpose, with internal entries marked.
+- `scripts/README.md`        – Script source layout, entry headers, fixture exemption and the `check:scripts` / `lint:shell` guards.
 - `docs/release.md`          – Step-by-step maintainer release checklist.
 - `docs/operations.md`       – Health/readiness contract, deployment runtime, release and rollback, failure modes and uptime monitoring.
 - `docs/security.md`         – Security posture: authentication, validation, CORS, secrets, disclosure policy and known limitations.

@@ -6,10 +6,12 @@ Every `pnpm run` script declared in `package.json`, grouped by purpose. Entries 
 
 - [Audience](#audience)
 - [Related guides](#related-guides)
+- [Script sources](#script-sources)
 - [Install and build](#install-and-build)
 - [Run](#run)
 - [Lint and repository checks](#lint-and-repository-checks)
 - [Tests](#tests)
+- [Migrations](#migrations)
 - [Git, pull request and release helpers](#git-pull-request-and-release-helpers)
 - [Docker](#docker)
 
@@ -22,6 +24,24 @@ Contributors adding or changing package scripts.
 - [ci-cd.md](ci-cd.md) — hook and CI orchestration.
 - [acceptance-tests.md](acceptance-tests.md) — dedicated MongoDB setup.
 - [release.md](release.md) — release procedure.
+- [scripts/README.md](../scripts/README.md) — script source layout, entry headers and guards.
+
+## Script sources
+
+The source tree under `scripts/` is organized by purpose, not by language:
+
+| Folder | Contents |
+|--------|----------|
+| `checks/` | Pass/fail repository validators. |
+| `ci/` | CI-only orchestration and reports. |
+| `git/` | Git and GitHub pull-request helpers. |
+| `release/` | Release preparation and changeset application. |
+| `tests/` | The acceptance-suite runner. |
+| `deploy/` | Post-deploy checks. |
+| `setup/` | Post-install setup. |
+| `shared/` | TypeScript helpers, constants and types shared by two or more scripts. |
+
+A multi-file script lives in a unit folder named after its entry basename, with `<entry>.constants.ts` and `<entry>.types.ts` beside the entry. See [scripts/README.md](../scripts/README.md) for the header and fixture rules.
 
 ## Install and build
 
@@ -45,8 +65,9 @@ Contributors adding or changing package scripts.
 
 | Script | Purpose |
 |--------|---------|
-| `lint` | Run Oxlint, ESLint, the GitHub Actions expression guard and the migration TypeScript check. |
-| `lint:fix` | Apply Oxlint and ESLint fixes; the expression and migration guards are not part of the fix path. |
+| `lint` | Run Oxlint, ESLint, the GitHub Actions expression guard, the migration TypeScript check and the script convention guard. |
+| `lint:fix` | Apply Oxlint and ESLint fixes; the expression, migration and script guards are not part of the fix path. |
+| `lint:shell` | **Internal.** Run ShellCheck over every tracked shell script (CI lint job). |
 | `lint:oxlint` | Run Oxlint only. |
 | `lint:oxlint:fix` | Apply Oxlint fixes. |
 | `lint:oxlint:staged:fix` | **Internal.** Run Oxlint on staged files only (pre-commit hook). |
@@ -57,6 +78,7 @@ Contributors adding or changing package scripts.
 | `lint:eslint:inspect-config` | Open the ESLint config inspector. |
 | `lint:eslint:check-rules` | Verify every ESLint rule is configured or explicitly excluded. |
 | `lint:staged:fix` | **Internal.** Run both staged linters (pre-commit hook). |
+| `check:scripts` | **Internal.** Enforce the script folder layout, `Description:` headers, TypeScript constants/types colocation and every `scripts/**` path referenced by `package.json`, workflows, actions, hooks and the `Dockerfile`. |
 | `check:secrets-in-built-output` | **Internal.** Scan `dist/` for secret values in the PR build job and before an image is published. |
 | `check:dockerfile-pins` | **Internal.** Verify every registry `FROM` is digest-pinned and every final-stage APK package is version-pinned. |
 | `check:dockerignore` | **Internal.** Verify `.dockerignore` still excludes the required paths and secret-file patterns. |

@@ -50,6 +50,7 @@ The following surfaces are intentionally out of scope. Each is already covered b
 - **DTO wrappers (`*.dto.ts`) and DTO shapes not re-exported by `@goat-it/schemas`** — they are not part of the published package surface.
 - **Mongoose schemas, pipelines, commands, constants and private helpers** — structural or self-describing code; a comment would only restate the declaration.
 - **Tests, faketories, mocks and setup files** — test names are the documentation.
+- **Script entry points** — their `Description:` / `Usage:` header is owned by `scripts/README.md`, not by this TSDoc contract.
 - **Generated code** — `dist/`, coverage output and other generated artifacts are never hand-edited.
 
 ## 2. Style: concise TSDoc

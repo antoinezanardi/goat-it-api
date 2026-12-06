@@ -92,7 +92,7 @@ Runtime platform of the Goat It API: the multi-stage `Dockerfile` that turns the
 - **[PLAT-28] ESM build output verified** — The build produces the ESM entrypoint through the SWC build and the `tsc-alias` extension pass, and the CI build job fails when that entrypoint is missing.
   Evidence: `static` · Diff: ✓ · Severity: high · Look: `package.json`, `configs/typescript/tsconfig.app.json`, `.github/actions/build/action.yml` · Src: [22]
 - **[PLAT-29] Built-output secret scan wired into every build path** — The secret scan over the built output runs after the CI build and inside the Docker build stage before the prune, fails closed when the scan itself errors, and never prints the secret value.
-  Evidence: `static` · Diff: ✓ · Severity: high · Look: `scripts/check-secrets-in-built-output.sh`, `.github/actions/build/action.yml`, `Dockerfile` · Src: [2], project: docs/ci-cd.md
+  Evidence: `static` · Diff: ✓ · Severity: high · Look: `scripts/checks/secrets/check-secrets-in-built-output.sh`, `.github/actions/build/action.yml`, `Dockerfile` · Src: [2], project: docs/ci-cd.md
 - **[PLAT-30] Generated dist never committed** — The build output directory is git-ignored and no workflow or hook reads a committed build artefact, so every environment rebuilds from source.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `.gitignore`, `.github/workflows/*.yml` · Src: [12]
 - **[PLAT-31] Dev and prod entrypoints consistent** — The dev server and the production start run the same ESM entrypoint through the Nest CLI loader (`node --import tsx/esm`) and the plain Node runtime, with no divergent transpilation step between them.
