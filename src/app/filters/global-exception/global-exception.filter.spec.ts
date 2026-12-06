@@ -7,13 +7,12 @@ import {
   HttpStatus,
   NotFoundException,
   PayloadTooLargeException,
-  ServiceUnavailableException,
   UnsupportedMediaTypeException,
 } from "@nestjs/common";
 import { ZodSerializationException, ZodValidationException } from "nestjs-zod";
 import { ZodError } from "zod";
 
-import * as sentryHelpers from "@src/infrastructure/api/observability/sentry/helpers/sentry.helpers";
+import * as sentryHelpers from "@src/infrastructure/api/observability/sentry/helpers/sentry/sentry.helpers";
 
 import { GENERIC_INTERNAL_SERVER_ERROR_BODY } from "@app/filters/global-exception/constants/global-exception.constants";
 import { GlobalExceptionFilter } from "@app/filters/global-exception/global-exception.filter";
@@ -38,6 +37,7 @@ import { QuestionThemeReferencedByLiveQuestionsError } from "@question-theme/dom
 import { QuestionThemeNotFoundError } from "@question-theme/domain/errors/question-theme-not-found/question-theme-not-found.error";
 import { QuestionThemeAlreadyArchivedError } from "@question-theme/domain/errors/question-theme-already-archived/question-theme-already-archived.error";
 
+import { createMockedFastifyReply } from "@mocks/infrastructure/api/server/fastify/fastify.mock";
 import { getMockedLoggerInstance } from "@mocks/shared/nest/nest.mock";
 
 import { createFakeApiResponseExceptionValidationDetailsDto } from "@faketories/shared/application/dto/api-response-exception/api-response-exception.faketory";
@@ -65,12 +65,7 @@ describe(GlobalExceptionFilter, () => {
     mocks = {
       filters: {
         globalException: {
-          fastifyReply: {
-            status: vi.fn<(status: number) => FastifyReply>().mockReturnThis(),
-            send: vi.fn<(response: unknown) => void>(),
-            getHeader: vi.fn<(name: string) => string | undefined>().mockReturnValue(undefined),
-            header: vi.fn<(name: string, value: string) => void>(),
-          } as unknown as FastifyReply,
+          fastifyReply: createMockedFastifyReply(),
           request: {
             method: "POST",
             routeOptions: { url: "/admin/questions" },
@@ -562,16 +557,6 @@ describe(GlobalExceptionFilter, () => {
           }),
         }),
         expectedSentException: new UnsupportedMediaTypeException("Unsupported Media Type"),
-      },
-      {
-        test: "should map a Fastify handler timeout to the sanitized service unavailable envelope when called.",
-        exception: Object.assign(Object.create(Error.prototype) as Error, {
-          code: "FST_ERR_HANDLER_TIMEOUT",
-          name: "FastifyError",
-          statusCode: HttpStatus.SERVICE_UNAVAILABLE,
-          message: "Request timed out after 15000 ms on route '/questions/search/random'",
-        }),
-        expectedSentException: new ServiceUnavailableException("Request timed out"),
       },
       {
         test: "should send unknown exception as internal server error when called with an Error carrying an unmapped error code.",

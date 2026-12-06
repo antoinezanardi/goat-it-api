@@ -1,11 +1,14 @@
 const DEPS_LINE_PATTERN = /^\* \*\*deps(?:\*\*:|:\*\*)\s+/u;
 const SECTION_HEADER_PATTERN = /^### .+/u;
 const VERSION_HEADER_PATTERN = /^## .+/u;
-const TRAILING_REFS_PATTERN = /\s+\(\[.*$/u;
-const UPDATE_DESCRIPTION_PATTERN = /^update\s+(?:dependency\s+)?(?<packageName>.+?)(?:\s+to\s+(?<packageVersion>\S+))?$/u;
 
 const CHORE_SECTION_TITLE = "### 🧹 Chore";
 const UPGRADED_DEPS_SECTION_TITLE = "### 📦 Upgraded Dependencies";
+const TABLE_HEADER = "| Package | Change | Category | Type |";
+const TABLE_SEPARATOR = "| :--- | :---: | :---: | :---: |";
+const CHANGE_ARROW = "→";
+const TYPE_ORDER = ["major", "minor", "patch", "digest", "downgrade", "other"];
+const CATEGORY_ORDER = ["runtime", "dev", "peer", "override", "toolchain", "action", "container"];
 
 function isDepsLine(line) {
   return DEPS_LINE_PATTERN.test(line);
@@ -29,47 +32,60 @@ function isNonDepsSectionHeader(line) {
   return isSectionHeader(line) && !isVersionHeader(line);
 }
 
-function extractDependencyInfo(line) {
-  const description = line
-    .replace(DEPS_LINE_PATTERN, "")
-    .replace(TRAILING_REFS_PATTERN, "")
-    .trim();
+function buildDependencySummary(changes, baseReference) {
+  const counts = new Map();
 
-  const match = description.match(UPDATE_DESCRIPTION_PATTERN);
-
-  if (!match) {
-    return { name: description, version: "" };
+  for (const change of changes) {
+    counts.set(change.type, (counts.get(change.type) ?? 0) + 1);
   }
-  return { name: match.groups.packageName.trim(), version: match.groups.packageVersion?.trim() ?? "" };
+  const parts = TYPE_ORDER.filter(type => counts.has(type)).map(type => `${counts.get(type)} ${type}`);
+  const total = changes.length;
+  const pluralSuffix = total === 1 ? "" : "s";
+  const baseline = baseReference ? ` since ${String(baseReference)}` : "";
+
+  return `**${total} upgrade${pluralSuffix}${baseline}:** ${parts.join(", ")}.`;
 }
 
-function deduplicateDependencies(dependencies) {
-  const seen = new Map();
+function compareDependencies(left, right) {
+  const categoryDifference = CATEGORY_ORDER.indexOf(left.category) - CATEGORY_ORDER.indexOf(right.category);
 
-  for (const dep of dependencies) {
-    seen.set(dep.name, dep.version);
+  if (categoryDifference !== 0) {
+    return categoryDifference;
   }
-  return [...seen].map(([name, version]) => ({ name, version }));
+  if (left.name < right.name) {
+    return -1;
+  }
+  if (left.name > right.name) {
+    return 1;
+  }
+  return 0;
 }
 
-function buildDependencyTable(dependencies) {
-  if (dependencies.length === 0) {
+function escapeTableCell(value) {
+  return String(value).replaceAll("|", String.raw`\|`);
+}
+
+function formatDependencyChange(change) {
+  return `\`${escapeTableCell(change.oldVersion)}\` ${CHANGE_ARROW} \`${escapeTableCell(change.updatedVersion)}\``;
+}
+
+function buildDependencyTable(changes, baseReference) {
+  if (changes.length === 0) {
     return "";
   }
-
+  const sortedChanges = [...changes].toSorted(compareDependencies);
   const lines = [
     "",
     UPGRADED_DEPS_SECTION_TITLE,
     "",
-    "| Package | Version |",
-    "| :--- | :---: |",
+    buildDependencySummary(sortedChanges, baseReference),
+    "",
+    TABLE_HEADER,
+    TABLE_SEPARATOR,
   ];
 
-  for (const dep of dependencies) {
-    const name = dep.name ? `\`${dep.name}\`` : "";
-    const version = dep.version ? `\`${dep.version}\`` : "";
-
-    lines.push(`| ${name} | ${version} |`);
+  for (const change of sortedChanges) {
+    lines.push(`| \`${escapeTableCell(change.name)}\` | ${formatDependencyChange(change)} | ${change.category} | ${change.type} |`);
   }
   return lines.join("\n");
 }
@@ -132,30 +148,26 @@ function normalizeTrailingBlankLines(lines) {
   return lines;
 }
 
-function transformReleaseNotes(notes, releaseVersion) {
+function transformReleaseNotes(notes, releaseVersion, dependencyReport) {
   if (typeof notes !== "string") {
     return "";
   }
 
   const lines = notes.split("\n");
-  const dependencies = lines.filter(isDepsLine).map(extractDependencyInfo);
   const cleanedLines = removeFilteredLinesAndCleanSections(lines, releaseVersion);
   const normalizedLines = normalizeTrailingBlankLines(cleanedLines);
+  const changes = dependencyReport?.changes ?? [];
+  const table = buildDependencyTable(changes, dependencyReport?.baseRef);
 
-  if (dependencies.length === 0) {
+  if (!table) {
     return normalizedLines.join("\n");
   }
-
-  const deduplicated = deduplicateDependencies(dependencies);
-  const table = buildDependencyTable(deduplicated);
-
   return `${normalizedLines.join("\n")}${table}\n`;
 }
 
 export {
+  buildDependencySummary,
   buildDependencyTable,
-  deduplicateDependencies,
-  extractDependencyInfo,
   isDepsLine,
   removeFilteredLinesAndCleanSections,
   transformReleaseNotes,

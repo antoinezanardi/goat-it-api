@@ -52,7 +52,7 @@ Runtime platform of the Goat It API: the multi-stage `Dockerfile` that turns the
 
 ## 3. Container and compose configuration
 
-- **[PLAT-14] Acceptance Mongo stack pinned and health-checked** — The acceptance-test compose pins the Mongo image to an exact tag and declares a healthcheck on the `ping` command that the CI job relies on before running the suite.
+- **[PLAT-14] Acceptance Mongo stack pinned and health-checked** — The acceptance-test compose pins the Mongo image to an exact tag and declares a healthcheck that does not consume the acceptance failpoints (currently `hello`, not `ping`) and that the CI job relies on before running the suite.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `docker/goat-it-api-acceptance-tests/**` · Src: [17]
 - **[PLAT-15] No production compose; runtime supervision documented** — The repository ships no production compose file pretending to define the production runtime; the restart policy, stop grace period and environment injection are documented in a repository doc with the external file they live in.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `docker/**`, `docs/operations.md` · Src: [9], [11], project: docs/operations.md
@@ -70,7 +70,7 @@ Runtime platform of the Goat It API: the multi-stage `Dockerfile` that turns the
 - **[PLAT-20] Environment template parity** — `env/.env.example` lists every schema key with a placeholder and documents its meaning, and lists no stale variable.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `env/.env.example`, `env/.env.test`, `src/infrastructure/api/config/schemas/env.schema.ts` · Src: [10]
 - **[PLAT-21] Environment file selected by NODE_ENV** — The environment file path derives from `NODE_ENV` (test loads the test file, production loads none), so an operator error cannot load a test or local file in production.
-  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/infrastructure/api/config/helpers/env.helpers.ts` · Src: [10], [19]
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/infrastructure/api/config/helpers/env/env.helpers.ts` · Src: [10], [19]
 - **[PLAT-22] Secure configuration defaults** — The schema defaults ship no credential, keep proxy trust off and enforce minimal lengths on the API keys; no file sets `NODE_TLS_REJECT_UNAUTHORIZED=0`.
   Evidence: `static` · Diff: ✓ · Severity: high · Look: `src/infrastructure/api/config/schemas/env.schema.ts`, `env/.env.example` · Src: [10]
 - **[PLAT-23] Test environment isolated from production values** — The test env file uses a dedicated database name and placeholder test credentials only, never production values.
@@ -92,7 +92,7 @@ Runtime platform of the Goat It API: the multi-stage `Dockerfile` that turns the
 - **[PLAT-28] ESM build output verified** — The build produces the ESM entrypoint through the SWC build and the `tsc-alias` extension pass, and the CI build job fails when that entrypoint is missing.
   Evidence: `static` · Diff: ✓ · Severity: high · Look: `package.json`, `configs/typescript/tsconfig.app.json`, `.github/actions/build/action.yml` · Src: [22]
 - **[PLAT-29] Built-output secret scan wired into every build path** — The secret scan over the built output runs after the CI build and inside the Docker build stage before the prune, fails closed when the scan itself errors, and never prints the secret value.
-  Evidence: `static` · Diff: ✓ · Severity: high · Look: `scripts/check-secrets-in-built-output.sh`, `.github/actions/build/action.yml`, `Dockerfile` · Src: [2], project: docs/ci-cd.md
+  Evidence: `static` · Diff: ✓ · Severity: high · Look: `scripts/checks/secrets/check-secrets-in-built-output.sh`, `.github/actions/build/action.yml`, `Dockerfile` · Src: [2], project: docs/ci-cd.md
 - **[PLAT-30] Generated dist never committed** — The build output directory is git-ignored and no workflow or hook reads a committed build artefact, so every environment rebuilds from source.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `.gitignore`, `.github/workflows/*.yml` · Src: [12]
 - **[PLAT-31] Dev and prod entrypoints consistent** — The dev server and the production start run the same ESM entrypoint through the Nest CLI loader (`node --import tsx/esm`) and the plain Node runtime, with no divergent transpilation step between them.
@@ -103,7 +103,7 @@ Runtime platform of the Goat It API: the multi-stage `Dockerfile` that turns the
 - **[PLAT-32] Buffered logs and explicit logger wiring** — The bootstrap creates the application with `bufferLogs: true` and wires the structured logger before `listen`, so no log line is lost during startup.
   Evidence: `static` · Diff: ✓ · Severity: low · Look: `src/infrastructure/api/server/server.ts` · Src: [18]
 - **[PLAT-33] CORS configured from validated environment** — The CORS policy is built from the validated configuration (origin validator) and applied once at bootstrap, not assembled per request from raw `process.env` access.
-  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/infrastructure/api/server/**`, `src/infrastructure/api/config/validators/cors.validator.ts` · Src: [10], [19]
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/infrastructure/api/server/**`, `src/infrastructure/api/config/validators/cors/cors.validator.ts` · Src: [10], [19]
 - **[PLAT-34] Shutdown hooks enabled and documented** — The bootstrap calls `app.enableShutdownHooks()`, the MongoDB connection closes through the Nest lifecycle on `SIGTERM`/`SIGINT`, and the stop grace period contract is documented.
   Evidence: `static` · Diff: ✓ · Severity: high · Look: `src/infrastructure/api/server/server.ts`, `docs/operations.md` · Src: [9], [18], project: docs/operations.md
 - **[PLAT-35] Server listens on validated host and port** — The listen call uses the host and port from the validated server configuration; the container environment and the container health check use that same port; the current defaults live in the validated server configuration.

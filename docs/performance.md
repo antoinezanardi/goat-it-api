@@ -1,6 +1,29 @@
 # Performance
 
-This document records the performance posture of the Goat It API (`goat-it-api`): the indexing policy, the query and aggregation patterns used by the persistence adapters, pagination and page-size limits, payload size guidance, and the performance-relevant decisions already present in `file:docs/architecture.md`. It is based on the Mongoose schemas (`file:src/contexts/question/infrastructure/persistence/mongoose/`, `file:src/contexts/question-theme/infrastructure/persistence/mongoose/`), the repository implementations, the find DTOs (`file:src/contexts/question/application/dto/`, `file:src/contexts/question-theme/application/dto/`, `file:src/shared/application/dto/`) and the aggregation pipelines. Every claim cites the repository file it is based on.
+The indexing policy, query and aggregation patterns, pagination and page-size limits, payload guidance and response caching. Every claim cites the repository file it is based on.
+
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Indexing policy and current indexes](#indexing-policy-and-current-indexes)
+- [Query patterns](#query-patterns)
+- [Pagination and limits](#pagination-and-limits)
+- [Payload size guidance](#payload-size-guidance)
+- [Performance decisions in docs/architecture.md](#performance-decisions-in-docsarchitecturemd)
+- [Response caching](#response-caching)
+- [Known limitations](#known-limitations)
+- [GOAT audit decisions](#goat-audit-decisions)
+
+## Audience
+
+Contributors and reviewers of query performance.
+
+## Related guides
+
+- [architecture.md](architecture.md) — persistence boundaries.
+- [data-model.md](data-model.md) — schemas and indexes.
+- [operations.md](operations.md) — runtime bounds and failure behaviour.
 
 ## Indexing policy and current indexes
 
@@ -13,7 +36,7 @@ The context that owns a collection owns its indexes; a cross-context consumer re
 | `questions` | compound `{ themes.themeId: 1, status: 1 }` | `QUESTION_MONGOOSE_SCHEMA.index(...)` in `file:src/contexts/question/infrastructure/persistence/mongoose/schemas/question.mongoose.schema.ts` |
 | `questions` | default `_id` index only otherwise | the schema declares no other top-level index |
 
-The `slug` unique index doubles as the race-safe slug-deduplication backstop (duplicate key code `MONGO_DUPLICATE_KEY_ERROR_CODE = 11000`, same constants file, mapped in `file:src/contexts/question-theme/infrastructure/persistence/mongoose/repository/helpers/question-theme.mongoose.helpers.ts`). The compound `questions` index is the indexed prefix for `countLiveByThemeId`, theme-filtered question lists and the theme-stats local/foreign join. The old standalone `themes.themeId` index is no longer declared; a deployment that already has it keeps it until it is dropped manually.
+The `slug` unique index doubles as the race-safe slug-deduplication backstop (duplicate key code `MONGO_DUPLICATE_KEY_ERROR_CODE = 11000`, same constants file, mapped in `file:src/contexts/question-theme/infrastructure/persistence/mongoose/repository/helpers/question-theme/question-theme.mongoose.helpers.ts`). The compound `questions` index is the indexed prefix for `countLiveByThemeId`, theme-filtered question lists and the theme-stats local/foreign join. The production-shaped data is entirely `active`, so a status-only index has no selectivity and is not added.
 
 ### Index plan verification
 
@@ -28,16 +51,16 @@ The index decisions were checked with `explain("executionStats")` against the ac
 
 ### Question reads (`file:src/contexts/question/infrastructure/persistence/mongoose/repository/question.mongoose.repository.ts`)
 
-- `findAll` and `findById` run an aggregation: `$match` (filters from `file:src/contexts/question/infrastructure/persistence/mongoose/repository/helpers/question-filter.mongoose.helpers.ts`) → the theme-resolution pipeline → sort → optional `$limit`.
+- `findAll` and `findById` run an aggregation: `$match` (filters from `file:src/contexts/question/infrastructure/persistence/mongoose/repository/helpers/question-filter/question-filter.mongoose.helpers.ts`) → the theme-resolution pipeline → sort → optional `$limit`.
 - The theme-resolution pipeline (`file:src/contexts/question/infrastructure/persistence/mongoose/repository/pipelines/question-theme-assignment/question-theme-assignment.mongoose.repository.pipeline.ts`) does `$unwind` themes → `$lookup` on `question_themes` (`localField: "themes.themeId"`, `foreignField: "_id"`, so the joined `_id` is indexed) → `$unwind` → `$group` → `$replaceWith` → `$set` with `$sortArray` (primary first, then by theme slug). This is the accepted cross-context `$lookup` documented in `file:docs/architecture.md` §5.4: "revisit only if ... the join becomes a measurable performance bottleneck".
-- Sorting: plain fields use a single `$sort` stage with `_id` as tiebreaker; semantic fields (`status`, `cognitiveDifficulty`) add an in-memory `_sortPriority` computed with `$indexOfArray` and are removed with `$unset` afterwards — `buildMongooseAggregationSortStages` in `file:src/shared/infrastructure/persistence/mongoose/helpers/mongoose.helpers.ts`; orders come from `QUESTION_STATUS_SORT_ORDER` / `QUESTION_COGNITIVE_DIFFICULTY_SORT_ORDER` (`file:src/contexts/question/domain/constants/question.constants.ts`).
+- Sorting: plain fields use a single `$sort` stage with `_id` as tiebreaker; semantic fields (`status`, `cognitiveDifficulty`) add an in-memory `_sortPriority` computed with `$indexOfArray` and are removed with `$unset` afterwards — `buildMongooseAggregationSortStages` in `file:src/shared/infrastructure/persistence/mongoose/helpers/mongoose/mongoose.helpers.ts`; orders come from `QUESTION_STATUS_SORT_ORDER` / `QUESTION_COGNITIVE_DIFFICULTY_SORT_ORDER` (`file:src/contexts/question/domain/constants/question.constants.ts`).
 - `countLiveByThemeId`: `countDocuments` with `$elemMatch` on `themes.themeId` plus `status $in [pending, active]` — served by the compound `{ themes.themeId: 1, status: 1 }` index.
 - `findRandom` (public game endpoint): `$match` (active status, filters, locale + per-locale translation-completeness conditions) → `$sample: { size: limit }` → theme pipeline → in-memory `shuffleArray`. `$sample` is inherently index-unfriendly.
 - Stats: one `$facet` aggregation computing total, by status/category/difficulty/author-role/rejection-type and translation-completeness counts (`file:src/contexts/question/infrastructure/persistence/mongoose/repository/pipelines/question-stats/question-stats.mongoose.repository.pipeline.ts`).
 
 ### Question-theme reads (`file:src/contexts/question-theme/infrastructure/persistence/mongoose/repository/question-theme.mongoose.repository.ts`)
 
-- `findAll` is a plain `find(filter).sort(criteria)` with an optional `.limit` (`buildMongooseSortCriteria` in `file:src/shared/infrastructure/persistence/mongoose/helpers/mongoose.helpers.ts`); `findById`, `findByIds` (`$in`) and `findBySlug` are point/range queries.
+- `findAll` is a plain `find(filter).sort(criteria)` with an optional `.limit` (`buildMongooseSortCriteria` in `file:src/shared/infrastructure/persistence/mongoose/helpers/mongoose/mongoose.helpers.ts`); `findById`, `findByIds` (`$in`) and `findBySlug` are point/range queries.
 - Stats run one pipeline that first performs a cross-collection `$lookup` into `questions` counting active questions per theme (`QUESTION_THEME_ACTIVE_QUESTION_COUNT_LOOKUP_STAGE` in `file:src/contexts/question-theme/infrastructure/persistence/mongoose/repository/pipelines/question-theme-stats/question-theme-stats.mongoose.repository.pipeline.ts`), then a `$facet`. The inner `$match` filters on `themes.themeId` and `status = active` using the published question persistence fields (`file:src/contexts/question/contracts/persistence/question.persistence.contracts.constants.ts`).
 
 ### Write patterns
@@ -52,9 +75,9 @@ No N+1 patterns were found: question lists resolve themes with a single `$lookup
 ## Pagination and limits
 
 - Shared list pagination is limit-only (`FindAllOptions` in `file:src/shared/domain/types/find/find.types.ts`; `createFindAllOptionsFromQueryDto` in `file:src/shared/application/mappers/find-all-query-dto/find-all-query-dto.mappers.ts`). There is no offset, cursor or page parameter anywhere in the find DTOs.
-- `limit` query param (`file:src/shared/application/dto/zod/validators/limit/limit.zod.validators.ts`): coerced non-negative integer, `LIMIT_DEFAULT = 50`, `LIMIT_MINIMUM = 0` where **0 means unlimited** (`LIMIT_DESCRIPTION`, `file:src/shared/application/dto/zod/validators/limit/constants/limit.zod.validators.constants.ts`). `hasLimit` treats `undefined` and `0` as no `$limit` stage (`file:src/shared/domain/rules/limit/limit.rules.ts`). **There is no maximum page size for list endpoints** — a client can request unlimited results.
+- `limit` query param (`file:src/shared/application/dto/zod/validators/limit/limit.zod.validators.ts`): coerced non-negative integer, `LIMIT_DEFAULT = 50`, `LIMIT_MINIMUM = 0`, `LIMIT_MAXIMUM = 200`. Public routes resolve `0` and values above `200` to `200`; admin routes keep `0` as unbounded and clamp positive values above `200` to `200` (`zLimit` and `zUnboundedZeroLimit`). `hasLimit` still treats `undefined` and `0` as no `$limit` stage, which only the admin routes can reach (`file:src/shared/domain/rules/limit/limit.rules.ts`).
 - Random questions endpoint has its own bounded limit: `FIND_RANDOM_QUESTIONS_BODY_LIMIT_MINIMUM = 1`, `FIND_RANDOM_QUESTIONS_BODY_LIMIT_MAXIMUM = 50`, `FIND_RANDOM_QUESTIONS_BODY_LIMIT_DEFAULT = 20` (`file:src/contexts/question/application/dto/find-random-questions-body/constants/find-random-questions-body.dto.constants.ts`).
-- Filter-size caps: `ids` filter `QUESTION_IDS_FILTER_MINIMUM = 1` .. `QUESTION_IDS_FILTER_MAXIMUM = 100` (`file:src/contexts/question/application/dto/shared/constants/question-ids-filter-query.dto.constants.ts`); random `excludedIds` `FIND_RANDOM_QUESTIONS_BODY_EXCLUDED_IDS_MINIMUM = 1` .. `FIND_RANDOM_QUESTIONS_BODY_EXCLUDED_IDS_MAXIMUM = 5000` (same random-body constants file). Both are unique-value filters (`file:src/contexts/question/application/dto/zod/validators/question.dto.zod.validators.ts`).
+- Filter-size caps: `ids` filter `QUESTION_IDS_FILTER_MINIMUM = 1` .. `QUESTION_IDS_FILTER_MAXIMUM = 100` (`file:src/contexts/question/application/dto/shared/constants/question-ids-filter-query.dto.constants.ts`); random `excludedIds` `FIND_RANDOM_QUESTIONS_BODY_EXCLUDED_IDS_MINIMUM = 1` .. `FIND_RANDOM_QUESTIONS_BODY_EXCLUDED_IDS_MAXIMUM = 5000` (same random-body constants file). Both are unique-value filters (`file:src/contexts/question/application/dto/zod/validators/question/question.dto.zod.validators.ts`).
 - Default sort: questions `createdAt` descending (`QUESTION_SORT_BY_DEFAULT`, `SORT_ORDER_DEFAULT` in `file:src/contexts/question/application/dto/shared/constants/question-sort.dto.constants.ts` and `file:src/shared/application/dto/zod/validators/sort/constants/sort.zod.validators.constants.ts`); themes `slug` ascending (`file:src/contexts/question-theme/application/dto/shared/constants/question-theme-sort.dto.constants.ts`).
 
 ## Payload size guidance
@@ -69,7 +92,7 @@ The cap bounds **bytes only**. The random-search body's `themeIds` array still h
 
 ### Translation-completeness filter cost
 
-- Static mode (question themes, and the single-locale variant used by random questions) emits plain per-locale field conditions (`buildFieldCompleteCondition`) that regular indexes could serve (`file:src/shared/infrastructure/persistence/mongoose/helpers/translation-completeness.mongoose.helpers.ts`).
+- Static mode (question themes, and the single-locale variant used by random questions) emits plain per-locale field conditions (`buildFieldCompleteCondition`) that regular indexes could serve (`file:src/shared/infrastructure/persistence/mongoose/helpers/translation-completeness/translation-completeness.mongoose.helpers.ts`).
 - Dynamic mode (questions, and both stats pipelines) resolves each document's own `applicableLocales` inside an `$expr` with `$map`/`$getField`/`$allElementsTrue` (`buildDynamicFieldCompleteCondition`, same file) — not indexable, scans the collection.
 - The question completeness specs check 4 fields (2 mandatory, 2 optional) and the theme specs 3 mandatory fields (constants files listed above); the number of per-field conditions scales with the locale count (up to 6).
 
@@ -100,10 +123,23 @@ Enabling any real caching later needs a per-route policy, validators, a reviewed
 ## Known limitations
 
 - **Only the compound theme-usage index exists on `questions`.** `status` alone, `category`, `cognitiveDifficulty`, `createdAt`, `isAdultContent`, `author.role` and the sort fields remain unindexed; growing collections rely on collection scans for those paths. Add an index only after an `explain` measurement shows it is used (`file:src/contexts/question/infrastructure/persistence/mongoose/schemas/question.mongoose.schema.ts`).
-- **`is-fully-translated` on questions is an `$expr` over `$map`/`$getField`** (`buildDynamicFieldCompleteCondition` in `file:src/shared/infrastructure/persistence/mongoose/helpers/translation-completeness.mongoose.helpers.ts`), which cannot use indexes — admin completeness filters and completeness stats scan the whole collection. Theme completeness filtering uses static per-field conditions instead, which is the indexable path (`buildFieldCompleteCondition`, same file).
+- **`is-fully-translated` on questions is an `$expr` over `$map`/`$getField`** (`buildDynamicFieldCompleteCondition` in `file:src/shared/infrastructure/persistence/mongoose/helpers/translation-completeness/translation-completeness.mongoose.helpers.ts`), which cannot use indexes — admin completeness filters and completeness stats scan the whole collection. Theme completeness filtering uses static per-field conditions instead, which is the indexable path (`buildFieldCompleteCondition`, same file).
 - **Semantic sorts are in-memory**: `$indexOfArray` priorities are computed per result after filtering (`buildMongooseAggregationSortStages`), so `sort-by=status`/`cognitiveDifficulty` do not benefit from an index even if one existed.
 - **Correlated `$expr` lookups cannot use multikey indexes.** The theme-stats pipeline therefore uses the indexed `localField`/`foreignField` form for `themes.themeId` and applies the `status` match in the sub-pipeline; a `$expr`/`$in` correlated form would scan `questions` per theme.
 - **Concurrency is proven at the repository layer, not end-to-end.** The acceptance harness has no parallel-request helper, so the conditional filters and update pipelines are pinned by repository specs and the use-case interleaving tests; no acceptance scenario fires two simultaneous writes.
 - **`$sample` random questions** cannot use indexes; the endpoint is bounded to 50 results but the pre-sample `$match` still scans unindexed filter fields.
-- **Unbounded list endpoints**: `limit=0` (unlimited) is accepted on `GET /questions`, `GET /admin/questions`, `GET /question-themes`, `GET /admin/question-themes`; there is no hard ceiling server-side (verified in `file:src/shared/application/dto/zod/validators/limit/limit.zod.validators.ts`). The missing cap is revisited when a client requests an unbounded page and the response size or query time becomes material, or when a consumer needs a server-enforced ceiling.
+- **Admin list endpoints remain unbounded at `limit=0`.** `GET /questions` and `GET /question-themes` resolve `0` and values above `LIMIT_MAXIMUM = 200` to `200`; `GET /admin/questions` and `GET /admin/question-themes` keep `0` as unbounded so the admin app can keep its current no-pagination behavior, while positive values above `200` are clamped (`file:src/shared/application/dto/zod/validators/limit/limit.zod.validators.ts` and its `constants/`). The admin cap or cursor pagination is tracked in #1543; `[PERF-20]` remains a GAP for those two routes until it lands.
 - **Read-after-write double round trips** on every question write add latency by design (verified in the repository implementation).
+
+## GOAT audit decisions
+
+Recorded GOAT audit decisions. /goat-audit, final-reviewer and plan-writer honor these entries until their revisit condition is met.
+
+### [PERF-20] Public lists are capped; admin `limit=0` stays unbounded until pagination — Accepted risk (2026-12-02)
+
+- **Finding:** Every list endpoint accepted an unlimited result count; `limit=0` was unbounded on all four list routes and no server maximum existed (`file:src/shared/application/dto/zod/validators/limit/limit.zod.validators.ts`).
+- **Decision:** Public list routes resolve `0` and values above `LIMIT_MAXIMUM = 200` to `200`. Admin list routes keep `limit=0` unbounded and clamp positive values above `200` to `200`, because the admin app has no pagination yet. `[PERF-20]` remains a GAP for the two admin routes; #1543 tracks the admin cap or cursor pagination.
+- **Rationale:** Capping the game routes removes the unbounded public response without breaking the admin app before its pagination design lands; positive admin limits stay bounded so an accidental large value cannot turn into a full-collection response.
+- **Revisit when:** admin pagination is designed, the admin app stops sending `limit=0`, or a public client needs more than 200 results per request.
+- **Checklist change:** None; `[PERF-20]` stays `Target: reach` and is not waived for the admin routes.
+- **Recorded by:** orchestrator final review (fix/api-response-bounds)

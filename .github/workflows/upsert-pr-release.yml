@@ -4,15 +4,6 @@ on:
   push:
     branches:
       - develop
-  workflow_dispatch:
-    inputs:
-      mode:
-        description: "refresh updates the release pull request only; prepare-release also creates or refreshes the version commit pull request"
-        type: choice
-        options:
-          - refresh
-          - prepare-release
-        default: refresh
 
 concurrency:
   group: ${{ github.workflow }}
@@ -124,10 +115,3 @@ jobs:
           GH_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
           REPOSITORY: ${{ github.repository }}
         run: gh pr edit "$PR_NUMBER" --repo "$REPOSITORY" --title "$PR_TITLE" --body "$(cat RELEASE.md)"
-
-  prepare-release:
-    name: Prepare release 🧾
-    if: github.event_name == 'workflow_dispatch' && inputs.mode == 'prepare-release'
-    uses: ./.github/workflows/prepare-release.yml
-    secrets:
-      SEMANTIC_RELEASE_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}

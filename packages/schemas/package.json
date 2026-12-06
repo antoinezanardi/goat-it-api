@@ -1,78 +1,120 @@
 {
   "name": "@goat-it/schemas",
   "type": "module",
-  "version": "0.0.29",
+  "version": "0.0.31",
   "description": "Shared types, constants and Zod schemas for the Goat It projects.",
+  "keywords": [
+    "goat-it",
+    "zod",
+    "schemas",
+    "types",
+    "validation",
+    "shared"
+  ],
+  "homepage": "https://github.com/antoinezanardi/goat-it-api/tree/main/packages/schemas#readme",
+  "bugs": {
+    "url": "https://github.com/antoinezanardi/goat-it-api/issues",
+    "email": "antoine.zanardi@epitech.eu"
+  },
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/antoinezanardi/goat-it-api.git",
+    "directory": "packages/schemas"
+  },
+  "author": "Antoine ZANARDI",
+  "contributors": [
+    {
+      "name": "Antoine ZANARDI",
+      "email": "antoine.zanardi@epitech.eu",
+      "url": "https://antoinezanardi.fr"
+    }
+  ],
+  "maintainers": [
+    {
+      "name": "Antoine ZANARDI",
+      "email": "antoine.zanardi@epitech.eu",
+      "url": "https://antoinezanardi.fr"
+    }
+  ],
+  "funding": {
+    "type": "individual",
+    "url": "https://github.com/sponsors/antoinezanardi"
+  },
+  "license": "MIT",
+  "engines": {
+    "node": "^20.19.0 || ^22.13.0 || >=24.0.0"
+  },
   "scripts": {
     "dev": "tsdown --watch",
     "build": "tsdown && pnpm run check:dts",
     "typecheck": "tsc --noEmit",
     "check:dts": "! grep -rn ': any' dist/ --include='*.d.mts'",
+    "size:check": "size-limit",
     "prepublishOnly": "pnpm run build"
   },
-  "author": "Antoine ZANARDI",
-  "license": "MIT",
-  "repository": {
-    "type": "git",
-    "url": "https://github.com/antoinezanardi/goat-it-api",
-    "directory": "packages/schemas"
-  },
-  "packageManager": "pnpm@12.23.0",
   "devDependencies": {
-    "@arethetypeswrong/core": "^0.18.5",
-    "tsdown": "^0.23.7",
-    "typescript": "^6.0.3",
-    "zod": "^4.6.7"
+    "@arethetypeswrong/core": "0.18.5",
+    "@size-limit/preset-small-lib": "14.3.0",
+    "publint": "0.3.25",
+    "size-limit": "14.3.0",
+    "tsdown": "0.23.8",
+    "typescript": "6.0.3",
+    "zod": "4.6.7"
   },
   "peerDependencies": {
-    "@faker-js/faker": ">=10.6.0",
+    "@faker-js/faker": "^10.6.0",
     "zod": "^4.6.7"
+  },
+  "peerDependenciesMeta": {
+    "@faker-js/faker": {
+      "optional": true
+    }
   },
   "publishConfig": {
     "access": "public",
-    "registry": "https://registry.npmjs.org/"
+    "registry": "https://registry.npmjs.org/",
+    "provenance": true
   },
   "files": [
     "dist",
     "LICENSE",
-    "README.md"
+    "README.md",
+    "CHANGELOG.md"
   ],
   "exports": {
     "./question": {
-      "types": "./dist/question/index.d.mts",
-      "import": "./dist/question/index.mjs"
+      "types": "./dist/question.d.mts",
+      "import": "./dist/question.mjs"
     },
     "./question-theme": {
-      "types": "./dist/question-theme/index.d.mts",
-      "import": "./dist/question-theme/index.mjs"
-    },
-    "./shared/locale": {
-      "types": "./dist/shared/locale/index.d.mts",
-      "import": "./dist/shared/locale/index.mjs"
-    },
-    "./shared/error": {
-      "types": "./dist/shared/error/index.d.mts",
-      "import": "./dist/shared/error/index.mjs"
+      "types": "./dist/question-theme.d.mts",
+      "import": "./dist/question-theme.mjs"
     },
     "./shared/constants": {
-      "types": "./dist/shared/constants/index.d.mts",
-      "import": "./dist/shared/constants/index.mjs"
+      "types": "./dist/shared/constants.d.mts",
+      "import": "./dist/shared/constants.mjs"
+    },
+    "./shared/error": {
+      "types": "./dist/shared/error.d.mts",
+      "import": "./dist/shared/error.mjs"
+    },
+    "./shared/locale": {
+      "types": "./dist/shared/locale.d.mts",
+      "import": "./dist/shared/locale.mjs"
     },
     "./testing/question": {
-      "types": "./dist/testing/question/index.d.mts",
-      "import": "./dist/testing/question/index.mjs"
+      "types": "./dist/testing/question.d.mts",
+      "import": "./dist/testing/question.mjs"
     },
     "./testing/question-theme": {
-      "types": "./dist/testing/question-theme/index.d.mts",
-      "import": "./dist/testing/question-theme/index.mjs"
+      "types": "./dist/testing/question-theme.d.mts",
+      "import": "./dist/testing/question-theme.mjs"
     },
     "./testing/shared": {
-      "types": "./dist/testing/shared/index.d.mts",
-      "import": "./dist/testing/shared/index.mjs"
-    }
-  },
-  "dependencies": {
-    "type-fest": "^6.0.3"
+      "types": "./dist/testing/shared.d.mts",
+      "import": "./dist/testing/shared.mjs"
+    },
+    "./package.json": "./package.json"
   },
   "sideEffects": false
 }

@@ -17,4 +17,16 @@ describe(createAppHealthDtoFromHealthCheckResult, () => {
 
     expect(appHealthDto).toStrictEqual(expectedAppHealthDto);
   });
+
+  it("should omit the documentation health detail when it is absent from the health check result.", () => {
+    const healthCheckResult = createFakeHealthCheckResult({
+      details: {
+        [MONGOOSE_HEALTH_KEY]: { status: "up" },
+      },
+    });
+
+    const appHealthDto = createAppHealthDtoFromHealthCheckResult(healthCheckResult);
+
+    expect(appHealthDto.details).not.toHaveProperty(DOCS_ENDPOINT_HEALTH_KEY);
+  });
 });

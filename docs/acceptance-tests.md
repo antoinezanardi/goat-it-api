@@ -1,7 +1,11 @@
 # Acceptance Tests — Guidelines
 
+How to write, run and review the Cucumber acceptance suite: stack, directory layout, world, fixtures, payloads and step conventions.
+
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [Purpose & Location](#purpose--location)
 - [Stack & Config](#stack--config)
 - [Directory Layout](#directory-layout)
@@ -11,11 +15,6 @@
 - [Fixtures](#fixtures)
 - [Payloads](#payloads)
 - [Step Definitions](#step-definitions)
-  - [General Rules](#general-rules)
-  - [Given Steps](#given-steps)
-  - [When Steps](#when-steps)
-  - [Then Steps](#then-steps)
-  - [Shared Steps](#shared-steps)
 - [DataTable Helpers](#datatable-helpers)
 - [Locale Helpers](#locale-helpers)
 - [Request Helpers](#request-helpers)
@@ -23,9 +22,18 @@
 - [Logging & Debugging](#logging--debugging)
 - [Path Aliases](#path-aliases)
 - [How To: Add a New Acceptance Test](#how-to-add-a-new-acceptance-test)
-- [Contacts & References](#contacts--references)
 
----
+## Audience
+
+Contributors writing or reviewing acceptance tests.
+
+## Related guides
+
+- [unit-tests.md](unit-tests.md) — Vitest structure, assertions and mutation expectations.
+- [mocks.md](mocks.md) — mock factory conventions.
+- [faketories.md](faketories.md) — faketory conventions.
+- [bruno.md](bruno.md) — manual API collection.
+- [architecture.md](architecture.md) — file placement, naming and dependency direction.
 
 ## Purpose & Location
 
@@ -39,13 +47,13 @@ Feature files live under `tests/acceptance/features/`. Support code (hooks, worl
 
 - **Framework**: [Cucumber.js](https://github.com/cucumber/cucumber-js) with BDD/Gherkin `.feature` files.
 - **TypeScript transpilation**: `tsx/esm` (via `requireModule` in Cucumber config) — no separate compilation step required.
-- **HTTP client**: `ofetch` (auto-serializes JSON, captures responses regardless of HTTP status).
+- **HTTP client**: `ofetch` (auto-serializes JSON, captures responses regardless of HTTP status). Oversized-body requests use a raw `node:http` request instead so they can read the early `413` before the body is written; see [Request Helpers](#request-helpers).
 - **Assertions**: `expect` from the `expect` package (same API as Vitest/Jest).
 - **Payload patching**: `radashi` (`crush` + `construct`) for deep-path overrides.
-- **Cucumber config**: `configs/cucumber/cucumber.config.ts` holds the shared settings plus two profiles: the `default` profile for the standard phase (it excludes the `@rate-limit-429` scenario) and the `lowLimit` profile for the serial low-limit phase (`parallel: 1`, selects only `@rate-limit-429`).
+- **Cucumber config**: `configs/cucumber/cucumber.config.ts` composes the profiles defined in `cucumber.standard.config.ts` (the `default` profile for the standard phase, which excludes the `@rate-limit-429` and `@health-failure` scenarios), `cucumber.low-limit.config.ts` (the `lowLimit` profile for the serial low-limit phase, `parallel: 1`, selects only `@rate-limit-429`) and `cucumber.health-failure.config.ts` (the `healthFailure` profile for the serial readiness-failure phase, `parallel: 1`, selects only `@health-failure`), all sharing the settings in `cucumber.common.config.ts`. Cucumber loads this `.ts` config with Node's native type stripping before `tsx` is registered, so sibling imports must keep explicit `.ts` extensions and `cucumber.config.ts` must expose only the default profile function; `configs/typescript/tsconfig.spec.json` sets `allowImportingTsExtensions` and `rewriteRelativeImportExtensions` to typecheck that graph.
 - **TypeScript config**: `configs/typescript/tsconfig.acceptance.json` (extends `tsconfig.app.json`; includes `src/**`, faketories, shared helpers, mock type stubs, and `tests/acceptance/**`).
-- **Parallelism**: 4 Cucumber workers in the standard phase (`"parallel": 4`); the serial low-limit phase runs one worker. Each worker spawns its own app process on port `4242 + CUCUMBER_WORKER_ID` and uses its own `goat-it-test-<workerId>` database; scenarios within a worker share that app process and database.
-- **Reports output**: `tests/acceptance/reports/` — JUnit XML (`junit.xml`), JSON (`report.json`), and Cucumber message format (`message.json`). The low-limit phase writes the same three files under `tests/acceptance/reports/rate-limit/`, and `scripts/transform-cucumber-report-as-env-variables.sh` aggregates both JUnit reports.
+- **Parallelism**: 4 Cucumber workers in the standard phase (`"parallel": 4`); the serial low-limit and health-failure phases each run one worker. Each worker spawns its own app process on port `4242 + CUCUMBER_WORKER_ID` and uses its own `goat-it-test-<workerId>` database; scenarios within a worker share that app process and database.
+- **Reports output**: `tests/acceptance/reports/` — JUnit XML (`junit.xml`), JSON (`report.json`), and Cucumber message format (`message.json`). The low-limit phase writes the same three files under `tests/acceptance/reports/rate-limit/` and the health-failure phase under `tests/acceptance/reports/health-failure/`; `scripts/ci/reports/transform-cucumber-report-as-env-variables.sh` aggregates all three JUnit reports.
 
 ---
 
@@ -57,23 +65,28 @@ tests/acceptance/
     app/                             # App-level features
       app-<name>.feature             # New app features: flat, as required by [FT8]
       health/ docs/ metadata/        # Legacy nested folders (predate [FT8])
+      openapi/                       # Committed OpenAPI contract baseline (golden file, not a feature)
     contexts/
-      question/                      # Domain features per audience
+      question/                      # Question context features per audience
         admin/                       # Admin-facing question scenarios
         public/                      # Public-facing question scenarios
-        question-theme/              # Question-theme management scenarios
+      question-theme/                # Question-theme context features per audience
+        admin/                       # Admin-facing question-theme scenarios
+        public/                      # Public-facing question-theme scenarios
     step-definitions/
       app/                           # Step implementations for app-level features
       contexts/
         question/
           admin/                     # Admin question Given/When/Then steps
           public/                    # Public question Given/When/Then steps
-          question-theme/            # Question-theme Given/When/Then steps
+        question-theme/
+          admin/                     # Admin question-theme Given/When/Then steps
+          public/                    # Public question-theme Given/When/Then steps
       shared/
         locale/                      # Locale assertion helpers and datatable schemas
         request/                     # Shared Given/When/Then steps for request setup
   support/
-    constants/                       # App URL, API keys, HTTP status lists, logging consts
+    constants/                       # App URL, API keys, OpenAPI baseline URL and schema, HTTP status lists, logging consts, Mongo failpoint consts
     fixtures/
       constants/fixture.constants.ts # FIXTURE_REGISTRY + FIXTURE_INSERTERS
       helpers/fixture.helpers.ts     # loadFixture() with dependency resolution
@@ -82,14 +95,16 @@ tests/acceptance/
       question-theme/                # question-theme.fixtures.ts + sets/*.fixture-set.ts
     helpers/
       datatable.helpers.ts           # zCoerceOptional* validators, validateDataTable* helpers
-      request.helpers.ts             # createFetchOptions(), createFetchHeaders()
+      openapi-baseline.helpers.ts    # normalize, read and write the OpenAPI contract baseline
+      request.helpers.ts             # createFetchOptions(), createFetchHeaders(), fetchOversizedBodyResponse()
       setup/
+        app.helpers.ts               # getAppBaseUrl(), getServerPort()
         build.helpers.ts             # buildAppForAcceptanceTests()
         env.helpers.ts               # loadEnvTestConfig()
         http.helpers.ts              # waitForAppToBeReady()
         logging.helpers.ts           # RingBuffer, flushAndPrintLogTail, log handlers
         process.helpers.ts           # killAppProcess()
-        setup.helpers.ts             # serveAppForAcceptanceTests(), printDebugOnScenarioFailure()
+        setup.helpers.ts             # serveAppForAcceptanceTests(), printDebugOnScenarioFailure(), flushAndPrintScenarioFailureDebug()
       test-database.helpers.ts       # connectToTestDatabase, resetTestDatabase, closeTestDatabaseConnection
     payloads/
       constants/payload.constants.ts # PAYLOADS registry keyed by scope/type/name
@@ -105,6 +120,7 @@ tests/acceptance/
   plugins/html-reporter/             # HTML reporter plugin
   reports/                           # JUnit/JSON/message output files
     rate-limit/                      # Same three files for the serial low-limit phase
+    health-failure/                  # Same three files for the serial health-failure phase
 ```
 
 ---
@@ -112,36 +128,53 @@ tests/acceptance/
 ## How to Run
 
 ```bash
-# Full acceptance suite: builds once, then runs both phases (requires Docker services)
+# Full acceptance suite: builds once, then runs all three phases (requires Docker services)
 pnpm run test:acceptance
 
-# Same two phases on the current dist/
+# Same three phases on the current dist/
 pnpm run test:acceptance:skip-build
 
-# Scoped run: both phases receive the selector and keep their own tag constraint
+# Scoped run: every phase receives the selector and keeps its own tag constraint
 pnpm run test:acceptance --tags "@app-rate-limit"
 
 # Low-limit phase only: the exact @rate-limit-429 tag runs the serial profile alone
 pnpm run test:acceptance --tags "@rate-limit-429"
 
-# One feature file or one scenario line: both phases are filtered by the path
+# One feature file or one scenario line: every phase is filtered by the path
 pnpm run test:acceptance tests/acceptance/features/app/app-rate-limit.feature:8
 ```
 
 > **Prerequisites**: MongoDB must be running and reachable at the URL defined in `env/.env.test` (host port `27019`, published by the acceptance container). The suite builds the app (`pnpm run build`) unless `--skip-build` is passed.
 
-### Two acceptance phases
+### OpenAPI baseline
 
-`pnpm run test:acceptance` and `pnpm run test:acceptance:skip-build` both run the internal runner `scripts/run-acceptance-tests.sh`, which never substitutes an in-memory or development server: every phase spawns the built `dist/main` against the Dockerized MongoDB.
+`app-openapi-contract.feature` diffs the generated `/docs-json` document against `tests/acceptance/features/app/openapi/openapi-contract.baseline.json`. The comparison normalizes key order and removes `info.version`, so a release bump never fails the gate. After an intentional contract change, regenerate the committed baseline with:
 
-1. **Standard phase** — `configs/cucumber/cucumber.config.ts` with the `default` profile, four workers, every feature except the `@rate-limit-429` scenario. `env/.env.test` sets `THROTTLER_DEFAULT_*` to `1` second / `1,000` requests and `THROTTLER_SUSTAINED_*` to `60` seconds / `100,000` requests, so the suite cannot throttle itself.
+```bash
+UPDATE_OPENAPI_BASELINE=1 pnpm run test:acceptance --tags @app-openapi-contract
+```
+
+The write mode runs the same normalization as the check, so the generated file is directly comparable on the next run. The semantic scenario pins the API-key scheme and the common, 404 and 409 error responses on the guarded operations listed in `tests/acceptance/features/step-definitions/app/constants/app-openapi-contract.constants.ts`; adding, renaming or removing a guarded route updates `GUARDED_PATH_PREFIXES`, `NOT_FOUND_OPERATIONS` and `CONFLICT_OPERATIONS` there.
+
+### Three acceptance phases
+
+`pnpm run test:acceptance` and `pnpm run test:acceptance:skip-build` both run the internal runner `scripts/tests/run-acceptance-tests.sh`. Every phase spawns the built `dist/main` against the Dockerized MongoDB for the application under test.
+
+1. **Standard phase** — `configs/cucumber/cucumber.config.ts` with the `default` profile, four workers, every feature except the `@rate-limit-429` and `@health-failure` scenarios. `env/.env.test` sets `THROTTLER_DEFAULT_*` to `1` second / `1,000` requests and `THROTTLER_SUSTAINED_*` to `60` seconds / `100,000` requests, so the suite cannot throttle itself.
 2. **Low-limit phase** — the same config file with the `lowLimit` profile (`--profile lowLimit`), one worker, only `@rate-limit-429`, started as a fresh Cucumber process whose environment sets a `60` second / `2` request default tier and keeps the sustained tier high. `env/.env.test` is loaded with dotenv, which never overrides an already-set process variable, so the overrides win. This phase spawns its own app on port `4242` with the `goat-it-test-0` database.
+3. **Health-failure phase** — the same config file with the `healthFailure` profile (`--profile healthFailure`), one worker, only `@health-failure`, started as a fresh Cucumber process against the normal application and database. This phase is serial because the MongoDB failpoint it installs is server-wide.
 
 Each phase starts with a banner naming the phase, its profile and its tag expression, so a combined run stays readable.
 
-The runner fails closed: a non-zero exit from either phase fails the command. A scoped invocation runs both phases in order and passes the selector to each one unchanged; each phase adds its own tag constraint on top — the standard phase composes it with `and not @rate-limit-429`, the `lowLimit` profile composes it with `and @rate-limit-429` — so each matching scenario runs in exactly one phase and no selector is dropped. Repeated `--tags` flags are composed with `and`, matching Cucumber's own merge, and a phase that matches no scenario exits successfully. The only single-phase shortcut is the exact `@rate-limit-429` expression, which runs the serial low-limit profile alone.
+The runner fails closed: a non-zero exit from any phase fails the command. A scoped invocation runs all three phases in order and passes the selector to each one unchanged; each phase adds its own tag constraint on top — the standard phase composes it with `and not @rate-limit-429 and not @health-failure`, the `lowLimit` profile composes it with `and @rate-limit-429`, and the `healthFailure` profile composes it with `and @health-failure` — so each matching scenario runs in exactly one phase and no selector is dropped. Repeated `--tags` flags are composed with `and`, matching Cucumber's own merge, and a phase that matches no scenario exits successfully. The only single-phase shortcut is the exact `@rate-limit-429` expression, which runs the serial low-limit profile alone.
 
 The 429 scenario reuses the shared public client steps; `ofetch` retries a `429` GET once by default with no delay, so the blocked request is attempted twice and the last response is still the 429.
+
+### Health-failure injection
+
+The `@health-failure` scenarios exercise the `503` branch without stopping MongoDB or replacing the application. The Given step `the application readiness probe is failing` calls `world.enableMongoReadinessFailpoint()`, which installs a one-shot MongoDB `failCommand` failpoint on the `ping` command with error code `2`. The real `MongooseHealthIndicator` then reports the database as down, and the real `GlobalExceptionFilter` returns the sanitized `503` response. `errorCode: 2` is a command error that leaves the connection usable, so the next ping succeeds and the app stays healthy for later scenarios; the `After` hook runs for every scenario and calls `world.disableMongoReadinessFailpoint()` to turn an unconsumed failpoint off.
+
+The failpoint is server-wide, which is why the `healthFailure` profile runs serially. The health GET and HEAD steps set `retry: 0` so `ofetch` does not retry the first `503` and store a later `200`. The `503` scenarios assert the sanitized body and `Cache-Control: no-store`; the HEAD variant asserts the status and headers without a body.
 
 ### Docker services
 
@@ -153,7 +186,11 @@ The acceptance suite needs the Mongo container defined in `docker/goat-it-api-ac
 | `pnpm run docker:acceptance-tests:stop`      | Removes the container and network, but keeps the named volume, so a later `start` resumes with the same data.                                                       |
 | `pnpm run docker:acceptance-tests:reset`     | **Discards** the named `mongodb_data_container` volume (`docker compose down --volumes`), then starts a fresh MongoDB.                                              |
 
+The container starts `mongod` with `--setParameter enableTestCommands=1`, which exposes the `failCommand` failpoint used by the health-failure phase. This flag is acceptance-only and must never be set on a production deployment. Its healthcheck uses `hello`, not `ping`, so the container probe never consumes the one-shot failpoint.
+
 `reset` is the only command that throws the acceptance database away. Per-scenario `resetTestDatabase()` still drops and recreates every collection, so scenarios never depend on data from a previous run even across a `stop`/`start`; use `reset` when the volume itself may be corrupted or was migrated unexpectedly.
+
+`pnpm run test:acceptance` also runs `pnpm run test:migrations` before the Cucumber phases. The migration test uses the acceptance MongoDB on port `27019` but its own databases, `goat-it-migrations-test` and `goat-it-migrations-fixture`; it never touches `goat-it-test`. A migration failure stops the acceptance gate. The procedure is in [migrations.md](migrations.md).
 
 ---
 
@@ -173,10 +210,10 @@ All hooks live in `tests/acceptance/support/hooks.ts`. They execute in this orde
 1. Drops and recreates all MongoDB collections via `resetTestDatabase()` — every scenario starts with a clean database.
 2. Attaches the app `ChildProcess` to `this.appProcess` on the `GoatItWorld` instance.
 
-### `After` (each scenario — failure only)
+### `After` (each scenario)
 
-1. If the scenario **failed**, flushes the app's stdout/stderr ring buffer and prints the tail to the console via `flushAndPrintLogTail()`.
-2. Calls `printDebugOnScenarioFailure(world, scenario)` to print the World state (last request, last payload, last response) for debugging.
+1. If the scenario **failed**, flushes the app's stdout/stderr ring buffer and prints the tail to the console, then prints the World state (last request, last payload, last response) via `flushAndPrintScenarioFailureDebug()`.
+2. In a `finally` block, turns off the Mongo readiness failpoint when a health-failure scenario left it active (`disableMongoReadinessFailpoint()`), so cleanup runs even when diagnostics fail.
 
 ### `AfterAll`
 
@@ -195,7 +232,7 @@ All step function bodies must declare `this: GoatItWorld`.
 
 | Property            | Type                                          | Description                                                                                               |
 |---------------------|-----------------------------------------------|-----------------------------------------------------------------------------------------------------------|
-| `lastFetchResponse` | `FetchResponse<unknown> \| undefined`         | The raw `ofetch` response from the last HTTP call.                                                        |
+| `lastFetchResponse` | `FetchResponse<unknown> \| undefined`         | The response from the last HTTP call: an `ofetch` response, or the early-response `node:http` response for oversized-body requests. |
 | `appProcess`        | `ChildProcessWithoutNullStreams \| undefined` | Reference to the running app child process.                                                               |
 | `models`            | `{ questions, questionThemes }`               | Mongoose `Model` instances for direct DB access in fixtures.                                              |
 | `payload`           | `Record<string, unknown>`                     | The pending request body. Built by Given steps, consumed by When steps. Reset to `{}` after each request. |
@@ -206,6 +243,9 @@ All step function bodies must declare `this: GoatItWorld`.
 | Method                                                    | Description                                                                                                                                                            |
 |-----------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
 | `fetchAndStoreResponse(endpoint, fetchOptions?)`          | Fires the request via the `ofetch` instance. Swallows `ofetch` errors so that non-2xx responses are still stored in `lastFetchResponse` without throwing.              |
+| `enableMongoReadinessFailpoint()`                         | Installs the one-shot `failCommand` failpoint on `ping` through the test-client MongoDB connection. Used by the health-failure scenarios.                             |
+| `disableMongoReadinessFailpoint()`                        | Turns the readiness failpoint off when it was active; a no-op otherwise.                                                                                              |
+| `fetchOversizedBodyAndStoreResponse(endpoint, options)`   | Sends only the request headers with a declared `Content-Length` above the body limit, then stores the early `413` response. Used by the oversized-body scenario to avoid the transport-level `EPIPE` race. |
 | `expectLastResponseJson<T>(schema)`                       | Parses `lastFetchResponse._data` through the provided Zod schema and returns typed `T`. Throws if no response is stored.                                               |
 | `expectLastResponseText()`                                | Returns `lastFetchResponse._data` as a raw string. Throws if the data is not a string.                                                                                 |
 | `expectLastResponseHeaderToBe(headerName, value)`         | Reads the stored response's header and throws when it differs from the expected value, or when no response is stored. Used by HEAD scenarios that cannot parse a body. |
@@ -216,6 +256,7 @@ All step function bodies must declare `this: GoatItWorld`.
 ### Internal details
 
 - The `ofetch` instance is created once per world with `baseURL` from `getAppBaseUrl()` (`http://0.0.0.0:<4242 + CUCUMBER_WORKER_ID>`).
+- The readiness failpoint is installed through the test client's Mongoose connection (`models.questions.db.db.admin()`), not the application connection; the failpoint itself is server-wide.
 - The `onRequest` hook clears `lastFetchResponse`, snapshots `payload` into `lastPayload`, and resets `payload` to `{}`.
 - The `onResponse` hook stores the raw response in `lastFetchResponse`.
 - Mongoose models are registered directly from source schemas (`QUESTION_MONGOOSE_SCHEMA`, `QUESTION_THEME_MONGOOSE_SCHEMA`) so the same schema definitions used by the app are reused.
@@ -368,7 +409,7 @@ This shared step looks up `PAYLOADS[scope][type][name]` and assigns the result t
 
 ### When Steps
 
-`When` steps fire HTTP requests. Each step builds a `FetchOptions` object via `createFetchOptions()` and calls `this.fetchAndStoreResponse(endpoint, options)`. When a step must send a header the typed options do not cover (for example `X-Forwarded-For` or a caller-supplied request ID), pass it through `extraHeaders`; overrides are applied last and case-insensitively, so they replace a generated header with the same name.
+`When` steps fire HTTP requests. Each step builds a `FetchOptions` object via `createFetchOptions()` and calls `this.fetchAndStoreResponse(endpoint, options)`, except the documented oversized-body step, which uses the raw transport described in [Request Helpers](#request-helpers). When a step must send a header the typed options do not cover (for example `X-Forwarded-For` or a caller-supplied request ID), pass it through `extraHeaders`; overrides are applied last and case-insensitively, so they replace a generated header with the same name.
 
 **Typical pattern:**
 
@@ -572,6 +613,12 @@ createFetchOptions({
 });
 ```
 
+### `fetchOversizedBodyResponse(endpoint, options)`
+
+Sends only the request headers with a declared `Content-Length` derived from `rawBody`, then reads the response without transmitting the body. The scenario step calls `world.fetchOversizedBodyAndStoreResponse(...)`, which stores the resulting `413` response on the World like any other request.
+
+This is deliberately not an `ofetch` call. When a client streams an oversized body, Fastify rejects it as soon as the declared `Content-Length` exceeds the body limit and closes the connection; a transport that is still writing can then fail with `write EPIPE` before it reads the `413`, making the scenario flaky. Fastify rejects on the declared length before parsing any body byte, so sending the headers alone exercises the same guard without the write-vs-response race. Do not replace this helper with a regular `fetch`/`ofetch` call for an oversized body.
+
 ---
 
 ## Feature Files
@@ -641,7 +688,7 @@ The acceptance suite captures the app's stdout and stderr into a fixed-size ring
 
 Log files written to `tests/acceptance/logs/` during a run contain the full stdout/stderr of the spawned app process.
 
-To force log output even on passing scenarios, add a breakpoint or temporarily change the condition in the `After` hook (`hooks.ts`).
+To force log output even on passing scenarios, add a breakpoint or temporarily change the condition in `flushAndPrintScenarioFailureDebug()` (`tests/acceptance/support/helpers/setup/setup.helpers.ts`).
 
 ---
 
@@ -697,7 +744,7 @@ If the feature uses steps not yet implemented:
   - For DB setup: call `loadFixture(world, domain, name)`.
 - **When steps**: add to `tests/acceptance/features/step-definitions/contexts/<context>/<audience>/*.when-steps.ts`.
   - Build fetch options via `createFetchOptions({ apiKey, method, body })`; add `rawBody` (and `contentType`) when the exact bytes or the media type matter, and `extraHeaders` when a step must send a header the typed options do not cover.
-  - Call `this.fetchAndStoreResponse(endpoint, fetchOptions)`.
+  - Call `this.fetchAndStoreResponse(endpoint, fetchOptions)`. For an oversized body, use the raw `node:http` path documented in [Request Helpers](#request-helpers) instead.
 - **Then steps**: add to `tests/acceptance/features/step-definitions/contexts/<context>/<audience>/*.then-steps.ts`.
   - Parse response with `this.expectLastResponseJson<T>(ZOD_SCHEMA)`.
   - Assert with `expect(actual).toStrictEqual(expected)` or a helper from `helpers/`.
@@ -725,13 +772,3 @@ pnpm run test:acceptance
 ```
 
 Fix any failures before merging. Acceptance tests must pass in CI alongside lint, typecheck, and unit tests.
-
----
-
-## Contacts & References
-
-- `../AGENTS.md` — repository-wide conventions and stack overview.
-- [architecture.md](architecture.md) — file placement, naming and dependency direction.
-- [unit-tests.md](unit-tests.md) — unit test guidelines.
-- [faketories.md](faketories.md) — faketory conventions.
-- [mocks.md](mocks.md) — mock factory conventions.

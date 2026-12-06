@@ -1,35 +1,40 @@
 # CI/CD, Branching and Release Workflow
 
-This document owns the repository's branch, commit, hook, pull-request, CI, release and deployment rules.
-
-File placement, naming and dependency rules belong to [architecture.md](architecture.md). Test mechanics belong to [unit-tests.md](unit-tests.md) and [acceptance-tests.md](acceptance-tests.md).
+The repository's branch, commit, hook, pull-request, CI, release, environment and deployment rules.
 
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [Branching](#branching)
 - [Commits](#commits)
 - [Pre-commit and commit-msg hooks](#pre-commit-and-commit-msg-hooks)
 - [Pull requests](#pull-requests)
 - [Repository rulesets](#repository-rulesets)
 - [Continuous integration](#continuous-integration)
-  - [Trigger and concurrency](#trigger-and-concurrency)
-  - [Job graph](#job-graph)
-  - [Acceptance test job](#acceptance-test-job)
-  - [Supply-chain security](#supply-chain-security)
 - [Release workflow](#release-workflow)
-  - [Release PR (develop → main)](#release-pr-develop--main)
-  - [Release creation (main)](#release-creation-main)
-  - [Versioning rules](#versioning-rules)
 - [Deployment](#deployment)
-  - [Staging](#staging)
-  - [Production](#production)
-  - [Docker image publication](#docker-image-publication)
-  - [Post-deploy verification](#post-deploy-verification)
 - [Schemas package publication](#schemas-package-publication)
 - [Repository hygiene workflows](#repository-hygiene-workflows)
 - [Local CI reproduction](#local-ci-reproduction)
+- [GitHub environments](#github-environments)
 - [Secrets and environments](#secrets-and-environments)
 - [GOAT audit decisions](#goat-audit-decisions)
+
+## Audience
+
+Contributors, maintainers and release operators.
+
+## Related guides
+
+- [architecture.md](architecture.md) — file placement, naming and dependency direction.
+- [unit-tests.md](unit-tests.md) — unit and mutation test mechanics.
+- [acceptance-tests.md](acceptance-tests.md) — Cucumber acceptance mechanics.
+- [release.md](release.md) — maintainer release checklist.
+- [scripts.md](scripts.md) — every `pnpm run` script.
+- [operations.md](operations.md) — runtime, health and rollback contract.
+- [migrations.md](migrations.md) — versioned migrations and release path.
+- [schemas-package.md](schemas-package.md) — `@goat-it/schemas` versioning, channels and size budgets.
 
 ## Branching
 
@@ -55,16 +60,17 @@ File placement, naming and dependency rules belong to [architecture.md](architec
 
 ## Pre-commit and commit-msg hooks
 
-Husky installs the hooks through `scripts/post-install-prepare.sh`.
+Husky installs the hooks through `scripts/setup/post-install-prepare.sh`.
 
 - `.husky/pre-commit` runs, in order:
   1. `pnpm run typecheck`
   2. `pnpm run validate:branch-name`
   3. `pnpm run lint:staged:fix`
-  4. `pnpm run check:workflows:expressions` — only when a staged path is under `.github/workflows/`, `.github/actions/` or is `scripts/check-workflow-run-expressions.ts`
+  4. `pnpm run check:workflows:expressions` — only when a staged path is under `.github/workflows/`, `.github/actions/` or `scripts/checks/workflows/`
   5. `pnpm run check:tracked-env-files`
-  6. `pnpm run check:dockerfile-pins` and `pnpm run check:dockerignore` — only when a staged path is `Dockerfile`, `.dockerignore`, `scripts/check-dockerfile-pins.sh` or `scripts/check-dockerignore.sh`
-  7. `pnpm run test:unit:staged`
+  6. `pnpm run check:scripts` — only when a staged path is under `scripts/` or is `package.json`
+  7. `pnpm run check:dockerfile-pins` and `pnpm run check:dockerignore` — only when a staged path is `Dockerfile`, `.dockerignore` or under `scripts/checks/docker/`
+  8. `pnpm run test:unit:staged`
 - `.husky/commit-msg` runs commitlint against the commit message:
   `pnpm exec commitlint --config configs/commitlint/.commitlintrc.json --edit "$1"`.
 
@@ -74,7 +80,7 @@ Never bypass the hooks with `--no-verify`.
 
 - Keep pull requests small and single-purpose.
 - Target `develop`; `main` is reserved for releases. The only PR allowed to target `main` is the release PR from `develop`.
-- The description must include the summary, the testing steps and any migration or configuration notes.
+- The description must include the summary, the testing steps and any migration or configuration notes, including the data, compatibility and consumer steps of a schema change.
 - Apply the label matching the change type (`feat`, `fix`, `docs`, `chore`, …).
 - PR titles targeting `develop` are validated against the Conventional Commits regex by `lint-pr-name-into-develop.yml`:
   `^(?<type>build|chore|ci|docs|feat|fix|perf|refactor|revert|style|test)(?:\((?<scope>[\w-]+)\))?(?<breaking>!)?(?<subject>:\s.+)$`.
@@ -134,8 +140,8 @@ audit log, so the pull request or issue carrying the break-glass record is the a
 
 - `build.yml` runs on every `pull_request` targeting `main` or `develop`.
 - Every PR-triggered workflow declares the same concurrency group (`${{ github.workflow }}-${{ github.event.pull_request.number || github.run_id }}` with `cancel-in-progress: true`). A new push cancels the superseded `build.yml`, PR-title lint, branch-name validation and main-protection runs; a new edit cancels the superseded PR-title lint, branch-name validation and PR-description runs.
-- The release workflows (`upsert-pr-release.yml`, `prepare-release.yml`) declare `concurrency` with `cancel-in-progress: false`, so their branch pushes and release-PR edits never interleave. `prepare-release.yml` uses the static `prepare-release` group: a called workflow resolves `${{ github.workflow }}` to the caller's name, so the caller and the called workflow must not share a group.
-- `install` installs pnpm, Node (version from `configs/node/.node-version`) and cached dependencies with `pnpm install --frozen-lockfile`. Most jobs depend on it.
+- The release workflows (`upsert-pr-release.yml`, `prepare-release.yml`) declare `concurrency` with `cancel-in-progress: false`, so their branch pushes, release-PR edits and release commits never interleave.
+- `install` installs pnpm and Node (version from `configs/node/.node-version`) and restores the cached `node_modules` tree or runs `pnpm install --frozen-lockfile` on a cache miss; the cache key covers `pnpm-lock.yaml`, `pnpm-workspace.yaml`, both `package.json` files and the Node version file, so a manifest, lockfile, install-policy or Node change reruns the frozen install. Most jobs depend on it.
 
 ### Job graph
 
@@ -144,10 +150,10 @@ audit log, so the pull request or issue carrying the break-glass record is the a
 | `code-ql`               | —            | CodeQL analysis for JavaScript/TypeScript (`github/codeql-action`).                                    |
 | `lint-workflows`        | —            | Lint the GitHub Actions workflows with ActionLint.                                                     |
 | `install`               | —            | Install pnpm, Node and project dependencies.                                                           |
-| `docker-builds`         | —            | Run the `.dockerignore` and Dockerfile pin guards, then build the Docker image for `linux/amd64` and `linux/arm64` (no push). |
+| `docker-builds`         | —            | Run the `.dockerignore` and Dockerfile pin guards, then build the Docker image for `linux/amd64` and `linux/arm64` (no push); the amd64 leg loads the image and runs `scripts/ci/migrations/image-smoke.sh`. |
 | `build`                 | `install`    | Typecheck, build the NestJS application and verify `dist/main.js`.                                     |
-| `build-schemas-package` | `install`    | Typecheck `@goat-it/schemas`, build it with tsdown, run a `pnpm pack` sanity check and upload `dist/`. |
-| `lint-codebase`         | `install`    | Run Oxlint and ESLint, plus the Oxlint rule inventory and linter option-parity checks, the workflow run-body expression check and the tracked-env-file guard. |
+| `build-schemas-package` | `install`    | Typecheck `@goat-it/schemas`, build it with tsdown, verify generated exports, enforce size budgets through `scripts/checks/schemas/check-schemas-package-size/check-schemas-package-size.ts`, validate the packed tarball in a throwaway consumer through `scripts/checks/schemas/validate-schemas-package-consumer/validate-schemas-package-consumer.ts`, enforce the `@goat-it/schemas` changeset against the pull request base through `scripts/checks/schemas/check-schemas-tarball-changeset/check-schemas-tarball-changeset.ts` and report the published-beta drift through `scripts/checks/schemas/check-schemas-tarball/check-schemas-tarball.ts`, then upload the size report and `dist/`. |
+| `lint-codebase`         | `install`    | Run Oxlint and ESLint, ShellCheck over the tracked shell scripts, plus the Oxlint rule inventory and linter option-parity checks, the ESLint rule coverage check, the workflow run-body expression check, the migration TypeScript check, the script convention guard and the tracked-env-file guard. |
 | `audit-dependencies`    | `install`    | Run `pnpm audit --prod --audit-level=low`, the full-tree `pnpm audit --audit-level=high` and the production license allowlist check. |
 | `unit-tests`            | `install`    | Run `pnpm run test:unit:cov` and export test/coverage counts.                                          |
 | `mutation-tests`        | `install`    | Run `pnpm run test:mutation:ci`, publish to the Stryker Dashboard and upload reports.                  |
@@ -162,8 +168,8 @@ The `acceptance-tests` composite action (`.github/actions/acceptance-tests/actio
 
 1. Install project dependencies.
 2. `pnpm run docker:acceptance-tests:start` to start the MongoDB test containers and wait for the declared healthcheck (`docker compose up --wait`).
-3. `pnpm run test:acceptance`, which builds once and runs both Cucumber phases through `scripts/run-acceptance-tests.sh` from `configs/cucumber/cucumber.config.ts`: the `default` profile (standard phase) and the serial `lowLimit` profile selecting `@rate-limit-429`.
-4. Transform both JUnit reports into the aggregated `CUCUMBER_SCENARIOS_COUNT` environment variable and expose the scenario count as an output.
+3. `pnpm run test:acceptance`, which builds once, runs the versioned migration test (`pnpm run test:migrations`) against the disposable `goat-it-migrations-test`/`goat-it-migrations-fixture` databases, then runs all three Cucumber phases through `scripts/tests/run-acceptance-tests.sh` from `configs/cucumber/cucumber.config.ts`: the `default` profile (standard phase), the serial `lowLimit` profile selecting `@rate-limit-429` and the serial `healthFailure` profile selecting `@health-failure`. The migration test never touches `goat-it-test`.
+4. Transform all three JUnit reports into the aggregated `CUCUMBER_SCENARIOS_COUNT` environment variable and expose the scenario count as an output.
 5. Upload the acceptance reports and logs as artifacts (retention: 2 days).
 6. Fail the job if the acceptance run failed.
 7. `pnpm run docker:acceptance-tests:stop` in an `always()` step.
@@ -171,15 +177,20 @@ The `acceptance-tests` composite action (`.github/actions/acceptance-tests/actio
 ### Supply-chain security
 
 - **Action pinning.** Every third-party `uses:` entry in `.github/workflows/**` and `.github/actions/**` is pinned to a full 40-character commit SHA with a trailing version comment (`# vX.Y.Z`). Local composite actions (`./.github/actions/...`) are referenced by path. `renovate.json` extends `config:best-practices`, which keeps action digests updated, maintains the lockfile weekly, pins devDependencies and flags abandoned packages. `pinDigests: true`, `minimumReleaseAge: "3 days"` and `baseBranchPatterns: ["develop"]` configure the update policy.
-- **Base image and package pinning.** Both `FROM` lines carry the Node manifest-list `sha256` digest, and the production stage installs `tini=0.19.0-r3`. Renovate's `pinDigests: true` keeps the digests current, and its `apk` datasource rule in `.github/renovate.json` updates the Alpine package pin; the rule reads the Alpine `v3.24` branch, which must move with the Node base image. `scripts/check-dockerfile-pins.sh` (exposed as `pnpm run check:dockerfile-pins`) fails when a registry `FROM` lacks a digest or a final-stage `RUN apk add` package lacks a version; it runs in the `docker-build` composite action, so the required `Docker Build 🐳` jobs fail on a regression, and in the pre-commit hook when a guard input is staged. An upstream Alpine `-r` republish can make the required build red until the Renovate PR clears the 3-day release-age gate; bump the pin manually if the build must proceed sooner.
-- **Build-context hygiene.** `scripts/check-dockerignore.sh` (exposed as `pnpm run check:dockerignore`) asserts the mandatory `.dockerignore` exclusions and rejects the known exact, trailing-slash and `**` patterns that would exclude a Dockerfile input; it runs before the build in the `docker-build` composite action and in the pre-commit hook when a guard input is staged. The Docker build remains the final check.
-- **Tracked env files.** `scripts/check-tracked-env-files.sh` (exposed as `pnpm run check:tracked-env-files`) fails when the index contains any `.env*` path other than `env/.env.example` and `env/.env.test`; it runs in the `lint-codebase` composite action and in the pre-commit hook.
-- **Least-privilege permissions and tokens.** Every workflow declares a top-level `permissions: contents: read` block. Jobs add only the scopes they need: CodeQL adds `actions: read` and `security-events: write`; SonarCloud adds `pull-requests: write`; PR hygiene jobs add `issues: write` and `pull-requests: write`; the schemas publication adds `id-token: write`. The release-PR, release-guard and release-commit PR automation uses `SEMANTIC_RELEASE_TOKEN` (PAT) because a `GITHUB_TOKEN`-authored pull request does not trigger `pull_request` workflows and semantic-release verifies push access even in dry-run mode; each job keeps only `contents: read`. The PAT needs `contents: write` for the tag push, the GitHub release and the automation branch pushes, `pull-requests: write` for PR create/edit/close and auto-merge, and `issues: write` for labels and assignees (also recorded in [Secrets and environments](#secrets-and-environments)). The repository-level `can_approve_pull_request_reviews` setting is `false` and the default workflow-token permission is `read`, so a workflow cannot create or approve pull requests with `GITHUB_TOKEN`. Tokens are never exported at workflow or job scope: `GITHUB_TOKEN` and `SEMANTIC_RELEASE_TOKEN` are bound to the individual steps that call `gh`, semantic-release, the changelog script or the release-commit push, so third-party actions in the same job never inherit them.
+- **Base image and package pinning.** Both `FROM` lines carry the Node manifest-list `sha256` digest, and the production stage installs `tini=0.19.0-r3`. Renovate's `pinDigests: true` keeps the digests current, and its `apk` datasource rule in `.github/renovate.json` updates the Alpine package pin; the rule reads the Alpine `v3.24` branch, which must move with the Node base image. `scripts/checks/docker/check-dockerfile-pins.sh` (exposed as `pnpm run check:dockerfile-pins`) fails when a registry `FROM` lacks a digest or a final-stage `RUN apk add` package lacks a version; it runs in the `docker-build` composite action, so the required `Docker Build 🐳` jobs fail on a regression, and in the pre-commit hook when a guard input is staged. An upstream Alpine `-r` republish can make the required build red until the Renovate PR clears the 3-day release-age gate; bump the pin manually if the build must proceed sooner.
+- **Build-context hygiene.** `scripts/checks/docker/check-dockerignore.sh` (exposed as `pnpm run check:dockerignore`) asserts the mandatory `.dockerignore` exclusions and rejects the known exact, trailing-slash and `**` patterns that would exclude a Dockerfile input; it runs before the build in the `docker-build` composite action and in the pre-commit hook when a guard input is staged. The Docker build remains the final check.
+- **Tracked env files.** `scripts/checks/env/check-tracked-env-files.sh` (exposed as `pnpm run check:tracked-env-files`) fails when the index contains any `.env*` path other than `env/.env.example` and `env/.env.test`; it runs in the `lint-codebase` composite action and in the pre-commit hook.
+- **Least-privilege permissions and tokens.** Every workflow declares a top-level `permissions: contents: read` block. Jobs add only the scopes they need: CodeQL adds `actions: read` and `security-events: write`; SonarCloud adds `pull-requests: write`; PR hygiene jobs add `issues: write` and `pull-requests: write`; the schemas publication adds `id-token: write`. The release-PR, release-guard and release-commit PR automation uses `SEMANTIC_RELEASE_TOKEN` (PAT) because a `GITHUB_TOKEN`-authored pull request does not trigger `pull_request` workflows and semantic-release verifies push access even in dry-run mode; each job keeps only `contents: read`. The PAT needs `contents: write` for the tag push, the GitHub release and the automation branch pushes, `pull-requests: write` for PR create/edit/close and auto-merge, and `issues: write` for labels and assignees (also recorded in [Secrets and environments](#secrets-and-environments)). The dependency-security-fix workflow uses `DEPENDENCY_BOT_TOKEN`, a repository-scoped fine-grained PAT with `contents: write`, `pull-requests: write` and `issues: write`, for the same reason: a `GITHUB_TOKEN`-authored pull request would not trigger the required `pull_request` workflows. It is bound only to the publish step; the prepare step runs with the read-only `GITHUB_TOKEN`. The repository-level `can_approve_pull_request_reviews` setting is `false` and the default workflow-token permission is `read`, so a workflow cannot create or approve pull requests with `GITHUB_TOKEN`. Tokens are never exported at workflow or job scope: `GITHUB_TOKEN`, `SEMANTIC_RELEASE_TOKEN` and `DEPENDENCY_BOT_TOKEN` are bound to the individual steps that call `gh`, semantic-release, the changelog script, the release-commit push or the dependency-fix publisher, so third-party actions in the same job never inherit them.
 - **No expressions in shell bodies.** `pnpm run check:workflows:expressions` (part of `pnpm run lint`, run by the `lint-codebase` job) fails when a `${{ … }}` expression appears inside a `run:` body in `.github/workflows/**` or `.github/actions/**`. Workflow values reach the shell through `env:` and quoted variables instead, which removes the template-injection path from the deploy, Docker and publication jobs.
-- **Dependency audit.** `.github/actions/audit-dependencies` installs the project, runs `pnpm audit --prod --audit-level=low` (any production advisory blocks), then `pnpm audit --audit-level=high` (high or critical development advisories block) and finally the license check. The `audit-dependencies` job fails the build on either result. The scoped overrides and the accepted development findings are recorded in [dependencies.md](dependencies.md).
-- **Scheduled audit.** `scheduled-dependency-audit.yml` runs every Monday at 05:00 UTC (and on `workflow_dispatch`) from the default branch. It repeats both blocking audits and writes the full dependency tree advisory counts to the job summary as a non-blocking report through `scripts/report-dependency-audit.sh`, which prints the same Markdown to standard output when `GITHUB_STEP_SUMMARY` is empty.
-- **License allowlist.** `scripts/check-licenses.ts` builds the production SBOM with `pnpm sbom --sbom-format cyclonedx --prod` and compares each component's SPDX expression with `configs/licenses/allowed-licenses.json`. The closure is derived from the root `package.json` (`dependencies` and `optionalDependencies`) and the SBOM dependency graph, because the `--prod` SBOM lists dev-only packages too. Permissive licenses are allowed globally; `sentry` (`FSL-1.1-Apache-2.0`) and `caniuse-lite` (`CC-BY-4.0`) are package-scoped exceptions. A new copyleft, source-available or unknown expression fails the job.
-- **Built-output secret scan.** `scripts/check-secrets-in-built-output.sh` (exposed as `pnpm run check:secrets-in-built-output`) scans `dist/` for the values of environment variables whose names contain `SECRET`, `TOKEN`, `PASSWORD`, `PRIVATE_KEY` or `API_KEY`. It runs in the `build` composite action and in the Docker build stage before `pnpm prune --prod`. It fails closed when the scan itself errors, and it never prints the secret value. Multiline values are only scanned through their first line; that limitation is documented in the script.
+- **Shell script lint.** The `lint-codebase` job runs `pnpm run lint:shell`, which executes ShellCheck with sourced-file following over every tracked `.sh` and fails on any finding. `.shellcheckrc` enables external sources and relative source lookup; intentional literal `$` occurrences use a line- or block-scoped `SC2016` directive with a reason rather than a global disable.
+- **Script convention guard.** `pnpm run check:scripts` (part of `pnpm run lint` and the pre-commit hook when `scripts/**` or `package.json` is staged) enforces the purpose-folder layout, `Description:` headers, TypeScript constants/types colocation and every `scripts/**` path referenced by `package.json`, workflows, actions, hooks and the `Dockerfile`. The source layout is documented in [scripts/README.md](../scripts/README.md).
+- **Migration TypeScript guard.** `pnpm run lint` also runs `check:migrations:typescript`, so a `.js`, `.mjs` or `.cjs` file under `migrations/**` or `scripts/ci/migrations/**` fails CI.
+- **Install-time supply-chain policy.** `pnpm-workspace.yaml` sets `minimumReleaseAge: 4320` (3 days, in minutes), `minimumReleaseAgeStrict: true`, `trustPolicy: no-downgrade` with a one-year ignore window, `blockExoticSubdeps: true`, `strictDepBuilds: true`, `autoDedupe: true` and `skills.dirs: []`. `trustLockfile` stays `false`, so every `pnpm install --frozen-lockfile` re-verifies the loaded lockfile against the age, trust and exotic-source policies. The `node_modules` cache is keyed on `pnpm-lock.yaml`, `pnpm-workspace.yaml`, both `package.json` files and `configs/node/.node-version`, so a manifest, lockfile, install-policy or Node change forces a fresh verified install. No `.npmrc` exists: install policy lives in the workspace file, and `.npmrc` is reserved for auth, registry, TLS and proxy settings. The settings and their rationale are in [dependencies.md § Install-time supply-chain policy](dependencies.md#install-time-supply-chain-policy).
+- **Dependency audit.** `.github/actions/audit-dependencies` installs the project, runs `pnpm dedupe --check` (a dedupable entry blocks), `pnpm audit --prod --audit-level=low` (any production advisory blocks), `pnpm audit --audit-level=high` (high or critical development advisories block), `pnpm audit deprecations` (any deprecated package in the full tree blocks), `pnpm audit engines` (any package incompatible with the Node version from `configs/node/.node-version` or the supported platforms blocks) and finally the license check. The `audit-dependencies` job fails the build on any result. The scoped overrides and the accepted development findings are recorded in [dependencies.md](dependencies.md).
+- **Scheduled audit.** `scheduled-dependency-audit.yml` runs every Monday at 05:00 UTC (and on `workflow_dispatch`) from the default branch. It repeats every blocking audit and writes the full dependency tree advisory counts to the job summary as a non-blocking report through `scripts/ci/reports/report-dependency-audit.sh`, which prints the same Markdown to standard output when `GITHUB_STEP_SUMMARY` is empty.
+- **Dependency security fix.** `dependency-security-fix.yml` runs every three hours (and on `workflow_dispatch` with a `dry_run` input) from the default branch, checks out `develop`, and runs `scripts/ci/dependency-fix/prepare-dependency-fix.sh` then `scripts/ci/dependency-fix/publish-dependency-fix.sh`. The prepare script audits the production closure and the full tree, applies `pnpm audit --prod --fix=update` and `pnpm audit --fix=update` (in-range resolutions only, never an override), re-runs every blocking check, and writes a Markdown summary. The fix rewrites `pnpm-lock.yaml` and can move a direct dependency's declared range in `package.json` to the minimum patched version; exact pins stay untouched and follow the manual `pnpm audit --fix` override path, and the candidate manifests are committed with the lockfile and re-verified by `pnpm install --frozen-lockfile`. The publish script opens or updates one pull request to `develop` when the candidate dependency resolution is clean, or one stable tracking issue when it is not; the pull request is reviewed and merged manually and the workflow never auto-merges. When the status flips, the publisher retires the superseded artifact: it closes the tracking issue once a verified fix pull request is published, and closes the fix pull request once the advisory set becomes unfixable. The scheduled and dispatched workflow file is read from `main`, so the schedule starts after the next release; the run itself checks out `develop`. The pull request title and body, the commit subject and the tracking issue body name the advisory IDs.
+- **License allowlist.** `scripts/checks/dependencies/check-licenses/check-licenses.ts` builds the production SBOM with `pnpm sbom --sbom-format cyclonedx --prod` and compares each component's SPDX expression with `configs/licenses/allowed-licenses.json`. The closure is derived from the root `package.json` (`dependencies` and `optionalDependencies`) and the SBOM dependency graph, because the `--prod` SBOM lists dev-only packages too. Permissive licenses are allowed globally; `sentry` (`FSL-1.1-Apache-2.0`) and `caniuse-lite` (`CC-BY-4.0`) are package-scoped exceptions. A new copyleft, source-available or unknown expression fails the job.
+- **Built-output secret scan.** `scripts/checks/secrets/check-secrets-in-built-output.sh` (exposed as `pnpm run check:secrets-in-built-output`) scans `dist/` for the values of environment variables whose names contain `SECRET`, `TOKEN`, `PASSWORD`, `PRIVATE_KEY` or `API_KEY`. It runs in the `build` composite action and in the Docker build stage before `pnpm prune --prod`. It fails closed when the scan itself errors, and it never prints the secret value. Multiline values are only scanned through their first line; that limitation is documented in the script.
 - **Mutation testing is retained.** The `mutation-tests` action and job, including the Stryker Dashboard integration, are retained. Its artifact upload steps follow the same SHA-pinning rule as every other third-party action.
 - **Deploy host verification.** See [Deployment](#deployment) for the `known_hosts` requirement and strict host-key checking.
 
@@ -190,35 +201,27 @@ Health semantics and the post-deploy probe are documented in [operations.md](ope
 ### Release PR (develop → main)
 
 The maintainer checklist for publishing a version is in [release.md](release.md). `upsert-pr-release.yml`
-runs on every push to `develop` and on `workflow_dispatch`; its `mode` input refreshes the release PR
-(`refresh`, the default) or also prepares the release commit (`prepare-release`). The preparation jobs live
-in `prepare-release.yml`, which the dispatch calls and which becomes the direct entry point once it is on
-`main` after the next release (tracked in
-[#1496](https://github.com/antoinezanardi/goat-it-api/issues/1496)). Both workflows declare `concurrency`
-with `cancel-in-progress: false`, so two runs cannot interleave their branch pushes or release-PR edits:
+runs on every push to `develop` and keeps the release pull request in sync. The release commit is prepared by
+`prepare-release.yml`, dispatched directly from `develop`. Both workflows declare `concurrency` with
+`cancel-in-progress: false`, so two runs cannot interleave their branch pushes or release-PR edits:
 
 1. Install dependencies.
-2. On every push and dispatch, merge `main` into `develop` locally and compute the next version/changelog with `pnpm run script:create-release-changelog`.
-3. On every push and dispatch, find an open PR to `main` whose title contains `Release` (the workflow takes
+2. On every push, merge `main` into `develop` locally and compute the next version/changelog with `pnpm run script:create-release-changelog`.
+3. On every push, find an open PR to `main` whose title contains `Release` (the workflow takes
    the first search result; it does not require a `Release` prefix) and create or update the PR titled
    `Release v<version>` with the latest changelog, the `🏷️ release` label and the maintainer as assignee. The
    PR stays open between releases so its body always reflects the current `develop`; the label and assignee are
-   not reapplied when it already exists. The PR is created and edited with the PAT so the required
-   `pull_request` workflows run.
-4. On `workflow_dispatch` with `mode: prepare-release` ("Prepare release"), run the workflow from `develop`
-   (Actions → `🔃️ Upsert PR Release Workflow` → Run workflow → mode `prepare-release`, or
-   `gh workflow run upsert-pr-release.yml --ref develop -f mode=prepare-release`); a dispatch with the
-   default `refresh` mode only updates the release PR body. The dispatch forwards to `prepare-release.yml`,
-   which holds the preparation jobs; once that workflow is on `main` after the next release, it is dispatched
-   directly and the `mode` input is removed
-   ([#1496](https://github.com/antoinezanardi/goat-it-api/issues/1496)). Every release job checks out
-   `develop` regardless of the dispatch ref. The workflow creates or updates a single
-   `chore(release): v<version>` pull request (`chore/release` → `develop`) containing the generated
-   `CHANGELOG.md` section and the `package.json` version bump, then arms it for squash auto-merge.
-   `chore/release` is automation-owned: it is force-pushed on each dispatch and must not be used for
-   development. The version PR is short-lived; the release PR is not auto-merged. The generated notes filter
-   the release commit itself, so it never appears as a change in `CHANGELOG.md`, the release PR body or the
-   GitHub release.
+   not reapplied when it already exists. CodeRabbit auto-review skips pull requests carrying the `🏷️ release`
+   label. The PR is created and edited with the PAT so the required `pull_request` workflows run.
+4. On `workflow_dispatch` ("Prepare Release Workflow"), run `prepare-release.yml` from `develop`
+   (Actions → `🧾 Prepare Release Workflow` → Run workflow, or
+   `gh workflow run prepare-release.yml --ref develop`). Every release job checks out `develop` regardless of
+   the dispatch ref. The workflow creates or updates a single `chore(release): v<version>` pull request
+   (`chore/release` → `develop`) containing the generated `CHANGELOG.md` section and the `package.json`
+   version bump, then arms it for squash auto-merge. `chore/release` is automation-owned: it is force-pushed
+   on each dispatch and must not be used for development. The version PR is short-lived; the release PR is
+   not auto-merged. The generated notes filter the release commit itself, so it never appears as a change in
+   `CHANGELOG.md`, the release PR body or the GitHub release.
 5. `check-release-changelog.yml` runs on every `develop` push that changes `CHANGELOG.md` and reports the
    required `Verify release commit is merged 🛡️` check on `main`. It compares the `package.json` version and
    the **full top `CHANGELOG.md` section** with the section regenerated from semantic-release. Because the
@@ -228,10 +231,10 @@ with `cancel-in-progress: false`, so two runs cannot interleave their branch pus
    A new commit that keeps the same version but changes the generated notes (a later fix, for example) makes
    the next `develop` tip pending again, so a stale release commit cannot be merged. A `build` or `revert`
    commit changes neither the version nor the generated notes: if one lands after the release commit, the
-   guard does not run on that tip and re-running **Prepare release** is a no-op, so dispatch
+   guard does not run on that tip and re-running step 4 is a no-op, so dispatch
    `check-release-changelog.yml` from `develop` (Actions → `🛡️ Check Release Changelog Workflow` → Run
    workflow) to report the check on the current tip and turn it green.
-6. If the version does not change but the generated notes do, run **Prepare release** again; the version PR is
+6. If the version does not change but the generated notes do, run step 4 again; the version PR is
    recreated for the same version with the updated content. When the version PR auto-merges, the resulting
    `develop` push updates the release PR and turns the guard green; the maintainer then merges the release PR
    manually. The merge creates the tag and GitHub release. A post-release sync pull request then merges
@@ -254,7 +257,13 @@ with `cancel-in-progress: false`, so two runs cannot interleave their branch pus
    `chore: sync release v<version> from main` pull request (`chore/sync-release-v<version>` → `develop`) and
    arms it for merge-commit auto-merge; the merge commit keeps `develop` up to date with `main` and the
    release tag reachable from `develop` without any direct push. If that pull request falls behind `develop`,
-   choose **Update branch**; auto-merge does not update the head branch.
+   choose **Update branch**; auto-merge does not update the head branch. A manual merge must use a merge
+   commit, never a squash, or `main` stops being an ancestor of `develop`.
+
+The `release` job has a 20-minute timeout. The `@semantic-release/github` success hook comments on and labels
+every PR and issue referenced by the released commits, and a large release needs more than 10 minutes. Keep
+the comment and the `released` label; if the hook times out, disable `successComment` before `releasedLabels`
+in `configs/semantic-release/release.config.ts`.
 
 The root entry point exists because semantic-release 26 merges its built-in default plugin list over the
 `plugins` of a config passed through `--extends`; letting semantic-release discover the config from the
@@ -277,7 +286,7 @@ Creating the GitHub release triggers the production deployment workflow.
 | `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `ci`, `chore` | patch      |
 | `build`, `revert`                                                 | no release |
 
-The changelog is grouped by commit type (features, bug fixes, docs, styles, refactor, performance, tests, CI, chore) and enriched with a dependency table.
+The changelog is grouped by commit type (features, bug fixes, docs, styles, refactor, performance, tests, CI, chore) and enriched with a dependency table. The table compares the dependency declarations at the previous release tag with the release candidate: package manifests, pnpm overrides, GitHub Actions pins, container images, and the Node.js and pnpm versions. It lists one row per package with the old and new spec, a category and an update type; pin-only changes, lockfile maintenance, and added or removed dependencies are omitted.
 
 The release commit is prepared on `develop` before the release PR: `CHANGELOG.md` and the bumped `package.json` are committed there, so the release tag and the in-repo changelog describe the same version.
 
@@ -285,19 +294,23 @@ A commit with `!` after its type, or with a `BREAKING CHANGE:` footer, analyzes 
 
 ## Deployment
 
+The application workflows publish images and run the post-deploy gate. The host runtime, Compose stacks, env files, deploy scripts and rollback procedure are owned by the private `goat-it-infra` repository (maintainer access only); the SSH update path described below is the legacy transitional path until the infra cutover completes.
+
 ### Staging
 
 - Trigger: push to `develop`.
-- Docker images are published with the `develop` tag for `linux/amd64` and `linux/arm64` in the `Docker Image Staging` environment.
+- Docker images are published with the `develop` tag for `linux/amd64` and `linux/arm64` in the `Docker Image Staging` environment, which allows only the `develop` branch.
 - After publication, the `deploy-to-preproduction` job connects to the preproduction server over SSH and runs the remote update script. It uses the `PREPRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PREPRODUCTION_SERVER_SSH_USER`, `PREPRODUCTION_SERVER_SSH_ADDRESS`, `PREPRODUCTION_SERVER_KNOWN_HOSTS` and `PREPRODUCTION_UPDATE_SCRIPT_FULL_PATH` secrets.
+- The API image contains the migration runner and `migrations/`; the private `goat-it-infra` deploy runs the one-shot migration step before recreating the API, after a verified backup. A failed migration leaves the previous API running ([migrations.md](migrations.md), [operations.md](operations.md#database-migrations-at-deploy)).
 - After the deploy, it probes `PREPRODUCTION_API_URL` with the post-deploy health check.
 - The workflow is named "Deploy To Staging"; the target server is the preproduction one.
 
 ### Production
 
 - Trigger: GitHub `release: created` event (a release is created by semantic-release when `main` is updated).
-- Docker images are published with the release tag and `latest` for `linux/amd64` and `linux/arm64` in the `Docker Image Production` environment.
+- Docker images are published with the release tag and `latest` for `linux/amd64` and `linux/arm64` in the `Docker Image Production` environment, which allows the `main` branch and release tags matching `v*`.
 - After publication, the `deploy-to-production` job connects to the production server over SSH and runs the remote update script using the `PRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PRODUCTION_SERVER_SSH_USER`, `PRODUCTION_SERVER_SSH_ADDRESS`, `PRODUCTION_SERVER_KNOWN_HOSTS` and `PRODUCTION_UPDATE_SCRIPT_FULL_PATH` secrets.
+- The API image contains the migration runner and `migrations/`; the private `goat-it-infra` deploy runs the one-shot migration step before recreating the API, after a verified backup. A failed migration leaves the previous API running ([migrations.md](migrations.md), [operations.md](operations.md#database-migrations-at-deploy)).
 - After the deploy, it probes `PRODUCTION_API_URL` with the post-deploy health check.
 
 The shared `deploy` composite action validates that `strict-host-key-checking` is `yes` or `no` and defaults it to `yes`. When strict checking is enabled, `known-hosts` is required; the action writes it to `~/.ssh/known_hosts` and connects with `StrictHostKeyChecking=yes`. Passing `strict-host-key-checking: "no"` explicitly keeps the legacy behavior for an environment without known hosts. The action always cleans up the key material.
@@ -310,30 +323,50 @@ The shared `deploy` composite action validates that `strict-host-key-checking` i
 - Buildx builds each image and pushes it by digest.
 - Digests are uploaded as artifacts.
 - A second job merges the per-platform digests into a multi-architecture manifest list per tag and inspects the result.
-- Authentication uses `DOCKER_HUB_USERNAME` / `DOCKER_HUB_PASSWORD`; the image name comes from the `DOCKER_REGISTRY_IMAGE` variable.
+- Authentication uses `DOCKER_HUB_USERNAME` / `DOCKER_HUB_PASSWORD`; the image name comes from the `DOCKER_REGISTRY_IMAGE` variable. The upload job does not declare an environment, so the Docker Hub credentials remain repository-level.
 - Base images are digest-pinned and the production `tini` package is version-pinned before any layer is built, so the published image is reproducible from a commit.
 
 ### Post-deploy verification
 
-After the SSH deploy step, staging and production run `.github/actions/health-check`, which executes `scripts/post-deploy-health-check.sh` against `vars.PREPRODUCTION_API_URL` or `vars.PRODUCTION_API_URL`:
+After the SSH deploy step, staging and production run `.github/actions/health-check`, which executes `scripts/deploy/post-deploy-health-check.sh` against `vars.PREPRODUCTION_API_URL` or `vars.PRODUCTION_API_URL`:
 
 - 5 attempts, 5 seconds apart, with a 3-second request timeout each;
 - only HTTP `200` passes; other statuses, timeouts and connection errors retry;
 - the step fails the deployment job after the last failed attempt.
 
-The probe targets the root liveness URL (`GET /`). It proves the deployed process answers; it does not prove MongoDB readiness, verify a build SHA or roll back. See [operations.md](operations.md#post-deploy-smoke-verification) for the operational contract.
+The probe targets the root liveness URL (`GET /`). It proves the deployed process answers; it does not prove MongoDB readiness, verify a build SHA or roll back automatically. A migration failure happens before the API is recreated and surfaces as a failed deploy step, so the health probe is unchanged. The manual rollback procedure is in [operations.md § Release and rollback](operations.md#release-and-rollback); automatic rollback is [#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408). See [operations.md § Post-deploy smoke verification](operations.md#post-deploy-smoke-verification) for the operational contract.
 
 ## Schemas package publication
 
-`publish-schemas-package.yml` runs on push to `develop` or `main` when `packages/schemas/**` changes:
+`@goat-it/schemas` uses Changesets. A pull request that changes the published tarball adds a `.changeset/*.md` entry naming `@goat-it/schemas`; the private root application is excluded by `privatePackages.version: false` in `.changeset/config.json`.
 
-- Reads the base version from `packages/schemas/package.json`.
-- On `develop`, publishes `<version>-beta` with the `beta` dist-tag.
-- On `main`, publishes `<version>` with the `latest` dist-tag.
-- Skips publication when the version already exists on npm.
-- Publishes with `pnpm publish --access public --provenance` (OIDC `id-token: write`).
+### Changeset enforcement
 
-Bump the patch version in `packages/schemas/package.json` when an existing export changes; ask before adding a new export (see `AGENTS.md` DOD items 4 and 5).
+The `build-schemas-package` job builds the pull-request package, then `pnpm run check:schemas-package:changeset` enforces the changeset against the **pull request base**, not the registry. The script resolves `git merge-base(origin/<BASE_REF>, HEAD)` and extracts that tree with `git archive`, so the comparison covers only the pull request's own contribution — the merge base is the base tip under GitHub's synthetic merge checkout and the fork point otherwise. When `pnpm-lock.yaml` and `pnpm-workspace.yaml` are unchanged between the base and the head, the base build reuses the head checkout's `node_modules` through symlinks; otherwise it runs `pnpm install --frozen-lockfile --ignore-scripts` in the extracted tree. The base side is built with the package's `tsdown` binary, and both sides are packed with `pnpm pack`, so their `package.json` receives the same publish-time rewrite. The `version` field is normalized before comparison, and `.d.mts` files are canonicalized with the TypeScript compiler API — declarations and type-literal members are ordered by name, same-name overload groups and unnamed signatures keep their declaration order, and union/intersection members are sorted — because tsdown can emit equivalent declaration orderings, including a nondeterministic member order for `z.enum` type expansions, across builds. When the packed content differs and the pull request adds no `@goat-it/schemas` changeset, the check fails with the `pnpm changeset` instruction. An unchanged tarball, or a diff limited to `CHANGELOG.md`, passes without a changeset. The job checkout uses `fetch-depth: 0` so the merge base is available.
+
+The registry comparison is a separate step, `pnpm run check:schemas-package:tarball`, which packs the head and the last published `@goat-it/schemas@beta` tarball and reports the changed files in the step summary. Publication can lag behind `develop` after a package-changing merge, so a content difference is reported as a warning and never fails the pull request; the step fails only on an operational error (registry, `npm pack` or tarball extraction). It runs with `!cancelled()` and the same branch and release exemption conditions, so the report is still produced when the changeset gate fails.
+
+Both steps are skipped for the automation-owned `chore/release` pull request when it comes from this repository (`github.head_ref == 'chore/release' && github.event.pull_request.head.repo.full_name == github.repository`). The Prepare Release workflow produces that pull request, consumes the pending changesets and bumps the package version, so it cannot add a new changeset and would otherwise fail on every release.
+
+The `build-schemas-package` job also uploads the `schemas-package-size-report` artifact from `${RUNNER_TEMP}/schemas-size-report.json` (retention: 2 days) whenever the size step has run, including a budget failure. The JSON report carries the `size-limit` checks, the packed-tarball summary and the baseline used by the Markdown summary.
+
+Renovate cannot add changesets. A Renovate pull request that changes `packages/schemas/package.json` must receive a patch changeset from the reviewer before it can merge. Renovate remains scoped through the `semanticCommitScope: "schemas"` rule in `.github/renovate.json`.
+
+### Publication channels
+
+`publish-schemas-package.yml` runs on push to `develop` or `main` when the package or one of its re-exported source paths changes, and through `workflow_dispatch` with `channel` (`auto`, `beta`, `latest`) and `dry_run` inputs.
+
+- On `develop`, `script:resolve-schemas-publish` reads `changeset status --output`, takes the planned `newVersion` and publishes `<newVersion>-beta.<run>.<attempt>` with the `beta` dist-tag. Pending changesets are not consumed, so the stable release keeps its version and changelog input.
+- On `main`, the workflow reads the version committed by the release preparation and publishes it with the `latest` dist-tag. If that exact version is already on npm, the job skips publication with an explicit notice, so an app-only push that does not bump the schemas package does not fail.
+- A manual `latest` dispatch is accepted only from `main`; dispatching `latest` from another ref fails before any build.
+- The checkout uses `fetch-depth: 0` because `changeset status` needs the `develop` history for its `git merge-base`.
+- The workflow declares `concurrency` with `cancel-in-progress: false`, so a running publication is never cancelled. Pending runs are still replaced by GitHub's default single-queue behavior (`queue: single`); `queue: max` is deliberately not used because publishing the newest commit is the desired behavior.
+- The Prepare Release workflow runs `script:apply-schemas-changesets` on the `chore/release` branch. When a schemas changeset is pending, it runs `changeset version`, which bumps `packages/schemas/package.json`, writes `packages/schemas/CHANGELOG.md` and consumes the changesets. `prepare-release-commit.sh` stages those files with the root release commit. The step keeps `GITHUB_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}` because `@changesets/changelog-github` reads it for each release line and throws without it; `commit: false` does not exempt it. The checkout uses `persist-credentials: false`, so the token is not used for git operations.
+- Preparation requires a new app release version: the `prepare-release-commit` job runs only when `semantic-release` computes one. When it runs, the release-manifest check runs `pnpm run --silent script:apply-schemas-changesets -- --check-pending` and also prepares the release commit when a `@goat-it/schemas` changeset is pending, even if the app version and notes are unchanged. A schemas changeset merged without an app release waits for the next release preparation.
+- `workflow_dispatch` replays either channel manually; `dry_run` builds and reports without publishing when the resolved version is not already on the registry.
+- Every publication uses `pnpm publish --access public --provenance` with OIDC `id-token: write`. The build step runs `publint` and `attw` at error level, validates the packed tarball in a throwaway consumer through `scripts/checks/schemas/validate-schemas-package-consumer/validate-schemas-package-consumer.ts` and enforces the size budgets.
+
+Add a changeset with `pnpm changeset`; never edit the package `version` by hand. Use a **patch** changeset for a fix, a manifest-only change or any change that alters the packed tarball without adding or removing API, a **minor** changeset for a new export or subpath, a new optional field, a new exported constant or value, or a new testing faketory, and a **major** changeset for a breaking change (removed or renamed export, removed value from a published list, optional field made required, incompatible type change). The changeset type records the decision; no per-change maintainer approval is required. See [schemas-package.md](schemas-package.md).
 
 ## Repository hygiene workflows
 
@@ -341,15 +374,16 @@ Bump the patch version in `packages/schemas/package.json` when an existing expor
 - `lint-pr-name-into-develop.yml`: on opened/edited/reopened/synchronize PRs targeting `develop`, validates the PR title against Conventional Commits.
 - `validate-branch-name.yml`: on opened/edited/reopened/synchronize PRs targeting `develop`, validates `github.head_ref` with the same `validate-branch-name` package and `configs/validate-branch-name/.validate-branch-namerc.json` pattern as the pre-commit hook. `Validate Branch Name 🌿` is a required check on the `develop` ruleset.
 - `protect-main-branch.yml`: on PRs targeting `main`, comments and fails unless the head branch is `develop`.
-- `renovate.json` configures dependency updates; Renovate PRs go through the standard CI pipeline. It extends `config:best-practices`, so lockfile maintenance runs weekly, devDependencies are pinned, action digests are maintained and abandoned packages are flagged. It also enables `osvVulnerabilityAlerts`, which opens fix PRs for known-vulnerable **direct** dependencies. `pinDigests: true`, `minimumReleaseAge: "3 days"` and `baseBranchPatterns: ["develop"]` configure the update policy.
+- `renovate.json` configures dependency updates; Renovate PRs go through the standard CI pipeline. It extends `config:best-practices`, so lockfile maintenance runs weekly, devDependencies are pinned, action digests are maintained and abandoned packages are flagged. It also enables `osvVulnerabilityAlerts`, which opens fix PRs for known-vulnerable **direct** dependencies. `pinDigests: true`, `minimumReleaseAge: "3 days"` and `baseBranchPatterns: ["develop"]` configure the update policy. The pnpm workspace enforces the same three-day floor at install time; Renovate does not age-filter lockfile maintenance or `bump`/`lockfileUpdate`/`rollback` updates, so pnpm's frozen verification is the effective floor. Security updates are raised immediately and may stay red until the fixed version matures; an emergency uses `pnpm audit --fix`, whose scoped override and conditional `minimumReleaseAgeExclude` entry are recorded in [dependencies.md](dependencies.md#scoped-overrides). Renovate writes the lockfile through pnpm, so `autoDedupe` applies to that non-frozen update; the CI `pnpm dedupe --check` gate is the backstop, so no `postUpdateOptions` entry is needed. See [dependencies.md § Renovate alignment](dependencies.md#renovate-alignment).
 - `scheduled-dependency-audit.yml` re-audits the production tree weekly; see [Supply-chain security](#supply-chain-security).
+- `dependency-security-fix.yml` runs every three hours and on manual dispatch, re-resolves in-range patched dependencies on `develop`, commits the lockfile and any moved manifest, and opens one reviewable pull request or one tracking issue, retiring the superseded artifact when the status flips; see [Supply-chain security](#supply-chain-security).
 
 ## Local CI reproduction
 
 - Full gate: `pnpm run test` (unit coverage + mutation + acceptance).
 - Unit coverage: `pnpm run test:unit:cov`.
 - Mutation: `pnpm run test:mutation` (incremental) or `pnpm run test:mutation:ci` (CI config).
-- Acceptance: `pnpm run test:acceptance` (builds first) or `pnpm run test:acceptance:skip-build` when `dist/` is current — both run the standard and the serial low-limit phase and fail if either fails.
+- Acceptance: `pnpm run test:acceptance` (builds first) or `pnpm run test:acceptance:skip-build` when `dist/` is current — both run the migration test and the standard, serial low-limit and serial health-failure phases and fail if any fails.
 - Docker services: `pnpm run docker:acceptance-tests:start`, `pnpm run docker:acceptance-tests:stop`, `pnpm run docker:acceptance-tests:reset` (discards the named `mongodb_data_container` volume before starting).
 - Lint and typecheck: `pnpm run lint` and `pnpm run typecheck`.
 - Container guards: `pnpm run check:dockerfile-pins` and `pnpm run check:dockerignore`.
@@ -359,22 +393,37 @@ Bump the patch version in `packages/schemas/package.json` when an existing expor
 - License allowlist: `pnpm run check:licenses` (builds the production SBOM from the installed tree).
 - Workflow run-body expressions: `pnpm run check:workflows:expressions`.
 
+## GitHub environments
+
+A job that declares `environment:` reads that environment's secrets and variables and must pass its protection rules before it starts. The repository has three environments:
+
+| Environment | Used by | Protection rules |
+|---|---|---|
+| `Stryker Dashboard` | Mutation dashboard | None |
+| `Docker Image Staging` | Staging image publication and preproduction deploy | Custom deployment branch policy: `develop` only |
+| `Docker Image Production` | Production image publication and deploy | Custom deployment branch policies: `main` branch and `v*` tags |
+
+No required reviewers or wait timers are configured. The repository has a single maintainer, and GitHub does not let a user approve their own deployment; a reviewer rule would block every release. The branch/tag policy is the active environment gate, consistent with the `[CICD-14]` solo-maintainer exception.
+
+The staging and production environments also scope the server SSH secrets and the API URL variables. Docker Hub credentials remain repository-level because the reusable Docker build's upload job does not declare an environment. The branch policies are repository settings, not workflow YAML.
+
 ## Secrets and environments
 
 | Name                                                                                                                                                 | Type      | Used by                             |
 |------------------------------------------------------------------------------------------------------------------------------------------------------|-----------|-------------------------------------|
 | `SEMANTIC_RELEASE_TOKEN`                                                                                                                             | secret    | Release creation, release guard, release PR, sync PR and release-commit PR automation (`contents: write`, `pull-requests: write`, `issues: write`) |
+| `DEPENDENCY_BOT_TOKEN`                                                                                                                               | secret    | Dependency security fix workflow (`contents: write`, `pull-requests: write`, `issues: write`) |
 | `STRYKER_DASHBOARD_API_KEY`                                                                                                                          | secret    | Mutation tests dashboard            |
 | `SONARCLOUD_TOKEN`                                                                                                                                   | secret    | SonarCloud analysis                 |
 | `BYOB_TOKEN`                                                                                                                                         | secret    | Badge generation (`badges` action)  |
-| `DOCKER_HUB_USERNAME`, `DOCKER_HUB_PASSWORD`                                                                                                         | secrets   | Docker image publication            |
-| `PREPRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PREPRODUCTION_SERVER_SSH_USER`, `PREPRODUCTION_SERVER_SSH_ADDRESS`, `PREPRODUCTION_SERVER_KNOWN_HOSTS`, `PREPRODUCTION_UPDATE_SCRIPT_FULL_PATH` | secrets   | Staging/preproduction deployment    |
-| `PRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PRODUCTION_SERVER_SSH_USER`, `PRODUCTION_SERVER_SSH_ADDRESS`, `PRODUCTION_SERVER_KNOWN_HOSTS`, `PRODUCTION_UPDATE_SCRIPT_FULL_PATH`             | secrets   | Production deployment               |
+| `DOCKER_HUB_USERNAME`, `DOCKER_HUB_PASSWORD`                                                                                                         | secrets   | Docker image publication (repository-level; the upload job does not declare an environment) |
+| `PREPRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PREPRODUCTION_SERVER_SSH_USER`, `PREPRODUCTION_SERVER_SSH_ADDRESS`, `PREPRODUCTION_SERVER_KNOWN_HOSTS`, `PREPRODUCTION_UPDATE_SCRIPT_FULL_PATH` | secrets   | Staging/preproduction deployment (environment-scoped to `Docker Image Staging`)    |
+| `PRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PRODUCTION_SERVER_SSH_USER`, `PRODUCTION_SERVER_SSH_ADDRESS`, `PRODUCTION_SERVER_KNOWN_HOSTS`, `PRODUCTION_UPDATE_SCRIPT_FULL_PATH`             | secrets   | Production deployment (environment-scoped to `Docker Image Production`)               |
 | `DOCKER_REGISTRY_IMAGE`                                                                                                                              | variable  | Docker image name                   |
 | `DOCKER_HUB_STAGING_IMAGE_URL`, `DOCKER_HUB_PRODUCTION_IMAGE_URL`                                                                                    | variables | Environment URLs                    |
-| `PREPRODUCTION_API_URL`, `PRODUCTION_API_URL`                                                                                                         | variables | Post-deploy liveness probe base URLs |
+| `PREPRODUCTION_API_URL`, `PRODUCTION_API_URL`                                                                                                         | variables | Post-deploy liveness probe base URLs (environment-scoped) |
 
-GitHub environments: `Stryker Dashboard` (mutation dashboard), `Docker Image Staging` (staging image publication and preproduction deploy) and `Docker Image Production` (production image publication and deploy). The deploy jobs declare their environment, so the `*_SERVER_*` secrets and the `PREPRODUCTION_API_URL`/`PRODUCTION_API_URL` variables can be scoped to it and take precedence over repository-level values. Environment protection rules (a `develop`-only staging deployment, and a reviewer plus a `main`/tag restriction on production) are repository settings, not workflow configuration.
+The `*_SERVER_*` secrets and the `PREPRODUCTION_API_URL`/`PRODUCTION_API_URL` variables are environment-scoped to the matching environment. Docker Hub credentials remain repository-level because the upload job does not declare an environment. See [GitHub environments](#github-environments) for the active protection rules.
 
 ## GOAT audit decisions
 
@@ -383,7 +432,7 @@ Recorded GOAT audit decisions. /goat-audit, final-reviewer and plan-writer honor
 ### [CICD-14] Solo-maintainer review exception — Accepted risk (2026-11-26)
 
 - **Finding:** `main`, `develop` and `protected` require zero approving reviews; `.github/CODEOWNERS` is inert for merging, and the repository has a single maintainer after the dormant write collaborators are removed.
-- **Decision:** Keep `required_approving_review_count: 0` and record the solo-maintainer exception. Stale-approval dismissal and review-thread resolution stay enabled. `require_last_push_approval` stays off while the required count is 0: GitHub enforces it independently of the count, so with no other eligible approver it blocks every maintainer-authored PR (observed on release PR #1216). It turns on together with a positive required count; `require_code_owner_review` stays off.
+- **Decision:** Keep `required_approving_review_count: 0` and record the solo-maintainer exception. Stale-approval dismissal and review-thread resolution stay enabled. `require_last_push_approval` stays off while the required count is 0: GitHub enforces it independently of the count, so with no other eligible approver it blocks every maintainer-authored PR (observed on a release pull request). It turns on together with a positive required count; `require_code_owner_review` stays off.
 - **Rationale:** GitHub forbids a pull-request author from approving their own pull request; requiring one approval would block every maintainer-authored PR, and a bot approval is not a human review. The rulesets still require a pull request, green required checks and a resolved review thread. With no standing bypass, every PR must be mergeable with zero approvals and no last-push approver.
 - **Revisit when:** a second human with write or admin access is added, or `.github/CODEOWNERS` gains a second owner. Then set `required_approving_review_count: 1` on `main`, `develop` and `protected`, enable `require_last_push_approval`, keep the other flags and enable `require_code_owner_review`. At that point the default `require_extra_approval_for_unattributed_changes` setting — currently on and inert at zero approvals — makes an unattributed Copilot pull request need one more approval; keep or clear it deliberately.
 - **Checklist change:** original criterion: `[CICD-14] Required review enforced — The rulesets require at least one approving review, dismissal of stale approvals on push and approval of the last push; a single-maintainer exception is recorded as a decision.` Rewritten: `[CICD-14] Required review enforced or solo-maintainer exception recorded — The rulesets either require at least one approving review with stale-approval dismissal and last-push approval, or the decision doc records a solo-maintainer exception with a revisit trigger; stale-approval dismissal and review-thread resolution stay enabled under the exception, and last-push approval is enabled only alongside a positive required approval count.`

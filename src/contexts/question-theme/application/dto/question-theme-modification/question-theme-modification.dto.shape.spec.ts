@@ -104,13 +104,13 @@ describe("Question Theme Modification DTO Shape", () => {
     });
 
     it("should pass validation when color is omitted (optional).", () => {
-      const dtoWithoutColor = { color: undefined };
+      const dtoWithoutColor = { ...validQuestionThemeModificationDto, color: undefined };
 
       expect(() => QUESTION_THEME_MODIFICATION_DTO.parse(dtoWithoutColor)).not.toThrow();
     });
 
     it("should throw a zod error when assigned invalid hex color format.", () => {
-      const invalidDto = { color: "FF5733" };
+      const invalidDto = { ...validQuestionThemeModificationDto, color: "FF5733" };
 
       expect(() => QUESTION_THEME_MODIFICATION_DTO.parse(invalidDto)).toThrow(ZodError);
     });

@@ -162,6 +162,12 @@ describe("Api Response Exception Validation Details DTO Shape", () => {
   });
 
   describe("origin", () => {
+    it("should pass validation when assigned a string value (when present).", () => {
+      const validDto = { ...validApiResponseExceptionValidationDetailsDto, origin: "number" };
+
+      expect(() => API_RESPONSE_EXCEPTION_VALIDATION_DETAILS_DTO.parse(validDto)).not.toThrow();
+    });
+
     it("should throw a zod error when assigned a non-string value (when present).", () => {
       const invalidDto = { ...validApiResponseExceptionValidationDetailsDto, origin: 123 };
 
@@ -183,6 +189,12 @@ describe("Api Response Exception Validation Details DTO Shape", () => {
   });
 
   describe("format", () => {
+    it("should pass validation when assigned a string value (when present).", () => {
+      const validDto = { ...validApiResponseExceptionValidationDetailsDto, format: "email" };
+
+      expect(() => API_RESPONSE_EXCEPTION_VALIDATION_DETAILS_DTO.parse(validDto)).not.toThrow();
+    });
+
     it("should throw a zod error when assigned a non-string value (when present).", () => {
       const invalidDto = { ...validApiResponseExceptionValidationDetailsDto, format: true };
 
@@ -204,6 +216,12 @@ describe("Api Response Exception Validation Details DTO Shape", () => {
   });
 
   describe("note", () => {
+    it("should pass validation when assigned a string value (when present).", () => {
+      const validDto = { ...validApiResponseExceptionValidationDetailsDto, note: "Invalid URL format" };
+
+      expect(() => API_RESPONSE_EXCEPTION_VALIDATION_DETAILS_DTO.parse(validDto)).not.toThrow();
+    });
+
     it("should throw a zod error when assigned a non-string value (when present).", () => {
       const invalidDto = { ...validApiResponseExceptionValidationDetailsDto, note: 123 };
 
@@ -225,6 +243,12 @@ describe("Api Response Exception Validation Details DTO Shape", () => {
   });
 
   describe("pattern", () => {
+    it("should pass validation when assigned a string value (when present).", () => {
+      const validDto = { ...validApiResponseExceptionValidationDetailsDto, pattern: String.raw`^[a-z]+$` };
+
+      expect(() => API_RESPONSE_EXCEPTION_VALIDATION_DETAILS_DTO.parse(validDto)).not.toThrow();
+    });
+
     it("should throw a zod error when assigned a non-string value (when present).", () => {
       const invalidDto = { ...validApiResponseExceptionValidationDetailsDto, pattern: 123 };
 
@@ -246,6 +270,12 @@ describe("Api Response Exception Validation Details DTO Shape", () => {
   });
 
   describe("minimum", () => {
+    it("should pass validation when assigned a number value (when present).", () => {
+      const validDto = { ...validApiResponseExceptionValidationDetailsDto, minimum: 1 };
+
+      expect(() => API_RESPONSE_EXCEPTION_VALIDATION_DETAILS_DTO.parse(validDto)).not.toThrow();
+    });
+
     it("should throw a zod error when assigned a non-number value (when present).", () => {
       const invalidDto = { ...validApiResponseExceptionValidationDetailsDto, minimum: "NaN" };
 
@@ -267,6 +297,12 @@ describe("Api Response Exception Validation Details DTO Shape", () => {
   });
 
   describe("maximum", () => {
+    it("should pass validation when assigned a number value (when present).", () => {
+      const validDto = { ...validApiResponseExceptionValidationDetailsDto, maximum: 255 };
+
+      expect(() => API_RESPONSE_EXCEPTION_VALIDATION_DETAILS_DTO.parse(validDto)).not.toThrow();
+    });
+
     it("should throw a zod error when assigned a non-number value (when present).", () => {
       const invalidDto = { ...validApiResponseExceptionValidationDetailsDto, maximum: "NaN" };
 
@@ -288,6 +324,12 @@ describe("Api Response Exception Validation Details DTO Shape", () => {
   });
 
   describe("inclusive", () => {
+    it("should pass validation when assigned a boolean value (when present).", () => {
+      const validDto = { ...validApiResponseExceptionValidationDetailsDto, inclusive: true };
+
+      expect(() => API_RESPONSE_EXCEPTION_VALIDATION_DETAILS_DTO.parse(validDto)).not.toThrow();
+    });
+
     it("should throw a zod error when assigned a non-boolean value (when present).", () => {
       const invalidDto = { ...validApiResponseExceptionValidationDetailsDto, inclusive: "true" };
 
@@ -309,6 +351,12 @@ describe("Api Response Exception Validation Details DTO Shape", () => {
   });
 
   describe("keys", () => {
+    it("should pass validation when assigned an array of strings (when present).", () => {
+      const validDto = { ...validApiResponseExceptionValidationDetailsDto, keys: ["unexpectedKey1"] };
+
+      expect(() => API_RESPONSE_EXCEPTION_VALIDATION_DETAILS_DTO.parse(validDto)).not.toThrow();
+    });
+
     it("should throw a zod error when assigned a non-array value (when present).", () => {
       const invalidDto = { ...validApiResponseExceptionValidationDetailsDto, keys: "not-an-array" };
 

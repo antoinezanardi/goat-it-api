@@ -8,6 +8,7 @@ type MockedAppConfigService = {
   serverConfig: AppConfigService["serverConfig"];
   serverBaseUrl: AppConfigService["serverBaseUrl"];
   corsConfig: AppConfigService["corsConfig"];
+  isSwaggerEnabled: AppConfigService["isSwaggerEnabled"];
   mongoDbConfig: AppConfigService["mongoDbConfig"];
   localizationConfig: AppConfigService["localizationConfig"];
   throttlerConfig: AppConfigService["throttlerConfig"];
@@ -19,6 +20,7 @@ function createMockedAppConfigService(overrides: Partial<MockedAppConfigService>
     serverConfig: createFakeServerConfigFromEnv(),
     serverBaseUrl: faker.internet.url(),
     corsConfig: createFakeCorsConfigFromEnv(),
+    isSwaggerEnabled: true,
     mongoDbConfig: createFakeMongoDatabaseConfigFromEnv(),
     localizationConfig: createFakeLocalizationConfigFromEnv(),
     throttlerConfig: createFakeThrottlerConfigFromEnv(),

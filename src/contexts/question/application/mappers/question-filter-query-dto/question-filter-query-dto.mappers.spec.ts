@@ -3,23 +3,20 @@ import { createPublicQuestionFilterOptionsFromQueryDto, createQuestionFilterOpti
 import { createFakeAdminFindQuestionsQueryDto } from "@faketories/contexts/question/dto/admin-find-questions-query/admin-find-questions-query.dto.faketory";
 import { createFakeFindQuestionsQueryDto } from "@faketories/contexts/question/dto/find-questions-query/find-questions-query.dto.faketory";
 
-import type { AdminFindQuestionsQueryDto } from "@question/application/dto/admin-find-questions-query/admin-find-questions-query.dto.shape";
 import type { PublicQuestionFilterOptions, QuestionFilterOptions } from "@question/domain/types/question.types";
 
 describe(createQuestionFilterOptionsFromQueryDto, () => {
   it("should return all filter options when all filter fields are provided.", () => {
-    const dto = {
-      ...createFakeAdminFindQuestionsQueryDto({
-        "status": "active",
-        "category": "trivia",
-        "cognitive-difficulty": "hard",
-        "author-role": "admin",
-        "theme-ids": ["507f1f77bcf86cd799439011"],
-        "ids": ["507f1f77bcf86cd799439013", "507f1f77bcf86cd799439014"],
-        "is-adult-content": true,
-      }),
+    const dto = createFakeAdminFindQuestionsQueryDto({
+      "status": "active",
+      "category": "trivia",
+      "cognitive-difficulty": "hard",
+      "author-role": "admin",
+      "theme-ids": ["507f1f77bcf86cd799439011"],
+      "ids": ["507f1f77bcf86cd799439013", "507f1f77bcf86cd799439014"],
+      "is-adult-content": true,
       "is-fully-translated": true,
-    } as unknown as AdminFindQuestionsQueryDto;
+    });
 
     const result = createQuestionFilterOptionsFromQueryDto(dto);
 
@@ -177,14 +174,17 @@ describe(createPublicQuestionFilterOptionsFromQueryDto, () => {
     expect(result).toStrictEqual({ locale: "fr" });
   });
 
-  it("should not include isFullyTranslated when the source dto contains it since public mapper omits it.", () => {
+  it("should not include isFullyTranslated when the source dto carries it since public mapper omits it.", () => {
     const locale = "fr";
-    const dto = createFakeFindQuestionsQueryDto({
-      "category": "trivia",
-      "cognitive-difficulty": "easy",
-      "author-role": "game",
-      "theme-ids": ["507f1f77bcf86cd799439011"],
-    });
+    const dto: ReturnType<typeof createFakeFindQuestionsQueryDto> & { "is-fully-translated": boolean } = {
+      ...createFakeFindQuestionsQueryDto({
+        "category": "trivia",
+        "cognitive-difficulty": "easy",
+        "author-role": "game",
+        "theme-ids": ["507f1f77bcf86cd799439011"],
+      }),
+      "is-fully-translated": true,
+    };
 
     const result = createPublicQuestionFilterOptionsFromQueryDto(dto, locale);
 

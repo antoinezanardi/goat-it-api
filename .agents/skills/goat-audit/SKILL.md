@@ -1,6 +1,6 @@
 ---
 name: goat-audit
-description: Use when the goat-auditor runs /goat-audit, when final-reviewer reviews a diff, when plan-writer plans file changes, or when brainstormer designs a spec in goat-it-api. Defines the 18 GOAT audit categories (682 checks, 139 Core, 13 Target: reach), [CODE-NN] check IDs, evidence, target, severity and grading rules, the release and platinum verdicts, diff and design triggers, the "GOAT audit decisions" protocol, and the report and triage templates.
+description: Use when the goat-auditor runs /goat-audit, when final-reviewer reviews a diff, when plan-writer plans file changes, or when brainstormer designs a spec in goat-it-api. Defines the 18 GOAT audit categories (692 checks, 140 Core, 13 Target: reach), [CODE-NN] check IDs, evidence, target, severity and grading rules, the release and platinum verdicts, diff and design triggers, the "GOAT audit decisions" protocol, and the report and triage templates.
 ---
 
 # GOAT audit
@@ -42,7 +42,7 @@ The orchestrator also reads §7 when the maintainer pushes back on a GOAT findin
 - **Plan mode (shift-left)** — `plan-writer` inherits the spec's `## GOAT constraints` when one exists, matches planned paths against the category index triggers **and the Decision doc column**, reads the triggered references' **Core** `Diff: ✓` checks and the mapped decision docs, and writes a `GOAT checks:` line in every task.
 - **Design mode (shift-left at spec time)** — `brainstormer` has no paths yet: it maps the feature's design areas to categories (§6 design triggers), reads those references' **Core** checks that actually constrain the design (10–20 of them, never a whole category), and writes `## GOAT constraints` (check ID → design decision) and `## Constraints accepted as risks` in the spec. Every other check is deferred to plan and review.
 
-A full audit is expensive: 18 explorer dispatches in waves of six over 682 checks (139 Core, 13 Target: reach), adversarial verification of every FAIL, a production build with coverage and mutation, a `dist/` inventory and secrets scan, and the opt-in runtime probes (acceptance suite, local built server, live GETs). Say so when offering the category choice; a partial audit costs proportionally less.
+A full audit is expensive: 18 explorer dispatches in waves of six over 692 checks (140 Core, 13 Target: reach), adversarial verification of every FAIL, a production build with coverage and mutation, a `dist/` inventory and secrets scan, and the opt-in runtime probes (acceptance suite, local built server, live GETs). Say so when offering the category choice; a partial audit costs proportionally less.
 
 ## 4. Check format, IDs, outcomes
 
@@ -88,12 +88,12 @@ Every check of every triggered reference gets one of these outcomes in a full or
 
 ### 4.4 Core tier
 
-`Core: ✓` marks the **139** checks that gate every change. `final-reviewer`'s diff mode, `plan-writer` and `brainstormer` evaluate the Core checks of the categories they trigger; a full audit evaluates all **682** checks.
+`Core: ✓` marks the **140** checks that gate every change. `final-reviewer`'s diff mode, `plan-writer` and `brainstormer` evaluate the Core checks of the categories they trigger; a full audit evaluates all **692** checks.
 
 - **Every critical check is Core.**
 - A high check is Core when its failure can break a core flow, expose data, break the release or corrupt persisted data.
 - A medium check is Core only when it encodes a project-wide invariant already enforced by `AGENTS.md`.
-- The tier targets roughly 10–20 % of the set; the current 139 of 682 is 20.4 %, the accepted ceiling. The category index's `Core` column states each category's count and [AGENT-31] checks it.
+- The tier targets roughly 10–20 % of the set; the current 140 of 692 is 20.2 %, the accepted ceiling. The category index's `Core` column states each category's count and [AGENT-31] checks it.
 - A Core check keeps its evidence type: diff mode evaluates the `Diff: ✓` ones and defers the `Diff: ✗` ones with a non-blocking ⚠️.
 
 ### 4.5 Target tier
@@ -146,26 +146,26 @@ Each check belongs to exactly one category. Diff triggers activate when a change
 |------|----------|----------------|--------------|--------|------|-------|---------------|
 | SEC | Application security | `references/sec-application-security.md` | `docs/security.md` | 55 | 12 | 3 | `src/infrastructure/api/auth/**`, `src/infrastructure/api/server/cors/**`, `src/shared/infrastructure/http/middlewares/**`, `src/app/filters/**`, `src/app/helpers/logger.helpers.ts`, `src/contexts/**/application/dto/**`, `src/shared/application/dto/**`, `src/infrastructure/api/config/**`, `env/**`, `src/main.ts`, `docker/**` |
 | SUP | Supply chain & dependencies | `references/sup-supply-chain.md` | `docs/security.md` | 35 | 7 | 0 | `package.json`, `pnpm-lock.yaml`, `pnpm-workspace.yaml`, `.github/renovate.json`, `.npmrc`, `packages/schemas/package.json`, `.github/workflows/**` |
-| CICD | CI/CD, release & repository governance | `references/cicd-ci-cd-release.md` | `docs/ci-cd.md` | 40 | 8 | 0 | `.github/**`, `configs/semantic-release/**`, `configs/commitlint/**`, `configs/validate-branch-name/**`, `configs/lint-staged/**`, `.husky/**`, `scripts/**` |
+| CICD | CI/CD, release & repository governance | `references/cicd-ci-cd-release.md` | `docs/ci-cd.md` | 43 | 8 | 0 | `.github/**`, `configs/semantic-release/**`, `configs/commitlint/**`, `configs/validate-branch-name/**`, `configs/lint-staged/**`, `.husky/**`, `scripts/**`, `.shellcheckrc` |
 | PLAT | Runtime platform (containers, config, deployment) | `references/plat-runtime-platform.md` | `docs/operations.md` | 40 | 8 | 0 | `Dockerfile`, `.dockerignore`, `docker/**`, `env/**`, `configs/node/**`, `configs/nest/**`, `configs/swc/**`, `configs/typescript/**`, `src/infrastructure/api/server/**`, `src/infrastructure/api/config/**`, `src/main.ts` |
 | OPS | Observability & operations | `references/ops-observability-operations.md` | `docs/operations.md` | 30 | 6 | 3 | `src/infrastructure/api/health/**`, `src/infrastructure/api/server/**`, `src/app/helpers/logger.helpers.ts`, `docs/operations.md`, `.github/workflows/deploy-*.yml`, `.github/actions/**`, `src/main.ts` |
 | REL | Reliability & resilience | `references/rel-reliability-resilience.md` | `docs/operations.md` | 35 | 7 | 3 | `src/infrastructure/**`, `src/contexts/**/infrastructure/**`, `src/shared/infrastructure/**`, `src/main.ts` |
 | LOGIC | Domain logic & data correctness | `references/logic-domain-logic.md` | `docs/domain-logic.md` | 35 | 7 | 0 | `src/contexts/**/domain/**`, `src/contexts/**/application/**`, `src/shared/domain/**` |
 | PERF | Performance | `references/perf-performance.md` | `docs/performance.md` | 35 | 7 | 1 | `src/contexts/**/infrastructure/persistence/**`, `src/contexts/**/application/use-cases/**`, `src/**/mappers/**` |
 | I18N | Localization & Accept-Language handling | `references/i18n-localization.md` | `docs/i18n.md` | 26 | 6 | 0 | `src/shared/infrastructure/http/middlewares/localization/**`, `src/shared/domain/value-objects/locale/**`, `src/shared/application/dto/zod/validators/translation-completeness/**` |
-| API | HTTP contract, OpenAPI, versioning, errors | `references/api-http-contract.md` | `docs/api-contract.md` | 45 | 9 | 1 | `src/contexts/**/application/dto/**`, `src/contexts/**/infrastructure/http/**`, `src/shared/application/dto/**`, `src/app/controllers/**`, `src/infrastructure/api/server/swagger/**`, `packages/schemas/**`, `configs/bruno/**` |
-| DATA | MongoDB schema, indexes, migrations, integrity | `references/data-mongodb-model.md` | `docs/data-model.md` | 40 | 8 | 1 | `src/contexts/**/infrastructure/persistence/**`, `src/infrastructure/database/**`, `src/**/mongoose/**`, `docker/**` |
-| ARCH | Architecture & design | `references/arch-architecture.md` | `docs/architecture.md` | 45 | 9 | 0 | any added, moved or deleted file under `src/`, `tests/`, `configs/`, `scripts/`, `packages/`; any changed import statement |
+| API | HTTP contract, OpenAPI, versioning, errors | `references/api-http-contract.md` | `docs/api-contract.md` | 46 | 10 | 1 | `src/contexts/**/application/dto/**`, `src/contexts/**/infrastructure/http/**`, `src/shared/application/dto/**`, `src/app/controllers/**`, `src/infrastructure/api/server/swagger/**`, `packages/schemas/**`, `configs/bruno/**` |
+| DATA | MongoDB schema, indexes, migrations, integrity | `references/data-mongodb-model.md` | `docs/data-model.md`, `docs/migrations.md` | 40 | 8 | 1 | `src/contexts/**/infrastructure/persistence/**`, `src/infrastructure/database/**`, `src/**/mongoose/**`, `migrations/**`, `configs/migrations/**`, `scripts/ci/migrations/**`, `scripts/checks/migrations/**`, `docker/**` |
+| ARCH | Architecture & design | `references/arch-architecture.md` | `docs/architecture.md` | 46 | 9 | 0 | any added, moved or deleted file under `src/`, `tests/`, `configs/`, `scripts/`, `packages/`; any changed import statement |
 | STACK | Framework & stack correctness | `references/stack-framework-stack.md` | `docs/architecture.md` | 40 | 8 | 0 | `src/**`, `package.json`, `configs/nest/**`, `configs/swc/**`, `configs/typescript/**` |
-| CODE | Code quality & conventions | `references/code-code-quality.md` | `docs/architecture.md` | 46 | 9 | 0 | any `*.ts` file, `tsconfig.json`, `eslint.config.ts`, `configs/eslint/**`, `oxlint.config.jsonc`, `docs/jsdoc.md` |
+| CODE | Code quality & conventions | `references/code-code-quality.md` | `docs/architecture.md` | 48 | 9 | 0 | any `*.ts` file, `scripts/**/*.sh`, `tsconfig.json`, `eslint.config.ts`, `configs/eslint/**`, `oxlint.config.jsonc`, `docs/jsdoc.md` |
 | TEST | Testing & QA | `references/test-testing-qa.md` | `docs/unit-tests.md` if the evidence is under `tests/unit/**`, a `*.spec.ts`, `configs/vitest/**` or `configs/stryker/**`; `docs/acceptance-tests.md` if it is under `tests/acceptance/**` or `configs/cucumber/**` | 42 | 11 | 0 | `**/*.spec.ts`, `tests/**`, `configs/vitest/**`, `configs/stryker/**`, `configs/cucumber/**` |
 | PRIV | Privacy & compliance | `references/priv-privacy-compliance.md` | `docs/privacy.md` | 28 | 5 | 1 | `src/**/logging/**`, `src/app/helpers/logger.helpers.ts`, `src/main.ts`, `src/contexts/**/contracts/persistence/**`, `src/contexts/**/infrastructure/persistence/**`, `docs/privacy.md`, `docker/**` |
-| DOCS | Documentation & DX | `references/docs-documentation-dx.md` | `.github/CONTRIBUTING.md` | 30 | 6 | 0 | `docs/**`, `README.md`, `.github/*.md`, `.github/ISSUE_TEMPLATE/**`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, `env/.env.example`, `src/contexts/**/infrastructure/http/**`, `src/app/controllers/**`, `src/infrastructure/api/config/**`, `package.json` (scripts) |
-| AGENT | AI-agent tooling hygiene | `references/agent-agent-tooling.md` | `docs/architecture.md` | 35 | 6 | 0 | `AGENTS.md`, `.agents/**`, `.opencode/**`, `opencode.json`, `.github/copilot-instructions.md`, `mempalace.yaml` |
+| DOCS | Documentation & DX | `references/docs-documentation-dx.md` | `.github/CONTRIBUTING.md` | 32 | 6 | 0 | `docs/**`, `README.md`, `scripts/README.md`, `.github/*.md`, `.github/ISSUE_TEMPLATE/**`, `CHANGELOG.md`, `CODE_OF_CONDUCT.md`, `env/.env.example`, `src/contexts/**/infrastructure/http/**`, `src/app/controllers/**`, `src/infrastructure/api/config/**`, `package.json` (scripts) |
+| AGENT | AI-agent tooling hygiene | `references/agent-agent-tooling.md` | `docs/architecture.md` | 36 | 6 | 0 | `AGENTS.md`, `.agents/**`, `.opencode/**`, `opencode.json`, `.github/copilot-instructions.md` |
 
-The category index totals **682 checks, 139 Core and 13 Target: reach checks**. [AGENT-31] verifies the `Checks`, `Core` and `Reach` columns against each reference file and [AGENT-32] verifies the check format, so a count change is a checklist change, not a report-only edit.
+The category index totals **692 checks, 140 Core and 13 Target: reach checks**. [AGENT-31] verifies the `Checks`, `Core` and `Reach` columns against each reference file and [AGENT-32] verifies the check format, so a count change is a checklist change, not a report-only edit.
 
-**Decision-doc mapping.** A changed decision doc triggers every category mapped to it: `docs/security.md` → SEC + SUP; `docs/operations.md` → PLAT + OPS + REL; `docs/architecture.md` → ARCH + STACK + CODE + AGENT; `docs/unit-tests.md` / `docs/acceptance-tests.md` → TEST; `.github/CONTRIBUTING.md` → DOCS; `docs/ci-cd.md` → CICD; `docs/domain-logic.md` → LOGIC; `docs/performance.md` → PERF; `docs/i18n.md` → I18N; `docs/api-contract.md` → API; `docs/data-model.md` → DATA; `docs/privacy.md` → PRIV.
+**Decision-doc mapping.** A changed decision doc triggers every category mapped to it: `docs/security.md` → SEC + SUP; `docs/operations.md` → PLAT + OPS + REL; `docs/architecture.md` → ARCH + STACK + CODE + AGENT; `docs/unit-tests.md` / `docs/acceptance-tests.md` → TEST; `.github/CONTRIBUTING.md` → DOCS; `docs/ci-cd.md` → CICD; `docs/domain-logic.md` → LOGIC; `docs/performance.md` → PERF; `docs/i18n.md` → I18N; `docs/api-contract.md` → API; `docs/data-model.md` → DATA; `docs/migrations.md` → DATA; `docs/privacy.md` → PRIV.
 
 Boundaries worth repeating: query and response performance → PERF; input-validation attack surface and authentication → SEC while the HTTP error shape and status mapping → API; what may be logged (secrets) → SEC while log operation → OPS; error-tracker data collection/PII → PRIV; domain invariants → LOGIC while schema and index definitions → DATA; duplicate CI runs → CICD; timeouts/retries/cancellation → REL; agent instruction files → AGENT while human docs → DOCS.
 
@@ -191,7 +191,7 @@ Boundaries worth repeating: query and response performance → PERF; input-valid
 
 `Recorded GOAT audit decisions. /goat-audit, final-reviewer and plan-writer honor these entries until their revisit condition is met.`
 
-**New decision docs.** Every mapped decision doc exists today (`docs/security.md`, `docs/operations.md`, `docs/architecture.md`, `docs/ci-cd.md`, `docs/domain-logic.md`, `docs/performance.md`, `docs/i18n.md`, `docs/api-contract.md`, `docs/data-model.md`, `docs/privacy.md`, `docs/unit-tests.md`, `docs/acceptance-tests.md`, `.github/CONTRIBUTING.md`). If a future decision needs a missing doc, create it with an H1 title, one scope paragraph and the section, and register it in the `AGENTS.md` "Useful docs (`docs/`)" list — only when the agent's edit allowlist includes both files; otherwise stop and report the permission gap.
+**New decision docs.** Every mapped decision doc exists today (`docs/security.md`, `docs/operations.md`, `docs/architecture.md`, `docs/ci-cd.md`, `docs/domain-logic.md`, `docs/performance.md`, `docs/i18n.md`, `docs/api-contract.md`, `docs/data-model.md`, `docs/migrations.md`, `docs/privacy.md`, `docs/unit-tests.md`, `docs/acceptance-tests.md`, `.github/CONTRIBUTING.md`). If a future decision needs a missing doc, create it with an H1 title, one scope paragraph and the section, and register it in the `AGENTS.md` "Useful docs (`docs/`)" list — only when the agent's edit allowlist includes both files; otherwise stop and report the permission gap.
 
 **Entry template.**
 
@@ -222,7 +222,8 @@ Boundaries worth repeating: query and response performance → PERF; input-valid
 - `docs/performance.md` — Known limitations (unindexed filter fields, `$expr` completeness scans, read-after-write round trips, unbounded list limits).
 - `docs/i18n.md` — documented locale, fallback and applicability policy.
 - `docs/api-contract.md` — Known limitations (no versioning prefix, no pagination, 500 without `errorCode`, CORS header mismatch, unbounded `theme-ids` / random `themeIds`).
-- `docs/data-model.md` — migration posture and published persistence contracts.
+- `docs/data-model.md` — migrations and published persistence contracts.
+- `docs/migrations.md` — versioned migration procedure, release path and backup/rollback.
 - `docs/privacy.md` — data inventory, retention and logging policy, including the `pino-http` request-metadata limitation and log-retention ownership.
 - `docs/unit-tests.md` and `docs/acceptance-tests.md` — documented conventions and deliberate exceptions.
 - `.github/CONTRIBUTING.md` — documented workflow and hook exceptions.
@@ -249,11 +250,11 @@ Boundaries worth repeating: query and response performance → PERF; input-valid
 **Platinum gap** (inside the category section and the Platinum backlog):
 
 ```markdown
-#### [OPS-17] Error tracking — GAP (high)
+#### [OPS-21] Numeric SLOs — GAP (medium)
 
-- **Evidence:** `docs/security.md:85` — the tracker is documented as absent (#1262)
-- **Missing capability:** an error-tracking service with 5xx spike alerts and PII scrubbing
-- **Target:** wire the tracker with the privacy allow-list, then re-run OPS-17 and PRIV-10
+- **Evidence:** `docs/operations.md` — numeric SLOs are out of scope (#1407)
+- **Missing capability:** numeric SLIs/SLOs with an owner, an error budget and burn-rate alerts
+- **Target:** state the targets and owner, derive alert thresholds, then re-run OPS-21
 ```
 
 **Diff mode** (`final-reviewer`): `` `[SEC-01]` `file:line` — expected pattern (severity) ``. For `Diff: ✗` checks whose `Look` matches a changed file, or whose category is triggered and the check carries no `Look`: `` ⚠️ `[SUP-01]` `package.json` — verify in next /goat-audit (requires command) ``. A reach check that matches reports `` GAP `[OPS-17]` — <capability> `` and never blocks.

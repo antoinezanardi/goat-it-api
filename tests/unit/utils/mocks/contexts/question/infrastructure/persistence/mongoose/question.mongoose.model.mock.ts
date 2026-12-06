@@ -3,10 +3,10 @@ import { createFakeQuestionAggregate } from "@faketories/contexts/question/aggre
 
 import type { QuestionMongooseDocumentStub } from "@mocks/contexts/question/infrastructure/persistence/mongoose/question.mongoose.types.mock";
 import type { Mock } from "vitest";
-import type { QuestionAggregate, QuestionAggregatePipeline } from "@question/infrastructure/persistence/mongoose/types/question.mongoose.types";
+import type { QuestionAggregate } from "@question/infrastructure/persistence/mongoose/types/question.mongoose.types";
 
 type QuestionMongooseModelStub = {
-  aggregate: (pipeline?: QuestionAggregatePipeline) => Promise<QuestionAggregate[]>;
+  aggregate: (pipeline?: unknown[]) => Promise<unknown[]>;
   create: (questionCreationContract: Partial<QuestionAggregate>) => Promise<QuestionMongooseDocumentStub>;
   findByIdAndUpdate: (id: string, update: Partial<QuestionAggregate>, options?: unknown) => Promise<QuestionMongooseDocumentStub | null>;
   updateOne: (filter: unknown, update: unknown, options?: unknown) => Promise<{ matchedCount: number }>;

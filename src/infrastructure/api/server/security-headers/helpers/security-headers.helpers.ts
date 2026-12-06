@@ -7,9 +7,29 @@ import {
   SECURITY_HEADERS_OPTIONS,
 } from "@src/infrastructure/api/server/security-headers/constants/security-headers.constants";
 
+import type { ServerResponse } from "node:http";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
 import type { FastifyInstance, FastifyReply, FastifyRequest } from "fastify";
 
+/**
+ * Fills the baseline security headers missing on a raw Node response and removes the disclosure headers.
+ */
+function applyMissingSecurityHeadersToServerResponse(response: ServerResponse): void {
+  for (const [headerName, headerValue] of OPTIONS_RESPONSE_SECURITY_HEADERS) {
+    if (response.getHeader(headerName) === undefined) {
+      response.setHeader(headerName, headerValue);
+    }
+  }
+  for (const headerName of RESPONSE_HEADER_NAMES_TO_REMOVE) {
+    if (response.getHeader(headerName) !== undefined) {
+      response.removeHeader(headerName);
+    }
+  }
+}
+
+/**
+ * Fills the baseline security headers missing on a Fastify reply and removes the disclosure headers.
+ */
 function applyMissingSecurityHeadersToReply(reply: FastifyReply): void {
   for (const [headerName, headerValue] of OPTIONS_RESPONSE_SECURITY_HEADERS) {
     if (reply.getHeader(headerName) === undefined) {
@@ -66,6 +86,8 @@ function setupSecurityHeaders(app: NestFastifyApplication): void {
 }
 
 export {
+  applyMissingSecurityHeadersToReply,
+  applyMissingSecurityHeadersToServerResponse,
   applyOptionsSecurityHeadersOnSend,
   setPermissionsPolicyHeaderOnRequest,
   setupSecurityHeaders,

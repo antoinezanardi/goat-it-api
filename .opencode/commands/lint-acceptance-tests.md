@@ -99,7 +99,7 @@ These checks apply to actual step definition files (`*-steps.ts`), not to helper
 - **[ST2] Regex `/u` flag** — Step regex patterns must end with `/u` flag.
 - **[ST3] Regex anchors** — Step regex patterns must use `^` and `$` anchors. Verify by reading the exact regex line — do not assume from partial context.
 - **[ST4] Named capture groups** — Regex must use named capture groups `(?<name>...)` for parameters.
-- **[ST5] When steps pattern** — When steps must call `createFetchOptions(...)` then `this.fetchAndStoreResponse(...)`.
+- **[ST5] When steps pattern** — When steps must call `createFetchOptions(...)` then `this.fetchAndStoreResponse(...)`. The documented oversized-body exception uses `this.fetchOversizedBodyAndStoreResponse(...)` over raw `node:http` to read the early `413` without the `EPIPE` write race (see `docs/acceptance-tests.md` § Request Helpers); do not flag it.
 - **[ST6] Then steps pattern** — Then steps must call `this.expectLastResponseJson(...)` or `this.expectLastResponseText()` before asserting with `expect()`.
 - **[ST8] File naming** — Step files must follow `<domain>[-<sub>].{given,when,then}-steps.ts` naming pattern.
 - **[ST9] DataTable Zod validation** — Every step function that receives a `DataTable` parameter MUST call `validateDataTableAndGetFirstRow(dataTable, SCHEMA)` or `validateDataTableAndGetRows(dataTable, SCHEMA)` from `@acceptance-support/helpers/datatable.helpers` before using the data. Flags any step that receives `dataTable: DataTable` (or `queryDataTable`, `errorDataTable`, etc.) without validating it through a Zod schema.

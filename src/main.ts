@@ -1,4 +1,4 @@
-import { APP_CONFIG_MODULE_READY, getAppEnv } from "@src/infrastructure/api/config/helpers/config-module.helpers";
+import { APP_CONFIG_MODULE_READY, getAppEnv } from "@src/infrastructure/api/config/helpers/config-module/config-module.helpers";
 import { bootstrap } from "@src/infrastructure/api/server/server";
 
 import { AppModule } from "@app/app.module";

@@ -12,7 +12,7 @@ Feature: Limit Questions
     Then the request should have succeeded with status code 200
     And the response should contain 2 questions
 
-  Scenario: Returning all questions when limit is 0 (unlimited)
+  Scenario: Returning the maximum number of questions when limit is 0
     Given the database is populated with questions fixture set with name "five-questions"
     When the client retrieves all questions with the following query:
       | limit |

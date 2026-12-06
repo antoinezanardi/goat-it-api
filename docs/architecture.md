@@ -1,24 +1,11 @@
 # Architecture and File-Placement Conventions
 
-This guide is the canonical reference for **where a repository file belongs, how it is named, what may depend on it, and which companion files belong with it**.
-
-It answers placement questions for every first-party file class in `goat-it-api` (NestJS 12 + Fastify 5 + Mongoose + Zod, ESM, hexagonal architecture). Detailed mechanics live in their own guides:
-
-- [ci-cd.md](ci-cd.md) — branching, commits, hooks, pull requests, CI, deployment.
-- [release.md](release.md) — maintainer release checklist.
-- [scripts.md](scripts.md) — every `pnpm run` script, grouped by purpose, with internal entries marked.
-- [jsdoc.md](jsdoc.md) — JSDoc scope and concise-TSDoc style.
-- [unit-tests.md](unit-tests.md) — Vitest unit-test conventions per file type.
-- [acceptance-tests.md](acceptance-tests.md) — Cucumber, fixtures, payloads and step definitions.
-- [faketories.md](faketories.md) — shared test-data factories.
-- [mocks.md](mocks.md) — typed unit-test mock factories.
-- [bruno.md](bruno.md) — Bruno API collection.
-- [packages/schemas/README.md](../packages/schemas/README.md) — `@goat-it/schemas` entrypoints and usage.
-
-Those guides own their detailed procedures; this guide owns architecture, placement, naming, dependency direction and enforcement.
+The canonical reference for where a repository file belongs, how it is named, what may depend on it and which companion files belong with it. It covers every first-party file class in `goat-it-api` (NestJS 12 + Fastify 5 + Mongoose + Zod, ESM, hexagonal architecture). The related guides own their detailed procedures; this guide owns architecture, placement, naming, dependency direction and enforcement.
 
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [1. Purpose and vocabulary](#1-purpose-and-vocabulary)
 - [2. Top-level map](#2-top-level-map)
 - [3. Dependency rules](#3-dependency-rules)
@@ -34,6 +21,27 @@ Those guides own their detailed procedures; this guide owns architecture, placem
 - [13. Accepted exceptions](#13-accepted-exceptions)
 - [14. Framework references](#14-framework-references)
 - [15. Agent and workflow compliance](#15-agent-and-workflow-compliance)
+- [GOAT audit decisions](#goat-audit-decisions)
+
+## Audience
+
+Contributors, reviewers and agents.
+
+## Related guides
+
+- [ci-cd.md](ci-cd.md) — branching, commits, hooks, pull requests, CI and deployment.
+- [release.md](release.md) — maintainer release checklist.
+- [scripts.md](scripts.md) — every `pnpm run` script, grouped by purpose.
+- [scripts/README.md](../scripts/README.md) — script source layout, entry headers and guards.
+- [migrations.md](migrations.md) — versioned MongoDB migrations and release path.
+- [jsdoc.md](jsdoc.md) — JSDoc scope and concise-TSDoc style.
+- [unit-tests.md](unit-tests.md) — Vitest unit-test conventions per file type.
+- [acceptance-tests.md](acceptance-tests.md) — Cucumber, fixtures, payloads and step definitions.
+- [faketories.md](faketories.md) — shared test-data factories.
+- [mocks.md](mocks.md) — typed unit-test mock factories.
+- [bruno.md](bruno.md) — Bruno API collection.
+- [schemas-package.md](schemas-package.md) — `@goat-it/schemas` versioning, channels and size budgets.
+- [packages/schemas/README.md](../packages/schemas/README.md) — `@goat-it/schemas` entrypoints and usage.
 
 ## 1. Purpose and vocabulary
 
@@ -47,7 +55,7 @@ This guide describes the **target** architecture. Any accepted exception is list
 
 | Term                    | Meaning                                                                                                                                 |
 |-------------------------|-----------------------------------------------------------------------------------------------------------------------------------------|
-| **Area**                | One of `src/app`, `src/contexts`, `src/infrastructure`, `src/shared`, `packages/schemas`, `tests`, `configs`, `scripts`.                |
+| **Area**                | One of `src/app`, `src/contexts`, `src/infrastructure`, `src/shared`, `packages/schemas`, `tests`, `configs`, `scripts`, `migrations`.                |
 | **Bounded context**     | A business boundary under `src/contexts/<context>/`, with `domain`, `application`, `infrastructure` and an optional `contracts` facade. |
 | **Layer**               | `domain`, `application` or `infrastructure` inside a context, or the matching `shared` layer.                                           |
 | **Port**                | A domain interface and its symbol token under `domain/repositories/`.                                                                   |
@@ -55,6 +63,7 @@ This guide describes the **target** architecture. Any accepted exception is list
 | **Repository contract** | A domain type describing input to a repository port, in `domain/repositories/<aggregate>.repository-contracts.types.ts`.                |
 | **Published contract**  | A pure cross-context type, DTO shape, mapper, validator or persistence constant, in `contracts/`.                                       |
 | **Helper-local type**   | A type used by a single implementation file, colocated as `<source-basename>.types.ts`.                                                 |
+| **Unit folder**         | A folder named after one spec-bearing unit, holding its source, spec, `<unit>.*.types.ts` and local `constants/`.                       |
 | **Command**             | An application-layer message consumed by a use case.                                                                                    |
 | **Entity**              | A domain type alias with identity, modelled in `domain/types/<aggregate>.entities.ts`.                                                  |
 | **Value object**        | A behaviour-bearing immutable concept. Simple unions stay type aliases.                                                                 |
@@ -96,13 +105,25 @@ src/
 packages/schemas/                 # publishable facade re-exporting pure DTO shapes and faketories
 configs/                          # lint, test, build, release and tool configuration
 scripts/                          # standalone repository tools
+  checks/                         # pass/fail repository validators
+  ci/                             # CI-only orchestration and reports
+  git/                            # Git and GitHub pull-request helpers
+  release/                        # release preparation and changeset application
+  tests/                          # acceptance-suite runner
+  deploy/                         # post-deploy checks
+  setup/                          # post-install setup
+  shared/                         # TypeScript helpers, constants and types shared by scripts
+migrations/                       # versioned MongoDB migrations applied at deploy
 tests/{unit,shared,acceptance,mutation}/
 docs/                             # maintained documentation
 env/                              # environment files
 docker/                           # acceptance-test containers
+.changeset/                       # Changesets release metadata for the workspace
 .github/                          # contribution docs, templates and workflows
 .opencode/                        # OpenCode agents and commands
 .agents/                          # agent skills
+.husky/                           # git hooks (commit-msg, pre-commit)
+.run/                             # JetBrains IDE run configurations
 ```
 
 | Area                                    | Responsibility                                                                                                                             |
@@ -116,7 +137,7 @@ docker/                           # acceptance-test containers
 | `src/infrastructure`                    | Cross-cutting adapters: auth, config, health, server bootstrap, database.                                                                  |
 | `packages/schemas`                      | Publishable facade over pure contracts and faketories.                                                                                     |
 | `tests`                                 | Unit, shared utilities, acceptance and mutation state.                                                                                     |
-| `configs`, `scripts`                    | Standalone tooling.                                                                                                                        |
+| `configs`, `scripts`                    | Standalone tooling; `scripts/` is split into purpose folders (`checks/`, `ci/`, `git/`, `release/`, `tests/`, `deploy/`, `setup/`, `shared/`), and `scripts/ci/` holds CI-only helpers invoked by workflows and composite actions. |
 
 Context and domain directory names are **singular** (`question-theme/`, not `question-themes/`). Do not invent a new top-level folder or a `misc` bucket; propose the boundary through an approved design.
 
@@ -131,23 +152,28 @@ Apply the first matching rule:
 5. **Reusable, context-free building block?** `src/shared/**`, following the shared-kernel layer rules and the two-context promotion rule.
 6. **Application shell?** `src/app/**` — root controller, app metadata, logger, shell service, global HTTP exception filter.
 7. **Test or test infrastructure?** Colocated `*.spec.ts`; shared faketories, mocks and helpers under `tests/`.
-8. **Tooling, configuration or documentation?** `configs/`, `scripts/`, `docs/`, `env/`, `docker/`, `.github/`, `.opencode/` or `.agents/`.
+8. **Tooling, configuration or documentation?** `configs/`, `scripts/<purpose>/` (standalone tools) or `scripts/ci/` (CI-only helpers invoked by workflows), `docs/`, `migrations/`, `env/`, `docker/`, `.changeset/`, `.github/`, `.husky/`, `.opencode/`, `.agents/` or `.run/`.
 9. **Nothing fits?** Stop and propose the new boundary through an approved design. Do not invent a new top-level folder or a `misc` bucket.
 
 ### 2.3 Repository file classes
 
 | Location                                 | Responsibility                                                                                                                                                                                                         |
 |------------------------------------------|------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `configs/`                               | ESLint, Vitest, Stryker, Cucumber, SWC, TypeScript, Nest, Node, lint-staged, commitlint, semantic-release, Bruno and branch-name configuration (the Oxlint config lives at the repository root, `oxlint.config.jsonc`; semantic-release discovers the repository config through the root `release.config.ts`) |
-| `scripts/`                               | Standalone maintenance and validation scripts (`check-eslint-rules`, `check-oxlint-rules`, branch/PR/release helpers)                                                                                                  |
+| `configs/`                               | ESLint, Vitest, Stryker, Cucumber, SWC, TypeScript, Nest, Node, lint-staged, commitlint, semantic-release, Bruno, branch-name and `migrate-mongo` configuration (the Oxlint config lives at the repository root, `oxlint.config.jsonc`; semantic-release discovers the repository config through the root `release.config.ts`) |
+| `scripts/`                               | Standalone scripts split by purpose: `checks/` (validators), `ci/` (CI-only orchestration), `git/` (branch/PR helpers), `release/` (release preparation), `tests/` (acceptance runner), `deploy/`, `setup/` and `shared/` (TypeScript helpers, constants and types). A multi-file script lives in a unit folder named after its entry basename with `<entry>.constants.ts` / `<entry>.types.ts`; no script file sits at the `scripts/` root. See `scripts/README.md`. |
+| `scripts/ci/`                            | CI-only helper scripts (bash or TypeScript) invoked by workflows and composite actions, including the dependency security fix, the migration test harness, the image smoke, the report transformers and the schema publish resolver; a `run:` block longer than 15 lines or embedding a heredoc/multi-line embedded program delegates to them; smaller inline orchestration stays in the workflow  |
+| `migrations/`                            | Versioned, immutable MongoDB migrations (`<timestamp>-<slug>.ts`), run by `migrate-mongo` at deploy and never imported by application code, plus the typed `sample-migration.ts` template that `migrate-mongo create` copies (the runner skips it).                                                                               |
 | `docs/`                                  | Maintained documentation, including this guide and the local (git-ignored) agent workflow artifacts under `docs/superpowers/`                                                                                          |
 | `configs/bruno/`                         | Bruno API collection (`configs/bruno/Goat It/`)                                                                                                                                                                        |
 | `env/`                                   | `.env.example` and `.env.test` (tracked); other `.env*` files are local-only and git-ignored |
 | `docker/`                                | Acceptance-test Docker Compose configuration                                                                                                                                                                           |
+| `.changeset/`                            | Changesets release metadata and pending changesets for the workspace; only `@goat-it/schemas` is versioned                                                                                                              |
 | `Dockerfile`, `.dockerignore`            | Production image build                                                                                                                                                                                                 |
 | `.github/`                               | Contribution docs, PR template, Copilot instructions, Renovate config and workflows                                                                                                                                    |
 | `.opencode/`                             | OpenCode agents and slash commands                                                                                                                                                                                     |
 | `.agents/`                               | Agent skills                                                                                                                                                                                                           |
+| `.husky/`                                | Git hooks (`commit-msg`, `pre-commit`) that run the commit-time checks described in [ci-cd.md](ci-cd.md)                                                                                                              |
+| `.run/`                                  | Shared JetBrains IDE run configurations that wrap the `pnpm run` scripts documented in [scripts.md](scripts.md)                                                                                                        |
 | `packages/schemas/`                      | Publishable `@goat-it/schemas` facade re-exporting pure DTO shapes and faketories                                                                                                                                      |
 | `public/`                                | Static assets served by the app                                                                                                                                                                                        |
 | `tests/mutation/`                        | Committed Stryker incremental state; coverage output is generated                                                                                                                                                      |
@@ -171,19 +197,19 @@ configs/, scripts/  -> standalone
 
 | From                    | May import                                                                                                                                                                                                                                            |
 |-------------------------|-------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| context domain          | own domain, another context's **published domain types/constants/pure rules/errors**, `shared/domain`, `shared/types`, type-only `type-fest`                                                                                                          |
-| context application     | own domain, own application, own `contracts/`, another context's **published use cases and published surface**, `shared/domain`, `shared/application`, `shared/types`, `zod`, type-only `type-fest`                                                   |
+| context domain          | own domain, another context's **published domain types/constants/pure rules/errors**, `shared/domain`, `shared/types`                                                                                                          |
+| context application     | own domain, own application, own `contracts/`, another context's **published use cases and published surface**, `shared/domain`, `shared/application`, `shared/types`, `zod`                                                   |
 | context infrastructure  | own domain/application/infrastructure, own `contracts/`, another context's **published contracts and domain types** (never its application use cases or infrastructure), all shared layers, framework packages, cross-cutting `@src/infrastructure/*` |
-| `contracts/`            | own domain, `shared/domain`, `shared/application` (pure), `zod`, type-only `type-fest`. Never own application or infrastructure.                                                                                                                      |
-| `shared/domain`         | `shared/domain`, `shared/types`, type-only `type-fest`                                                                                                                                                                                                |
-| `shared/application`    | `shared/domain`, `shared/application`, `shared/types`, `zod`, type-only `type-fest`                                                                                                                                                                   |
+| `contracts/`            | own domain, `shared/domain`, `shared/application` (pure), `zod`. Never own application or infrastructure.                                                                                                                                             |
+| `shared/domain`         | `shared/domain`, `shared/types`                                                                                                                                                                                                |
+| `shared/application`    | `shared/domain`, `shared/application`, `shared/types`, `zod`                                                                                                                                                                   |
 | `shared/infrastructure` | all shared layers, framework packages, plus the documented localization `AppConfigService` exception in §13                                                                                                                                           |
 | `src/app`               | contexts, all shared layers, `src/infrastructure`                                                                                                                                                                                                     |
 | `src/infrastructure`    | all shared layers, framework packages                                                                                                                                                                                                                 |
 | `tests`                 | `src` through aliases                                                                                                                                                                                                                                 |
 | `packages/schemas`      | pure DTO shapes (application or contracts), constants, value objects, pure helpers and faketories from `tests/shared/utils/faketories`                                                                                                                |
 
-Type-only `type-fest` utilities are allowed in any pure layer. `shared/types` is type-only and usable by any layer.
+`shared/types` is type-only and usable by any layer.
 
 Published domain types are **read-only snapshots**. A context MUST NOT mutate or persist another context's entity. If it needs only a subset, define a local read model and map the published type into it. Do not import the full entity by default.
 
@@ -243,7 +269,7 @@ function ensureQuestionThemeIsNotArchivedForCreation(theme: QuestionTheme): void
 | `dto/<feature>/` | `<feature>.dto.shape.ts` (pure Zod schema + inferred type)                                                                                                                                 |
 | `dto/zod/`       | Context-internal preprocessors, refinements and validators                                                                                                                                 |
 | `mappers/`       | Pure functions; aggregate mapper at the root, sub-mappers in `<unit>/<unit>.mappers.ts`                                                                                                    |
-| `helpers/`       | Pure application helpers in `<unit>/<unit>.helpers.ts`                                                                                                                                     |
+| `helpers/`       | Pure application helpers: `<unit>.helpers.ts` when alone, `<unit>/<unit>.helpers.ts` from the second unit                                                                                  |
 
 - Use-case folders contain only the use case and its spec at the root. Constants, types and helpers go in the kind subfolders beside it.
 - A class file contains only its class. No module-level constants, types or helpers in a class file; place them in the nearest `constants/`, `types/` or `helpers/` folder.
@@ -257,12 +283,12 @@ function ensureQuestionThemeIsNotArchivedForCreation(theme: QuestionTheme): void
 
 | Directory                                              | Contents                                                                                                                                                                                                              |
 |--------------------------------------------------------|-----------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------|
-| `http/controllers/<audience>-<aggregate>/`             | `<audience>-<aggregate>.controller.ts` — thin, decorated, maps DTOs to commands and entities to response shapes; may contain `constants/`, `helpers/` and `types/`                                                    |
+| `http/controllers/<audience>-<aggregate>/`             | `<audience>-<aggregate>.controller.ts` — thin, decorated, maps DTOs to commands and entities to response shapes; may contain `constants/`, `types/` and one helper unit (`helpers/<unit>/` from the second)             |
 | `http/dto/<feature>/`                                  | `<feature>.dto.ts` — NestJS wrapper around an application or published-contract DTO shape                                                                                                                             |
 | `persistence/mongoose/schemas/`                        | `<aggregate>.mongoose.schema.ts`; nested sub-schemas under `schemas/<name>/<name>.mongoose.schema.ts`. The compiled `<AGGREGATE>_MONGOOSE_SCHEMA` constant beside the class is the only class-file constant exception |
-| `persistence/mongoose/repository/`                     | `<aggregate>.mongoose.repository.ts` implementing the domain port; may contain `helpers/` and `types/`                                                                                                                |
+| `persistence/mongoose/repository/`                     | `<aggregate>.mongoose.repository.ts` implementing the domain port; may contain `types/` and one helper unit (`helpers/<unit>/` from the second)                                                                       |
 | `persistence/mongoose/repository/pipelines/`           | Root pipeline and grouped pipelines under `pipelines/<feature>/<unit>.mongoose.repository.pipeline.ts`                                                                                                                |
-| `persistence/mongoose/repository/helpers/`             | Repository-private Mongoose helpers; pure helpers keep `<unit>.helpers.ts`                                                                                                                                            |
+| `persistence/mongoose/repository/helpers/`             | Repository-private Mongoose helpers; one unit flat (`<unit>.mongoose.helpers.ts` / `<unit>.helpers.ts`), each in `<unit>/` from the second unit                                                                        |
 | `persistence/mongoose/repository/types/`               | Repository-private type aliases                                                                                                                                                                                       |
 | `persistence/mongoose/mappers/`                        | `<aggregate>.mongoose.mappers.ts` (document ↔ entity)                                                                                                                                                                 |
 | `persistence/mongoose/constants/`, `types/`, `errors/` | Persistence-private constants, types and infrastructure errors                                                                                                                                                        |
@@ -295,7 +321,7 @@ function ensureQuestionThemeIsNotArchivedForCreation(theme: QuestionTheme): void
 - `domain/`: `constants/`, `rules/`, `types/`, `value-objects/`.
 - `types/`: generic type-only utilities (`enum.types.ts`, `tuple.types.ts`) usable by any layer.
 - `application/`: `dto/zod/` (preprocessors, refinements, validators), `mappers/` (find-all, localization, sort), `helpers/` (stats).
-- `infrastructure/http/`: constants, controllers, decorators, errors, middlewares, pipes, types.
+- `infrastructure/http/`: constants, decorators, dto, errors, middlewares, pipes, types.
 - `infrastructure/helpers/`: framework-agnostic reusable helpers (type-only framework imports are allowed), such as `response-headers/` for the no-store/`Vary` header merge.
 - `infrastructure/persistence/mongoose/`: constants, helpers, schemas, types.
 - `infrastructure/nest/helpers/`: NestJS provider helpers such as `createUseCaseProvider`.
@@ -315,8 +341,8 @@ Rules:
 - `src/infrastructure/api/auth/`: API-key guards, auth decorators, auth errors and helpers.
 - `src/infrastructure/api/config/`: environment schema, config module, validated-environment helper, validators and services.
 - `src/infrastructure/api/health/`: health controller, DTOs, mappers and service.
-- `src/infrastructure/api/observability/sentry/`: error tracking. `constants/sentry.constants.ts` owns the redaction placeholder, the four event tag keys and their allow-list, the integration names and the shutdown bound; `helpers/sentry.helpers.types.ts` derives the event, frame, integration and error-context types from the SDK's own option types; `helpers/sentry-sdk.helpers.ts` is the only file that imports the SDK's lifecycle calls (`init`, `captureException`, `close`); `helpers/sentry.helpers.ts` builds the allow-listed SDK options and integrations, rebuilds an event from an allow-list, captures one redacted event and initializes the tracker once. There is no Nest provider and no module file: `bootstrap()` calls `initializeSentry()` before the Fastify adapter is created, and `GlobalExceptionFilter` calls `captureServerError()` from its generic-500 branch only.
-- `src/infrastructure/api/server/`: Fastify bootstrap (`fastify/` holds the adapter factory, its bound constants and its `FastifyTrustProxy` type; `constants/` holds the NestJS bootstrap options), CORS, Swagger, `security-headers/` (the NestJS security options, the root `Permissions-Policy` request hook and the `OPTIONS` fallback), `cache/` (the root response-cache `onSend` hook) and `throttler/` (the global `APP_GUARD` throttler module, its guard under `providers/guards/<name>/`, its options helper under `helpers/` and its tier/error constants under `constants/`). `request-id/` owns the server-generated request identifier: `helpers/request-id.helpers.ts` holds the UUID v4 generator, the root `onRequest`/`onSend` header hooks and their registration, and `constants/request-id.constants.ts` holds the `X-Request-Id` header name and UUID pattern.
+- `src/infrastructure/api/observability/sentry/`: error tracking. `constants/sentry.constants.ts` owns the redaction placeholder, the four event tag keys and their allow-list, the integration names and the shutdown bound; `helpers/sentry/sentry.helpers.types.ts` derives the event, frame, integration and error-context types from the SDK's own option types; `helpers/sentry-sdk/sentry-sdk.helpers.ts` is the only file that imports the SDK's lifecycle calls (`init`, `captureException`, `close`); `helpers/sentry/sentry.helpers.ts` builds the allow-listed SDK options and integrations, rebuilds an event from an allow-list, captures one redacted event and initializes the tracker once. There is no Nest provider and no module file: `bootstrap()` calls `initializeSentry()` before the Fastify adapter is created, and `GlobalExceptionFilter` calls `captureServerError()` from its generic-500 branch only.
+- `src/infrastructure/api/server/`: Fastify bootstrap (`fastify/` holds the adapter factory, its bound constants, its error-response/response-writer/response-deadline helpers and its Fastify option types; `constants/` holds the NestJS bootstrap options), CORS, Swagger, `security-headers/` (the NestJS security options, the root `Permissions-Policy` request hook and the `OPTIONS` fallback), `cache/` (the root response-cache `onSend` hook) and `throttler/` (the global `APP_GUARD` throttler module, its guard under `providers/guards/<name>/`, its options helper under `helpers/` and its tier/error constants under `constants/`). `request-id/` owns the server-generated request identifier: `helpers/request-id.helpers.ts` holds the UUID v4 generator, the root `onRequest`/`onSend` header hooks and their registration, and `constants/request-id.constants.ts` holds the `X-Request-Id` header name and UUID pattern.
 - `src/infrastructure/api/server/throttler/` owns rate limiting end to end: `throttler.module.ts` (`ApiThrottlerModule`) imports `ThrottlerModule.forRootAsync(...)` configured from `AppConfigService.throttlerConfig` and registers `ApiThrottlerGuard` with `APP_GUARD`; the guard owns the API-wide key, the retry-header normalization and the curated 429 exception, and the counters stay in the library's in-process store. `AppModule` imports the module like any other cross-cutting module; no context, persistence artefact or shared-kernel file is involved, and the module imports no `@app/*` or context module.
 - `src/infrastructure/database/`: Mongoose connection module and service.
 
@@ -404,7 +430,7 @@ This is a deliberate partnership, not a general license. `QuestionModule` import
 - TypeScript structural assignability at the mapper call sites and acceptance tests cover the runtime contract. No dedicated pure-contract specs.
 - **Index ownership:** the context that owns a MongoDB collection owns its indexes. An index is declared only in the owning context's Mongoose schema; a cross-context `$lookup` consumer requests the index from the owner and never declares it in its own module. The path zones in §12.1 enforce the schema-import boundary.
 - **Index builds:** `DEFAULT_MONGOOSE_SCHEMA_OPTIONS` enables `autoIndex`, so missing indexes are built at application startup. Index declarations are authoritative; an index change ships with the deployment that needs it.
-- **Index changes:** measure the query plan with `explain` before adding an index; do not add speculative indexes. Mongoose never drops an index, so removing a declaration does not remove an existing index — drop the superseded index manually after the replacement is built. The deployment procedure is in [operations.md § Database index builds](operations.md#database-index-builds).
+- **Index changes:** measure the query plan with `explain` before adding an index; do not add speculative indexes. Mongoose never drops an index, so removing a declaration does not remove an existing index — drop it through a versioned migration or the documented manual step. The deployment procedure is in [operations.md § Database index builds](operations.md#database-index-builds).
 
 > Both contexts share one MongoDB deployment. Cross-context `$lookup` is accepted; collection and field names are published in `contracts/persistence` and covered by acceptance tests. Revisit only if the database is split or the join becomes a measurable performance bottleneck.
 
@@ -416,7 +442,7 @@ This is a deliberate partnership, not a general license. `QuestionModule` import
 - Write invariants are enforced by the context that writes the aggregate.
 - Cross-context consistency (theme archive vs live questions, question creation/assignment vs theme status) is best-effort. Test the race where it matters.
 - Intra-question assignment writes are single-document conditional updates. The filter is authoritative for duplicate prevention, the 1–3 bound and primary exclusivity; the domain read checks only provide the fast error path. MongoDB transactions are not used.
-- The schema `maxItems`/`minItems` validators document the creation-time invariants; they are not update guards, and `runValidators` is not the authority either.
+- The schema `validate` functions reject out-of-range `themes`/`sourceUrls` on Mongoose-validated writes; they are not update guards (`runValidators` is off), and direct driver writes bypass them.
 - Archive is terminal: no unarchive transition exists. Archived questions and themes remain mutable through `Modify`, `AssignTheme`, `RemoveTheme` and `ModifyThemeAssignment`; this is deliberate until an unarchive path exists.
 - No hard delete exists for questions or themes: no repository method and no HTTP route deletes a resource. A missing referent — only possible through manual database deletion — is mapped to a persistence error and answered with 500.
 
@@ -441,14 +467,14 @@ Known limitations of the B-lite model: the question/theme dependency is bidirect
 
 ### 6.1 Composition root
 
-The composition root lives in `src/main.ts`: it awaits `APP_CONFIG_MODULE_READY` from `src/infrastructure/api/config/helpers/config-module.helpers.ts`, reads the environment that promise validated through `getAppEnv()`, and passes only `TRUST_PROXY` to `bootstrap()` in `src/infrastructure/api/server/server.ts`. `bootstrap()` receives the application module as a parameter, creates the Nest Fastify application from `createFastifyAdapter(trustProxy)` and `NEST_APPLICATION_OPTIONS`, then owns CORS, Swagger, shutdown hooks and `listen()`. Its first statement initializes error tracking through `initializeSentry()` (`src/infrastructure/api/observability/sentry/helpers/sentry.helpers.ts`), before `createFastifyAdapter()` and `NestFactory.create()`, so a Fastify adapter or other pre-Nest bootstrap failure still reaches the tracker; a dependency-injection failure inside `NestFactory.create()` is terminated by NestJS itself and is not reported. The initializer reads the already validated environment, stays a no-op when `SENTRY_DISABLED` is true or `SENTRY_DSN` is empty, and never replaces `validateEnv()` as the deployment gate.
+The composition root lives in `src/main.ts`: it awaits `APP_CONFIG_MODULE_READY` from `src/infrastructure/api/config/helpers/config-module/config-module.helpers.ts`, reads the runtime environment that promise validated through `getAppEnv()` (the helper keeps the first validation because `ConfigModule.forRoot()` rewrites `process.env`, and it omits the three API secrets), and passes only `TRUST_PROXY` to `bootstrap()` in `src/infrastructure/api/server/server.ts`. `bootstrap()` receives the application module as a parameter, creates the Nest Fastify application from `createFastifyAdapter(trustProxy)` and `NEST_APPLICATION_OPTIONS`, then owns CORS, Swagger, shutdown hooks and `listen()`. Its first statement initializes error tracking through `initializeSentry()` (`src/infrastructure/api/observability/sentry/helpers/sentry/sentry.helpers.ts`), before `createFastifyAdapter()` and `NestFactory.create()`, so a Fastify adapter or other pre-Nest bootstrap failure still reaches the tracker; a dependency-injection failure inside `NestFactory.create()` is terminated by NestJS itself and is not reported. The initializer reads the already validated environment, stays a no-op when `SENTRY_DISABLED` is true or `SENTRY_DSN` is empty, and never replaces `validateEnv()` as the deployment gate.
 
 - `src/main.ts` is the only file that imports `AppModule`.
 - `server.ts` MUST NOT import `@app/*` or a context.
-- `createFastifyAdapter()` (`src/infrastructure/api/server/fastify/helpers/fastify.helpers.ts`) owns the body limit, the JSON-only parser policy, the request and handler timeouts and the nested Node `http` server options; `server.ts` only wires it and passes `NEST_APPLICATION_OPTIONS` (`src/infrastructure/api/server/constants/server.constants.ts`), whose `bodyParser: false` stops Nest from registering a parser of its own. It also receives the validated `TRUST_PROXY` value as its only argument (mapping to Fastify's `trustProxy`) and owns the request-identifier options: `genReqId` from `request-id/helpers/request-id.helpers.ts` and the disabled inbound request-ID header.
-- `server.ts` also owns the response policy: `setupSecurityHeadersRequestHook()` registers the root `Permissions-Policy` request hook on the Fastify instance **before** `NestFactory.create()` (a hook registered later runs after middie and never runs on a middleware-rejected request), `setupSecurityHeaders()` calls `app.useSecurityHeaders()` once and registers the `OPTIONS` fallback, and `setupResponseCachePolicy()` registers the root `onSend` hook that keeps `/public/**` file responses revalidated and makes every other response `no-store` with `Vary: Accept-Language`. All of them live in `src/infrastructure/api/server/security-headers/helpers/security-headers.helpers.ts` and `src/infrastructure/api/server/cache/helpers/cache.helpers.ts`, run before `listen()`, and neither module imports `@app/*` or a context.
-- `APP_CONFIG_MODULE_READY` and the validated `AppEnv` are owned by `createAppEnvStore()` in `src/infrastructure/api/config/helpers/config-module.helpers.ts`; `AppConfigModule` imports the ready promise and `src/main.ts` reads the stored environment. Never derive startup values by re-validating `process.env` after `ConfigModule.forRoot()`: the module writes the validator output back into `process.env`, so a boolean becomes the string `"false"` and a second validation rejects it.
-- `bootstrap()` hands that value to `createFastifyAdapter()` (Fastify fixes its proxy-trust function at construction) and registers `setupRequestIdHooks()` on the root instance before `NestFactory.create()`, next to `setupSecurityHeadersRequestHook()`. Both root hooks must stay before app creation: a hook added afterwards runs after middie and never runs on a middleware-rejected request.
+- `createFastifyAdapter()` (`src/infrastructure/api/server/fastify/helpers/fastify/fastify.helpers.ts`) owns the body limit, the JSON-only parser policy, the request timeout, the raw client-error handler, the router framework-error handler and the nested Node `http` server options; the response-owned 15-second deadline is registered by `setupResponseDeadline()` (`src/infrastructure/api/server/fastify/helpers/response-deadline/response-deadline.helpers.ts`) from `server.ts` before NestJS creates the application. `server.ts` only wires the adapter and passes `NEST_APPLICATION_OPTIONS` (`src/infrastructure/api/server/constants/server.constants.ts`), whose `bodyParser: false` stops Nest from registering a parser of its own. It also receives the validated `TRUST_PROXY` value as its only argument (mapping to Fastify's `trustProxy`) and owns the request-identifier options: `genReqId` from `request-id/helpers/request-id.helpers.ts` and the disabled inbound request-ID header.
+- `server.ts` also owns the response policy: `setupSecurityHeadersRequestHook()` registers the root `Permissions-Policy` request hook on the Fastify instance **before** `NestFactory.create()` (a hook registered later runs after middie and never runs on a middleware-rejected request), `setupSecurityHeaders()` calls `app.useSecurityHeaders()` once and registers the `OPTIONS` fallback, and `setupResponseCachePolicy()` registers the root `onSend` hook that keeps `/public/**` file responses revalidated and makes every other response `no-store` with `Vary: Accept-Language`. The raw-socket and router-level error responses are covered by the handlers passed to `createFastifyAdapter()` (`src/infrastructure/api/server/fastify/helpers/fastify-error-response/fastify-error-response.helpers.ts`). All of them live in `src/infrastructure/api/server/security-headers/helpers/security-headers.helpers.ts`, `src/infrastructure/api/server/cache/helpers/cache.helpers.ts` and the `fastify/` helpers, run before `listen()`, and neither module imports `@app/*` or a context.
+- `APP_CONFIG_MODULE_READY`, the runtime `RuntimeAppEnv` and the derived API-key validators are owned by `createAppEnvStore()` in `src/infrastructure/api/config/helpers/config-module/config-module.helpers.ts`; `AppConfigModule` imports the ready promise and `src/main.ts` reads the stored environment. Never derive startup values by re-validating `process.env` after `ConfigModule.forRoot()`: the module writes the validator output back into `process.env`, so a boolean becomes the string `"false"` and a second validation rejects it.
+- `bootstrap()` hands that value to `createFastifyAdapter()` (Fastify fixes its proxy-trust function at construction) and registers `setupSecurityHeadersRequestHook()`, `setupRequestIdHooks()` and `setupResponseDeadline()` on the root instance before `NestFactory.create()`. All root hooks must stay before app creation: a hook added afterwards runs after middie and never runs on a middleware-rejected request.
 
 ### 6.2 Module responsibilities
 
@@ -513,11 +539,11 @@ Nested shapes that are only composed by a parent may stay shape-only. Wrappers a
 
 - Response shapes use `z.strictObject`. Add `.describe()` and `.meta({ example })` to public fields.
 - Reuse shared validators and nested shapes instead of redefining fields.
-- All request shapes use a non-strict `z.object` deliberately: the API performs permissive parsing, and Zod strips unknown properties, so extra fields are not retained or persisted. Response shapes remain `z.strictObject`.
+- All request shapes use a non-strict `z.object` deliberately: the API performs permissive parsing, and Zod strips unknown properties, so extra fields are not retained or persisted. Response shapes remain `z.strictObject`. The nested localized maps (`zLocalizedText`, `zLocalizedTexts`) are the deliberate exception: they are `z.strictObject` over the six supported locales, so an unknown locale key is rejected with a 400 `unrecognized_keys` instead of being stripped.
 - A wrapper may import a shape; a shape MUST NOT import a wrapper.
 - A mapper or use case MUST NOT import a wrapper.
 - The wrapper class MUST remain a value import in controllers (`@Body()`, `@Query()`); `import type` breaks `ZodValidationPipe`.
-- The shared API exception shape is pure and lives in `shared/application/dto/`; it has no HTTP wrapper.
+- The shared API exception shape is pure and lives in `shared/application/dto/`; its Nest wrapper lives in `shared/infrastructure/http/dto/` and is referenced only by Swagger decorators. It is never re-exported by `@goat-it/schemas`.
 
 ### 7.2 DTO families
 
@@ -526,10 +552,10 @@ Nested shapes that are only composed by a parent may stay shape-only. Wrappers a
 | Context shapes              | `src/contexts/*/application/dto/`                    | `src/contexts/*/infrastructure/http/dto/`                       |
 | Published context contracts | `src/contexts/*/contracts/dto/`                      | `src/contexts/*/infrastructure/http/dto/`                       |
 | App metadata                | `src/app/dto/app-metadata/`                          | `src/app/dto/app-metadata/` (app-shell exception)               |
-| API exception               | `src/shared/application/dto/api-response-exception/` | no wrapper                                                      |
+| API exception               | `src/shared/application/dto/api-response-exception/` | `src/shared/infrastructure/http/dto/api-response-exception/` (Swagger-only) |
 | Health                      | `src/infrastructure/api/health/dto/`                 | `src/infrastructure/api/health/dto/` (health-adapter exception) |
 
-Only pure shapes, constants, value objects, pure helpers and faketories may be re-exported by `@goat-it/schemas`. The shared API exception shape is pure, has no HTTP wrapper, and lives in `shared/application/dto`. A wrapper only affects generated documentation when a controller or Swagger decorator references it.
+Only pure shapes, constants, value objects, pure helpers and faketories may be re-exported by `@goat-it/schemas`. The shared API exception shape is pure and lives in `shared/application/dto`; its Nest wrapper stays in `shared/infrastructure/http/dto/` and is not re-exported. A wrapper only affects generated documentation when a controller or Swagger decorator references it.
 
 ### 7.3 Validator homes
 
@@ -538,8 +564,9 @@ Only pure shapes, constants, value objects, pure helpers and faketories may be r
 - Shared pure validators: `shared/application/dto/zod/validators/<kind>/`.
 - Context-internal validators: `<context>/application/dto/zod/{refinements,validators}/`.
 - Published contract validators: `<context>/contracts/dto/zod/validators/<kind>/`.
+- Infrastructure config validators: `src/infrastructure/api/config/validators/<unit>/`.
 
-Each validator's constants live in a `constants/` folder beside it, and its spec is colocated. Shape-owned constants that are not validator-specific live under `<context>/application/dto/<feature>/constants/` (for example `src/contexts/question/application/dto/shared/constants/question-sort.dto.constants.ts`). Do not create a generic `utils` bucket.
+Each validator's constants live in a `constants/` folder beside it, and its spec is colocated inside the unit folder. Shape-owned constants that are not validator-specific live under `<context>/application/dto/<feature>/constants/` (for example `src/contexts/question/application/dto/shared/constants/question-sort.dto.constants.ts`). Do not create a generic `utils` bucket.
 
 ### 7.4 Errors and HTTP mapping
 
@@ -570,6 +597,7 @@ Each validator's constants live in a `constants/` folder beside it, and its spec
 | Use case                                 | `application/use-cases/<verb>-<aggregate>/` or `<feature-group>/<verb>-<aggregate>/`                | `<verb>-<aggregate>.use-case.ts`                                                                                                  | `.spec.ts`, module provider; secondary artifacts in `constants/`, `types/`, `helpers/`             |
 | DTO shape                                | `application/dto/<feature>/`                                                                        | `<feature>.dto.shape.ts`                                                                                                          | `.spec.ts`                                                                                         |
 | DTO wrapper                              | `infrastructure/http/dto/<feature>/`                                                                | `<feature>.dto.ts`                                                                                                                | Required only when NestJS binds the DTO or Swagger must reference it as a named component          |
+| Shared DTO wrapper                       | `shared/infrastructure/http/dto/<feature>/`                                                         | `<feature>.dto.ts`                                                                                                                | Swagger-only wrapper; never re-exported by `@goat-it/schemas`                                      |
 | Mapper                                   | `application/mappers/`                                                                              | `<aggregate>.mappers.ts` at the root; `<unit>/<unit>.mappers.ts` in subfolders                                                    | `.spec.ts`                                                                                         |
 | Published contract shape                 | `contracts/dto/<feature>/`                                                                          | `<feature>.dto.shape.ts`                                                                                                          | `.spec.ts` when it owns logic                                                                      |
 | Published contract mapper                | `contracts/dto/`                                                                                    | `<feature>.dto.mappers.ts`                                                                                                        | `.spec.ts`                                                                                         |
@@ -584,15 +612,16 @@ Each validator's constants live in a `constants/` folder beside it, and its spec
 | Mongoose repository                      | `infrastructure/persistence/mongoose/repository/`                                                   | `<aggregate>.mongoose.repository.ts`                                                                                              | `.spec.ts`, module provider                                                                        |
 | Mongoose mapper                          | `infrastructure/persistence/mongoose/mappers/`                                                      | `<aggregate>.mongoose.mappers.ts`                                                                                                 | `.spec.ts`                                                                                         |
 | Mongoose pipeline                        | `infrastructure/persistence/mongoose/repository/pipelines/` for the root, or `pipelines/<feature>/` | `<aggregate>.mongoose.repository.pipeline.ts` for the root, `<unit>.mongoose.repository.pipeline.ts` for grouped                  | — (excluded from coverage)                                                                         |
-| Mongoose helper                          | `infrastructure/persistence/mongoose/repository/helpers/`                                           | `<unit>.mongoose.helpers.ts` only when Mongoose-specific; pure helpers `<unit>.helpers.ts`; local types `<unit>.helpers.types.ts` | `.spec.ts`                                                                                         |
+| Mongoose helper                          | `infrastructure/persistence/mongoose/repository/helpers/<unit>/`                                    | `<unit>.mongoose.helpers.ts` only when Mongoose-specific; pure helpers `<unit>.helpers.ts`; local types `<unit>.helpers.types.ts` | `.spec.ts`                                                                                         |
 | Persistence module                       | `infrastructure/persistence/`                                                                       | `<context>-persistence.module.ts`                                                                                                 | `.spec.ts` (module wiring)                                                                         |
 | Context module                           | `src/contexts/<context>/`                                                                           | `<context>.module.ts`                                                                                                             | `.spec.ts` (provider graph)                                                                        |
 | Usage module                             | `src/contexts/<context>/`                                                                           | `<context>-usage.module.ts`                                                                                                       | `.spec.ts` (provider graph)                                                                        |
 | Shared infrastructure helper             | `shared/infrastructure/helpers/<unit>/`                                                             | `<unit>.helpers.ts`                                                                                                               | `.spec.ts`                                                                                         |
-| Shared Nest helper                       | `shared/infrastructure/nest/helpers/<unit>/`                                                        | `<unit>.helpers.ts`                                                                                                               | `.spec.ts`                                                                                         |
+| Shared Nest helper                       | `shared/infrastructure/nest/helpers/`                                                               | `<unit>.helpers.ts` (single unit; `<unit>/` from the second)                                                                      | `.spec.ts`                                                                                         |
 | Shared mapper                            | `shared/application/mappers/<unit>/`                                                                | `<unit>.mappers.ts`                                                                                                               | `.spec.ts`                                                                                         |
 | Shared application helper                | `shared/application/helpers/<unit>/`                                                                | `<unit>.helpers.ts`                                                                                                               | `.spec.ts`                                                                                         |
 | Shared Zod validator                     | `shared/application/dto/zod/validators/<kind>/`                                                     | `<kind>.zod.validators.ts`                                                                                                        | `.spec.ts`, constants in `constants/`                                                              |
+| Config validator                         | `src/infrastructure/api/config/validators/<unit>/`                                                  | `<unit>.validator.ts`                                                                                                             | `.spec.ts`, constants in `constants/`                                                              |
 | Test                                     | next to source                                                                                      | `<source-basename>.spec.ts`                                                                                                       | —                                                                                                  |
 
 Companion test mechanics, test naming, mock and faketory conventions live in [unit-tests.md](unit-tests.md), [mocks.md](mocks.md) and [faketories.md](faketories.md); do not duplicate them here.
@@ -600,6 +629,7 @@ Companion test mechanics, test naming, mock and faketory conventions live in [un
 ### 8.2 Folder anatomy
 
 - One artifact family per folder.
+- **One spec-bearing unit per folder.** No directory holds two `*.spec.ts` files; the context module pair is the only exception. A kind folder holds either one spec-bearing unit (source, spec, `<unit>.*.types.ts`, local `constants/`) or one folder per unit, never a root unit beside unit folders. When a second unit appears, every unit moves to `<unit>/`. Aggregate-root artifacts (the aggregate mapper, aggregate Mongoose schema, aggregate rules and root pipeline) stay at the kind root.
 - Kind subfolders: `constants/`, `types/`, `helpers/`, `mappers/`, `errors/`, `rules/`, `schemas/`, `pipelines/`.
 - No loose constants, types or helpers beside a class file.
 - A purely local type is colocated as `<source-basename>.types.ts`.
@@ -615,7 +645,7 @@ Companion test mechanics, test naming, mock and faketory conventions live in [un
 - No default exports, barrel files, re-export-only files, or relative `./` / `../` imports in `src/`, `tests/` and `packages/schemas/src/`. `configs/` and `scripts/` may use relative imports. `packages/schemas` entrypoints are the only allowed barrels.
 - One primary class per file. Functions and constants are declared first and exported at the end; DTO wrappers and Mongoose schemas declare their class then export it in an `export {}` block. Grouped infrastructure error files may contain closely related error classes.
 - Context and domain directory names are never pluralized, even when the exported symbols name a collection.
-- `ControllerPrefixes` remains the single enum exception. It holds only truly shared segments (`ADMIN`, `HEALTH`); context-specific route prefixes live in the owning context's controller constants.
+- `CONTROLLER_PREFIX_ADMIN` and `CONTROLLER_PREFIX_HEALTH` (`shared/infrastructure/http/constants/controller-prefixes.constants.ts`) hold only truly shared route segments; context-specific route prefixes live in the owning context's controller constants. Enums are prohibited.
 - Mongoose schemas always use the plural `schemas/` directory.
 - Pipeline groups use `pipelines/<feature>/` without a `-pipeline` suffix.
 - Context-internal Zod lives under `application/dto/zod/`; published contract Zod lives under `contracts/dto/zod/`.
@@ -626,7 +656,7 @@ Companion test mechanics, test naming, mock and faketory conventions live in [un
 
 ### 8.4 Source comments and JSDoc
 
-- Source comments are limited to JSDoc on the public logic surfaces listed in [jsdoc.md](jsdoc.md) and to the two-line lint-disable pair described in [`AGENTS.md`](../AGENTS.md).
+- Source comments are limited to JSDoc on the public logic surfaces listed in [jsdoc.md](jsdoc.md), the two-line lint-disable pair described in [`AGENTS.md`](../AGENTS.md), and the `Description:` / `Usage:` header owned by `scripts/README.md` on a script entry point.
 - Do not add explanatory comments, `TODO`/`FIXME` markers, section markers or commented-out code. Rename or restructure the code when it needs an explanation.
 
 ## 9. Aliases and imports
@@ -650,7 +680,7 @@ Path aliases are mandatory in `src/`, `tests/` and `packages/schemas/src/`; rela
 | `@acceptance-features/*` | `tests/acceptance/features/*`                                                            |
 | `@acceptance-support/*`  | `tests/acceptance/support/*`                                                             |
 
-- Import groups are separated by blank lines: (1) `node:*`, (2) external packages, (3) internal aliases, (4) test aliases, (5) `import type`.
+- Import groups are separated by blank lines: (1) `node:*`, (2) external packages, (3) internal aliases, (4) test aliases, (5) `import type`. `import-x/order` also files any import whose path ends in `.types` (for example `@acceptance-support/types/world.types`) in the last group, even when the import is a value import.
 - When adding a new bounded context, register its alias in `configs/swc/swc.config.json`, `configs/typescript/tsconfig.app.json` and `configs/vitest/vitest.config.ts`.
 - DTO wrapper classes and injected classes MUST stay value imports. Use `import type` only for type-only symbols. The linters keep `consistent-type-imports` off for this reason.
 - Do not add a new alias for an existing area just for readability; `@src/*` remains the cross-cutting alias. Add a dedicated alias only through an approved design.
@@ -690,13 +720,15 @@ Context `contracts/` are for **inter-context runtime** imports. `packages/schema
 Rules:
 
 - Only pure, framework-free modules may be re-exported: DTO shapes from `application/dto` or `contracts/dto`, constants, value objects, pure helpers and faketories.
-- The shared API exception shape lives in `shared/application/dto`; it is pure and has no HTTP wrapper.
+- Every string-union type exported by the package ships with a matching `is<Concept>` runtime guard from the same entrypoint; guards accept `unknown`, match exactly and case-sensitively, and are covered by a spec.
+- The shared API exception shape lives in `shared/application/dto`; it is pure. Its Nest wrapper stays in `shared/infrastructure/http/dto` and is never re-exported.
 - Never export DTO wrappers, controllers, Nest modules, Mongoose schemas/repositories, application use cases or internal mappers.
-- When a shape moves from `application/dto` to `contracts/dto`, the entrypoint source path updates but the exported symbol stays stable. That is not a breaking API change.
+- When a shape moves from `application/dto` to `contracts/dto`, the entrypoint source path updates but the exported symbol stays stable. That is not a breaking API change, but it changes the packed source-map paths and therefore still requires a **patch** changeset.
 - Entrypoint `index.ts` files are the only allowed barrels. Use explicit named exports; no `export *`.
 - `./testing/*` entrypoints and the `@faker-js/faker` peer dependency are intentional. Faketories must stay framework-free.
-- Bump the **patch** version when an existing export changes. Ask the user before adding a new export (see [AGENTS.md](../AGENTS.md) DOD items 4 and 5).
-- The package declares `zod` and `@faker-js/faker` as peer dependencies.
+- The package bundles each entrypoint with tsdown and generates the `exports` map from the entry object. Never hand-edit the generated `exports` field.
+- The changeset type is the decision; no per-change maintainer approval is required. Add a **patch** changeset for a fix to an existing export, a manifest-only change, or any change that alters the packed tarball without adding or removing API (including moving a shape between `application/dto` and `contracts/dto`); a **minor** changeset for a new export or subpath, a new optional field on a published shape, a new exported constant or value, or a new testing faketory; a **major** changeset for a removed or renamed export, a removed value from a published list, an optional field made required, or an incompatible type change. A major changeset is allowed on `0.x` and moves the package to `1.0.0`. Never edit the package `version` by hand. The full decision flow and the tarball gate live in [schemas-package.md](schemas-package.md).
+- The package declares `zod` as a required peer and `@faker-js/faker` as an optional peer used only by `./testing/*`.
 
 ## 12. Enforcement
 
@@ -747,7 +779,7 @@ Zone 1 also catches any context's `application/**` or `infrastructure/**` import
 | `src/contexts/*/application/**`, `src/shared/application/**` | `@nestjs/*`, `mongoose`, `fastify`, `nestjs-zod` |
 | `src/contexts/*/contracts/**` | `@nestjs/*`, `mongoose`, `fastify`, `nestjs-zod`, own `application/**`, own `infrastructure/**` |
 
-`zod` remains allowed in application and contracts; it is forbidden in domain. Type-only `type-fest` is allowed in pure layers. `shared/types` is type-only and usable everywhere.
+`zod` remains allowed in application and contracts; it is forbidden in domain. `shared/types` is type-only and usable everywhere.
 
 Package bans use ESLint core `no-restricted-imports` in scoped flat-config blocks. Every block MUST be composed **after** `oxlint.buildFromOxlintConfigFile(...)` in `eslint.config.ts`: the Oxlint bridge emits a later `"no-restricted-imports": "off"` for `**/*.ts`, so a block placed before it is a silent no-op. Ban subpaths as well (`mongoose/*`, `fastify/*`, `nestjs-zod/*`) and exclude `**/*.spec.ts` / `**/*.d.ts` from the production ban blocks. The domain block covers `contexts/*/domain` and `shared/domain`; the application block covers `contexts/*/application` and `shared/application`; the contracts block covers `contexts/*/contracts`.
 
@@ -762,12 +794,14 @@ Package bans use ESLint core `no-restricted-imports` in scoped flat-config block
 - Prove a new zone with a temporary forbidden import and a temporary allowed import; a clean lint alone does not prove the rule resolves aliases.
 - Prove the relative-import ban separately: `./foo` and `../foo` must fail in `src/`, while the same imports in `configs/` and `scripts/` must pass.
 - No dependency-cruiser, custom architecture script or separate CI job. Enforcement runs through the existing `pnpm run lint` / `pnpm run lint:eslint`.
+- Folder-per-unit placement has no ESLint rule: reviewers and the GOAT ARCH checks enforce it. Do not add a custom architecture script or CI job for it.
 
 ## 13. Accepted exceptions
 
 | Exception                                                                                       | Rule                                              | Removal condition                                                                                       |
 |-------------------------------------------------------------------------------------------------|---------------------------------------------------|---------------------------------------------------------------------------------------------------------|
 | `shared/infrastructure` localization middleware imports `src/infrastructure` `AppConfigService` | Accepted because there is one infrastructure area | A second infrastructure area appears; then move the middleware or introduce a narrow shared-owned token |
+| Root `migrations/` directory                                                                    | Approved top-level exception: the runner's default layout and the Docker `COPY` are simpler at the root, and the directory holds no application code | The runner supports a nested default layout without extra configuration |
 
 Every accepted exception MUST name a removal condition. Do not add a silent exception to the guide. Non-boundary lint disables are tracked by the lint policy, not this register.
 
@@ -781,8 +815,21 @@ Every accepted exception MUST name a removal condition. Do not add a silent exce
 - [Cucumber.js](https://github.com/cucumber/cucumber-js).
 - [eslint-plugin-import-x `no-restricted-paths`](https://github.com/un-ts/eslint-plugin-import-x/blob/master/docs/rules/no-restricted-paths.md).
 
-This guide owns placement, naming, dependency and boundary rules. Test mechanics live in `unit-tests.md`, `mocks.md`, `faketories.md` and `acceptance-tests.md`; CI in `ci-cd.md`; the release checklist in `release.md`; operations in `operations.md`; package usage in `packages/schemas/README.md`. Do not duplicate them here.
+This guide owns placement, naming, dependency and boundary rules. Test mechanics live in `unit-tests.md`, `mocks.md`, `faketories.md` and `acceptance-tests.md`; CI in `ci-cd.md`; the release checklist in `release.md`; operations in `operations.md`; package usage in `packages/schemas/README.md` and its release lifecycle in `schemas-package.md`. Do not duplicate them here.
 
 ## 15. Agent and workflow compliance
 
 The repository-wide audit contract lives in [`.agents/skills/goat-audit/SKILL.md`](../.agents/skills/goat-audit/SKILL.md): 18 categories, gap-free `[CODE-NN]` checks, diff and design triggers, and the `## GOAT audit decisions` protocol. `AGENTS.md` owns the workflow rules (DOD, quality gates, skills and commands); this guide stays the single source of truth for placement, layering and dependency direction. The GOAT reference checklists cite this document (`project: docs/architecture.md`) instead of copying its rules: when a rule here changes, the ARCH, STACK, CODE and AGENT checks are evaluated against the new text rather than amended in place. Agent definitions (`.opencode/agents/**`), commands (`.opencode/commands/**`) and skills (`.agents/skills/**`) are audited by the AGENT category. JSDoc scope and style are owned by [jsdoc.md](jsdoc.md); the CODE category audits their presence and shape (`[CODE-46]`).
+
+## GOAT audit decisions
+
+Recorded GOAT audit decisions. /goat-audit, final-reviewer and plan-writer honor these entries until their revisit condition is met.
+
+### [CODE-15] The `inclusive` validation-detail field mirrors Zod's issue field — Accepted risk (2026-11-30)
+
+- **Finding:** `src/shared/application/dto/api-response-exception/api-response-exception-validation-details/api-response-exception-validation-details.dto.shape.ts` declares the `inclusive: z.boolean()` field, the only boolean property without an allowed prefix.
+- **Decision:** Keep `inclusive` unprefixed; it is a field name that comes from Zod's issue objects and is forwarded in the published 400 `validationDetails` contract.
+- **Rationale:** The name is dictated by the library's issue shape and renaming it would change a client-visible contract for no behavioural gain.
+- **Revisit when:** the validation-details contract is redesigned, or the field stops mirroring a Zod issue property.
+- **Checklist change:** `[CODE-15]` criterion extended with "; a boolean field that mirrors a third-party library's published issue shape and is forwarded unchanged in the API contract is exempt". Original criterion, restored if the revisit condition is met: "A boolean variable, property or parameter starts with `is`, `has`, `can`, `should`, `was`, `were`, `are`, `does`, `did` or `must`; no boolean is named `active`, `enabled`, `valid` or `ready` without the prefix."
+- **Recorded by:** /goat-audit (GOAT-AUDIT-2026-11-30)

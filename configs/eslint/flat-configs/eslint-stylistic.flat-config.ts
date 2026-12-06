@@ -8,9 +8,9 @@ const ESLINT_STYLISTIC_FLAT_CONFIG: Linter.Config = {
   name: "stylistic",
   plugins: { "@stylistic": StylisticPlugin },
   rules: {
-    "@stylistic/array-bracket-newline": ["error", { multiline: true }],
-    "@stylistic/array-bracket-spacing": ["error", "never"],
-    "@stylistic/array-element-newline": ["error", "consistent"],
+    "@stylistic/array-bracket-newline": "off",
+    "@stylistic/array-bracket-spacing": "off",
+    "@stylistic/array-element-newline": "off",
     "@stylistic/arrow-parens": ["error", "as-needed"],
     "@stylistic/arrow-spacing": "error",
     "@stylistic/block-spacing": "error",
@@ -27,9 +27,9 @@ const ESLINT_STYLISTIC_FLAT_CONFIG: Linter.Config = {
     "@stylistic/computed-property-spacing": "error",
     "@stylistic/dot-location": ["error", "property"],
     "@stylistic/eol-last": ["error", "never"],
-    "@stylistic/function-call-argument-newline": ["error", "consistent"],
+    "@stylistic/function-call-argument-newline": "off",
     "@stylistic/function-call-spacing": "error",
-    "@stylistic/function-paren-newline": ["error", "multiline"],
+    "@stylistic/function-paren-newline": "off",
     "@stylistic/generator-star-spacing": [
       "error",
       {
@@ -64,6 +64,8 @@ const ESLINT_STYLISTIC_FLAT_CONFIG: Linter.Config = {
     "@stylistic/exp-jsx-props-style": "off",
     "@stylistic/jsx-quotes": "off",
     "@stylistic/jsx-self-closing-comp": "off",
+    "@stylistic/jsx-shorthand-boolean": "off",
+    "@stylistic/jsx-shorthand-fragment": "off",
     "@stylistic/jsx-tag-spacing": "off",
     "@stylistic/jsx-wrap-multilines": "off",
     "@stylistic/key-spacing": ["error", { mode: "strict" }],
@@ -72,7 +74,7 @@ const ESLINT_STYLISTIC_FLAT_CONFIG: Linter.Config = {
     "@stylistic/linebreak-style": "error",
     "@stylistic/lines-around-comment": "off",
     "@stylistic/lines-between-class-members": ["error", "always"],
-    "@stylistic/exp-list-style": "error",
+    "@stylistic/list-style": "error",
     "@stylistic/max-len": [
       "error",
       {
@@ -92,7 +94,7 @@ const ESLINT_STYLISTIC_FLAT_CONFIG: Linter.Config = {
       "all",
       {
         returnAssign: false,
-        ignoredNodes: ["ArrowFunctionExpression"],
+        ignoredNodes: ["ArrowFunctionExpression", "SpreadElement"],
       },
     ],
     "@stylistic/no-extra-semi": "error",
@@ -112,15 +114,9 @@ const ESLINT_STYLISTIC_FLAT_CONFIG: Linter.Config = {
     "@stylistic/no-trailing-spaces": ["error", { skipBlankLines: true }],
     "@stylistic/no-whitespace-before-property": "error",
     "@stylistic/nonblock-statement-body-position": ["error", "below"],
-    "@stylistic/object-curly-newline": [
-      "error",
-      {
-        multiline: true,
-        consistent: true,
-      },
-    ],
-    "@stylistic/object-curly-spacing": ["error", "always"],
-    "@stylistic/object-property-newline": ["error", { allowAllPropertiesOnSameLine: true }],
+    "@stylistic/object-curly-newline": "off",
+    "@stylistic/object-curly-spacing": "off",
+    "@stylistic/object-property-newline": "off",
     "@stylistic/one-var-declaration-per-line": ["error", "always"],
     "@stylistic/operator-linebreak": ["error", "after", { overrides: { "|": "before" } }],
     "@stylistic/padded-blocks": ["error", "never"],

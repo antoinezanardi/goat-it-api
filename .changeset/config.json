@@ -1,0 +1,16 @@
+{
+  "changelog": [
+    "@changesets/changelog-github",
+    {
+      "repo": "antoinezanardi/goat-it-api"
+    }
+  ],
+  "commit": false,
+  "access": "public",
+  "baseBranch": "develop",
+  "updateInternalDependencies": "patch",
+  "privatePackages": {
+    "version": false,
+    "tag": false
+  }
+}

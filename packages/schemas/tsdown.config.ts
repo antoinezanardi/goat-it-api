@@ -1,16 +1,16 @@
 import { defineConfig } from "tsdown";
 
 export default defineConfig({
-  entry: [
-    "./src/shared/locale/index.ts",
-    "./src/shared/error/index.ts",
-    "./src/shared/constants/index.ts",
-    "./src/question/index.ts",
-    "./src/question-theme/index.ts",
-    "./src/testing/question/index.ts",
-    "./src/testing/question-theme/index.ts",
-    "./src/testing/shared/index.ts",
-  ],
+  entry: {
+    "question": "./src/question/index.ts",
+    "question-theme": "./src/question-theme/index.ts",
+    "shared/locale": "./src/shared/locale/index.ts",
+    "shared/error": "./src/shared/error/index.ts",
+    "shared/constants": "./src/shared/constants/index.ts",
+    "testing/question": "./src/testing/question/index.ts",
+    "testing/question-theme": "./src/testing/question-theme/index.ts",
+    "testing/shared": "./src/testing/shared/index.ts",
+  },
   alias: {
     "@shared": new URL("../../src/shared", import.meta.url).pathname,
     "@question": new URL("../../src/contexts/question", import.meta.url).pathname,
@@ -18,18 +18,47 @@ export default defineConfig({
     "@faketories": new URL("../../tests/shared/utils/faketories", import.meta.url).pathname,
   },
   format: ["esm"],
-  unbundle: true,
+  platform: "neutral",
+  target: "es2021",
+  fixedExtension: true,
+  dts: true,
+  sourcemap: true,
+  clean: true,
+  outDir: "dist",
+  outputOptions: {
+    entryFileNames: "[name].mjs",
+    chunkFileNames: "[name].mjs",
+  },
   deps: {
-    neverBundle: ["zod", "type-fest", "@faker-js/faker"],
+    onlyBundle: [],
+    onlyImport: ["zod", "@faker-js/faker"],
+  },
+  publint: {
+    level: "error",
   },
   attw: {
     enabled: true,
     profile: "esm-only",
+    level: "error",
   },
-  clean: true,
-  dts: true,
+  exports: {
+    customExports(generated) {
+      return Object.fromEntries(
+        Object.entries(generated).map(([key, target]) => {
+          if (key === "./package.json" || typeof target !== "string") {
+            return [key, target];
+          }
 
-  outDir: "dist",
-  failOnWarn: true,
-  sourcemap: true,
+          return [key, {
+            types: target.replace(/\.mjs$/u, ".d.mts"),
+            import: target,
+          }];
+        }),
+      );
+    },
+  },
+  failOnWarn: "ci-only",
+  report: {
+    summary: true,
+  },
 });

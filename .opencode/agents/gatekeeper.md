@@ -2,7 +2,6 @@
 description: Runs the full 5-step quality gate (lint → typecheck → unit cov → mutation → acceptance) with auto-fix for the goat-it-api project. Dispatched by orchestrator after all tasks, or by receiving-code-review after applying fixes.
 mode: subagent
 model: opencode-go/deepseek-v4.1-flash
-temperature: 0.2
 hidden: true
 steps: 120
 permission:
@@ -77,6 +76,10 @@ You are the **gatekeeper** subagent for the goat-it-api project. You run the ful
 - All edits are to the working tree only.
 - Never run `git add`, `git commit`, or `git push`.
 - **Never restore or delete incremental test state.** Gate 4 rewrites `tests/mutation/incremental/incremental.json` (committed Stryker incremental state). Keep the regenerated file in the working tree through the acceptance gate and report it: do NOT run `git checkout -- tests/mutation/incremental/...`, `git restore`, `rm`, or copy an older blob over it. The diff is expected to be large; report it with `git diff --stat` instead of discarding it.
+
+## MemPalace
+
+Follow the session protocol in `AGENTS.md` § MemPalace (canonical wing `wing_project_goat-it-api`): query at start and write only when a durable learning was produced. The protocol never blocks a gate.
 
 ## Report format
 

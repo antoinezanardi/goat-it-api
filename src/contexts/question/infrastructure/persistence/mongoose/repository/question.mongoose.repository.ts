@@ -3,20 +3,20 @@ import { InjectModel } from "@nestjs/mongoose";
 import { Types } from "mongoose";
 import { shake } from "radashi";
 
-import { addArrayFilterIfNonEmpty, buildMongooseAggregationSortStages, getCrushedDataForMongoPatchUpdate, getDefinedFieldsForMongoArrayElementUpdate } from "@shared/infrastructure/persistence/mongoose/helpers/mongoose.helpers";
-import { buildIsFullyTranslatedForLocaleMatchCondition } from "@shared/infrastructure/persistence/mongoose/helpers/translation-completeness.mongoose.helpers";
+import { addArrayFilterIfNonEmpty, buildMongooseAggregationSortStages, getCrushedDataForMongoPatchUpdate, getDefinedFieldsForMongoArrayElementUpdate } from "@shared/infrastructure/persistence/mongoose/helpers/mongoose/mongoose.helpers";
+import { buildIsFullyTranslatedForLocaleMatchCondition } from "@shared/infrastructure/persistence/mongoose/helpers/translation-completeness/translation-completeness.mongoose.helpers";
 import { hasLimit } from "@shared/domain/rules/limit/limit.rules";
 
 import { QUESTION_THEME_USAGE_PERSISTENCE_FIELDS } from "@question/contracts/persistence/question.persistence.contracts.constants";
-import { shuffleArray } from "@question/infrastructure/persistence/mongoose/repository/helpers/array.helpers";
-import { buildIsApplicableForLocaleMatchCondition, buildQuestionAggregationFilterStages } from "@question/infrastructure/persistence/mongoose/repository/helpers/question-filter.mongoose.helpers";
+import { shuffleArray } from "@question/infrastructure/persistence/mongoose/repository/helpers/array/array.helpers";
+import { buildIsApplicableForLocaleMatchCondition, buildQuestionAggregationFilterStages } from "@question/infrastructure/persistence/mongoose/repository/helpers/question-filter/question-filter.mongoose.helpers";
 import {
   composeQuestionThemeAssignmentModificationFilter,
   composeQuestionThemeAssignmentPrimaryPromotionPipeline,
   composeQuestionThemeAssignmentPrimaryPushPipeline,
   composeQuestionThemeAssignmentPushFilter,
   composeQuestionThemeAssignmentRemovalFilter,
-} from "@question/infrastructure/persistence/mongoose/repository/helpers/question-theme-assignment.mongoose.helpers";
+} from "@question/infrastructure/persistence/mongoose/repository/helpers/question-theme-assignment/question-theme-assignment.mongoose.helpers";
 import { QUESTION_SEMANTIC_SORT_ORDERS, QUESTION_TRANSLATION_COMPLETENESS_FIELD_SPECS } from "@question/infrastructure/persistence/mongoose/constants/question.mongoose.constants";
 import { QUESTION_STATUS_ACTIVE, QUESTION_STATUS_ARCHIVED, QUESTION_STATUS_PENDING } from "@question/domain/constants/question.constants";
 import { findQuestionThemeAssignmentInQuestionByThemeId } from "@question/domain/rules/question.rules";

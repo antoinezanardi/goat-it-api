@@ -89,8 +89,8 @@ Evaluate all items at the end of implementation. Each applies only if its condit
 1. **Quality Gate**: Any code change → the orchestrator runs all 5 gate commands above through the gatekeeper.
 2. **Bruno Collection**: Endpoint added/changed/deleted → update `.bru` files in `configs/bruno/Goat It/` following naming convention `<scope>-<verb>-<resource>[-by-id].bru`. See `docs/bruno.md`.
 3. **Acceptance Test Scenarios**: API behavior changed → add/update Cucumber scenarios covering happy path and key error cases.
-4. **Schemas Package — Existing Export Modified**: DTO shape or domain constant already in `@goat-it/schemas` modified → bump **patch** version in `packages/schemas/package.json`. Moving a shape from `application/dto` to `contracts/dto` while keeping the exported symbol stable is not a breaking package change and does not require a bump.
-5. **Schemas Package — New Export Candidate**: New DTO shape/constant/value-object → **ask the user** whether to export. If yes: add re-export, update `package.json` exports + `tsdown.config.ts` entries, bump patch version.
+4. **Schemas Package — Existing Export Modified**: DTO shape, domain constant or any other export already in `@goat-it/schemas` modified → add a **patch** changeset with `pnpm changeset`; never edit `packages/schemas/package.json` `version` by hand. A manifest-only change to `packages/schemas/package.json` also needs a patch changeset, and so does any change that alters the packed tarball without adding or removing API. Moving a shape from `application/dto` to `contracts/dto` while keeping the exported symbol stable is not a breaking package change, but it still requires a patch changeset because the packed source maps change. See `docs/schemas-package.md`.
+5. **Schemas Package — New Export**: New DTO shape/constant/value-object, a new optional field, a new exported constant/value or a new testing faketory → add the re-export; for a **new subpath**, add the entry to the `tsdown.config.ts` entry object; a new export inside an existing entrypoint only needs the re-export; let the build regenerate `package.json` `exports`; add a **minor** changeset. A breaking change (removed or renamed export, removed value from a published list, optional field made required, incompatible type change) takes a **major** changeset instead, even while the package is on `0.x`. The changeset type records the decision; no per-change approval is required. See `docs/schemas-package.md`. Every string-union type exported by `@goat-it/schemas` ships with a matching `is<Concept>` runtime guard exported from the same entrypoint; guards accept `unknown`, match exactly and case-sensitively, and are covered by a spec. A union type already exported without a guard is completed in the same change.
 6. **GlobalExceptionFilter**: New domain error class → classify it: add a mapping when a specific 4xx status is required, otherwise record why it intentionally falls through to 500. See `docs/architecture.md` §7.4.
 7. **Faketories for New Types**: New entity/DTO/command/repository contract/published contract/Mongoose document → create faketory under `tests/shared/utils/faketories/` named `createFake<ConceptName>(<role>Overrides = {})` (the overrides parameter is role-named).
 8. **Mock Factories for New Ports**: New repository port or use case → create mock factory under `tests/unit/utils/mocks/` named `createMocked<What>(overrides)`.
@@ -111,7 +111,7 @@ Evaluate all items at the end of implementation. Each applies only if its condit
 - All functions must have explicit return types (`explicit-function-return-type`)
 - All class members must have explicit accessibility (`explicit-member-accessibility`)
 - Constructor injection parameters use `private readonly` shorthand
-- No enums — use `as const` objects with exported constant arrays (except for `ControllerPrefixes` enum in shared infrastructure which is used for route string building)
+- No enums — use `as const` literals or objects; a closed value list is an exported `UPPER_CASE` constant array
 - No `switch`/`case` — use polymorphism, object maps, or conditional chains
 - Ternaries for **value assignment only** — never for side effects
 - Boolean variables/properties must be prefixed: `is`, `has`, `can`, `should`, `was`, `were`, `are`, `does`, `did`, `must`
@@ -140,7 +140,7 @@ Evaluate all items at the end of implementation. Each applies only if its condit
 ### Source comments
 
 - Agents must not add explanatory comments, `TODO`/`FIXME` markers, section markers or commented-out code.
-- The only allowed source comments are JSDoc on the public logic surfaces defined in `docs/jsdoc.md`, the two-line lint-disable pair below, and inline comments inside an `@example` sample.
+- The only allowed source comments are JSDoc on the public logic surfaces defined in `docs/jsdoc.md`, the two-line lint-disable pair below, inline comments inside an `@example` sample, and the `Description:` / `Usage:` header owned by `scripts/README.md` on a script entry point.
 
 ### Documentation
 
@@ -219,6 +219,12 @@ Available skills: `brainstorming`, `context7`, `create-faketory`, `create-mock`,
 - **When writing acceptance tests** (including inside plans): always load the `write-acceptance-test` skill first and verify the result against the `.opencode/commands/lint-acceptance-tests.md` §4 checklist.
 - **When creating faketories/mocks**: load `create-faketory` / `create-mock`.
 
+## Agent sessions
+
+- **Hidden agents stay dispatchable.** An agent marked `hidden: true` in its frontmatter is omitted from the default list but remains available by name (see `.opencode/agents/`).
+- **Resume, don't restart.** When a subagent pauses for clarification (`NEEDS_PROBE`, `NEEDS_CONTEXT`, `BLOCKED`) or a follow-up decision (`DONE_WITH_CONCERNS`), resolve the request and resume the same session through its `sessionID` with the answer or evidence. Send only the missing answer, not the whole task again. A new dispatch is only for a new task: restarting loses the child's spec, task text, files read and partial work.
+- **Write probes belong to the orchestrator.** The plan-writer never writes outside `docs/superpowers/plans/**`; it returns a `NEEDS_PROBE` block, and the orchestrator runs the probe and resumes the session with the captured output.
+
 ## OpenCode commands (`.opencode/commands/`)
 
 Slash commands available in OpenCode sessions:
@@ -245,17 +251,21 @@ The GOAT audit ("Greatest Of All Time" × Goat It) is the repository-wide, evide
 
 - `docs/superpowers/`        – Agent workflow artifacts: `specs/` (design specs from brainstormer), `plans/` (implementation plans from writing-plans).
 - `docs/architecture.md`     – **Canonical** file placement, naming, dependency direction and companion rules. Read before any file change.
-- `docs/ci-cd.md`            – Branching, commits, hooks, pull requests, CI and deployment.
+- `docs/ci-cd.md`            – Branching, commits, hooks, pull requests, CI, environments and deployment.
 - `docs/scripts.md`          – Every `pnpm run` script, grouped by purpose, with internal entries marked.
-- `docs/operations.md`       – Health/readiness contract, container health check, graceful shutdown and post-deploy verification.
-- `docs/security.md`         – Security posture: authentication, validation, CORS, secrets, disclosure and known limitations.
-- `docs/dependencies.md`     – Scoped overrides, duplicate-major inventory and dependency-audit policy.
-- `docs/privacy.md`          – Data inventory, logging/telemetry PII policy, retention and legal posture.
+- `scripts/README.md`        – Script source layout, entry headers, fixture exemption and the `check:scripts` / `lint:shell` guards.
+- `docs/release.md`          – Step-by-step maintainer release checklist.
+- `docs/operations.md`       – Health/readiness contract, deployment runtime, release and rollback, failure modes and uptime monitoring.
+- `docs/security.md`         – Security posture: authentication, validation, CORS, secrets, disclosure policy and known limitations.
+- `docs/dependencies.md`     – Install-time supply-chain policy, scoped overrides, duplicate-major inventory and dependency-audit policy.
+- `docs/privacy.md`          – Data inventory, logging/telemetry PII policy, external processors, retention and legal posture.
 - `docs/domain-logic.md`     – Question and question-theme domain rules, invariants and error contracts.
 - `docs/performance.md`      – Indexing, query patterns, pagination and payload bounds.
 - `docs/i18n.md`             – `Accept-Language` pipeline, locales, fallback and translation completeness.
 - `docs/api-contract.md`     – HTTP surface, DTO/error conventions, Swagger, versioning and the published schemas package.
-- `docs/data-model.md`       – MongoDB collections, fields, indexes, references and migration posture.
+- `docs/schemas-package.md`  – `@goat-it/schemas` entrypoints, compatibility, changeset decisions, channels and size budgets.
+- `docs/data-model.md`       – MongoDB collections, fields, indexes, references, topology and migrations.
+- `docs/migrations.md`       – Versioned MongoDB migrations, release path and backup/rollback.
 - `docs/audits/`             – Gitignored GOAT audit reports and run directories. Never committed.
 - `docs/bruno.md`            – Bruno API collection setup.
 - `docs/jsdoc.md`            – JSDoc scope, concise-TSDoc style, examples and enforcement.
@@ -269,15 +279,21 @@ The `tests/**/README.md` files are short pointers to these guides.
 ## MemPalace (persistent project memory)
 
 The `mempalace` MCP server (`mempalace-mcp`, configured globally in
-`~/.config/opencode/opencode.json`) stores project context locally and replaces the former
-`@rvboris/opencode-mempalace` plugin, which no longer installs.
+`~/.config/opencode/opencode.json`) stores project context locally.
 
-OpenCode exposes each tool as `<server>_<tool>`, so these are callable as `mempalace_<tool>` (Code Mode: `tools.mempalace.<tool>`); the names below are the server-side tool names. The server is optional machine-local tooling, not a project dependency: it needs the `mempalace-mcp` executable on your `PATH` and a `mcp.servers.mempalace` entry (`{"type": "local", "command": ["mempalace-mcp"]}`) in your global OpenCode config. Without it the tools below are unavailable and this section does not apply.
+OpenCode exposes each MCP tool as `<server>_<tool>`. The server is registered as `mempalace` and its tools already carry the `mempalace_` prefix, so a server-side tool such as `mempalace_search` is called as `mempalace_mempalace_search` when OpenCode lists it as a direct tool, and as `tools.mempalace.mempalace_search` in Code Mode (the default). The protocol below uses the server-side names; apply the same mapping to each of them. The server is optional machine-local tooling, not a project dependency: it needs the `mempalace-mcp` executable on your `PATH` and a `mcp.servers.mempalace` entry (`{"type": "local", "command": ["mempalace-mcp"]}`) in your global OpenCode config.
 
-- Wing `wing_project_goat-it-api`; rooms `architecture`, `workflow`, `decisions`, `bugs`, `setup`.
-- Context: `mempalace_search` (`wing`, optional `room`, `query`); overview: `mempalace_status`.
-- Learnings: `mempalace_add_drawer` (`wing`, `room`, verbatim `content`); facts: `mempalace_kg_add`.
-- Session end: `mempalace_diary_write` (`agent_name`, `entry`, project `wing`).
+### Session protocol
+
+Every agent follows this protocol when the MemPalace tools are available. This section is the only source of the protocol; agent files reference it instead of restating the tools.
+
+- **Start**: call `mempalace_status` for the palace overview and a targeted `mempalace_search` on wing `wing_project_goat-it-api` for the task; use the relevant results. A single narrow lookup may skip the status call.
+- **During**: persist a durable decision, bug, convention or setup fact with `mempalace_add_drawer` (verbatim content); use `mempalace_kg_add` (subject, predicate, object) for structured relationships, but the session-start search covers drawers only, so also file a drawer copy of any fact the next session must recall. Do not file transient status or speculation.
+- **End**: call `mempalace_diary_write` with `agent_name` set to the agent, `wing` set to `wing_project_goat-it-api`, and `entry` set to a short summary of what was done, learned and left open. Required for every primary agent and for `plan-writer`, `implementer` and `final-reviewer`; `gatekeeper` and `docs-fetcher` write only when the session produced a durable learning.
+- **Availability**: when the tools are unavailable, skip the protocol silently and continue. Never block work, tests or gates, and never claim a write that was not made.
+- **Safety**: never store secrets, credentials, personal data or customer data; file project facts only.
+- **Wing**: `wing_project_goat-it-api` is the only canonical wing. Agent rooms are `architecture`, `workflow`, `decisions`, `bugs`, `setup` and `diary`; the code-index rooms declared in `mempalace.yaml` live in the same wing. `mempalace.yaml` is machine-local and gitignored: keep its `wing` field on the canonical wing, but this section is the tracked contract.
+- **Tools** (server-side names, mapped as above): `mempalace_status`; `mempalace_search` (`wing`, optional `room`, `query`); `mempalace_add_drawer` (`wing`, `room`, verbatim `content`); `mempalace_kg_add`; `mempalace_diary_write` (`agent_name`, `wing`, `entry`).
 
 ## Useful paths
 

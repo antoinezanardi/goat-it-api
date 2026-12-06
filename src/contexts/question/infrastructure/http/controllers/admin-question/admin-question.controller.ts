@@ -1,12 +1,13 @@
 import { Body, Controller, Delete, Get, HttpStatus, Param, Patch, Post, Query } from "@nestjs/common";
-import { ApiOperation } from "@nestjs/swagger";
+import { ApiOperation, ApiSecurity } from "@nestjs/swagger";
 import { ZodResponse } from "nestjs-zod";
 
 import { AdminAuth } from "@src/infrastructure/api/auth/providers/decorators/admin-auth/admin-auth.decorator";
-import { SWAGGER_TAGS } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
+import { SWAGGER_API_KEY_SCHEME_NAME, SWAGGER_TAGS } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
+import { ApiCommonErrorResponses, ApiConflictErrorResponse, ApiNotFoundErrorResponse } from "@src/infrastructure/api/server/swagger/decorators/api-error-responses/api-error-responses.decorator";
 
 import { createFindAllOptionsFromQueryDto } from "@shared/application/mappers/find-all-query-dto/find-all-query-dto.mappers";
-import { ControllerPrefixes } from "@shared/infrastructure/http/controllers/controllers.enums";
+import { CONTROLLER_PREFIX_ADMIN } from "@shared/infrastructure/http/constants/controller-prefixes.constants";
 import { MongoIdPipe } from "@shared/infrastructure/http/pipes/mongo/mongo-id/mongo-id.pipe";
 
 import { QUESTION_ROUTE_PREFIX } from "@question/infrastructure/http/controllers/question/constants/question.constants";
@@ -33,8 +34,10 @@ import { FindQuestionsUseCase } from "@question/application/use-cases/find-quest
 import type { AdminQuestionDto } from "@question/application/dto/admin-question/admin-question.dto.shape";
 import type { QuestionStatsDto } from "@question/application/dto/question-stats/question-stats.dto.shape";
 
+@ApiSecurity(SWAGGER_API_KEY_SCHEME_NAME)
+@ApiCommonErrorResponses()
 @AdminAuth()
-@Controller(`${ControllerPrefixes.ADMIN}/${QUESTION_ROUTE_PREFIX}`)
+@Controller(`${CONTROLLER_PREFIX_ADMIN}/${QUESTION_ROUTE_PREFIX}`)
 export class AdminQuestionController {
   public constructor(
     private readonly findQuestionsUseCase: FindQuestionsUseCase,
@@ -94,6 +97,7 @@ export class AdminQuestionController {
     summary: "Get question by ID for backend administration",
     description: "Get a specific question by its unique identifier with detailed structure for backend administration.",
   })
+  @ApiNotFoundErrorResponse()
   @ZodResponse({
     status: HttpStatus.OK,
     type: AdminQuestionNestZodDto,
@@ -113,6 +117,7 @@ export class AdminQuestionController {
     summary: "Create a new question for backend administration",
     description: "Create a new question in the database with the provided details for backend administration.",
   })
+  @ApiNotFoundErrorResponse()
   @ZodResponse({
     status: HttpStatus.CREATED,
     type: AdminQuestionNestZodDto,
@@ -133,6 +138,7 @@ export class AdminQuestionController {
     summary: "Modify a question",
     description: "Partially modify a question's fields. Only provided fields are updated. Content fields support deep merge at the locale level.",
   })
+  @ApiNotFoundErrorResponse()
   @ZodResponse({
     status: HttpStatus.OK,
     type: AdminQuestionNestZodDto,
@@ -156,6 +162,7 @@ export class AdminQuestionController {
     summary: "Archive a question",
     description: `Archive a specific question by its unique identifier. Returns the archived question with detailed structure for backend administration. An already archived question cannot be archived again.`,
   })
+  @ApiNotFoundErrorResponse()
   @ZodResponse({
     status: HttpStatus.OK,
     type: AdminQuestionNestZodDto,
@@ -175,6 +182,8 @@ export class AdminQuestionController {
     summary: "Assign a theme to a question",
     description: `Assign a specific theme to a question by its unique identifier. Returns the updated question with detailed structure for backend administration.`,
   })
+  @ApiNotFoundErrorResponse()
+  @ApiConflictErrorResponse()
   @ZodResponse({
     status: HttpStatus.CREATED,
     type: AdminQuestionNestZodDto,
@@ -198,6 +207,7 @@ export class AdminQuestionController {
     summary: "Remove a theme from a question",
     description: `Remove a specific theme from a question by its unique identifier. Returns the updated question with detailed structure for backend administration.`,
   })
+  @ApiNotFoundErrorResponse()
   @ZodResponse({
     status: HttpStatus.OK,
     type: AdminQuestionNestZodDto,
@@ -223,6 +233,7 @@ export class AdminQuestionController {
     summary: "Modify a theme assignment on a question",
     description: `Modify a specific theme assignment on a question. Can change isPrimary and isHint flags. Setting isPrimary to true will automatically demote the current primary theme.`,
   })
+  @ApiNotFoundErrorResponse()
   @ZodResponse({
     status: HttpStatus.OK,
     type: AdminQuestionNestZodDto,

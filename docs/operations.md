@@ -1,7 +1,43 @@
 # Operations
 
-Operational contract for health checking, deployment verification, container shutdown, error tracking and uptime monitoring of the Goat It API.
-Architecture and file placement are owned by [Architecture](architecture.md); CI, deployment jobs and repository variables are owned by [CI/CD](ci-cd.md).
+The operational contract for health checking, deployment runtime, release and rollback, container shutdown, error tracking, failure modes and uptime monitoring.
+
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Health endpoint](#health-endpoint)
+- [Response headers and caching](#response-headers-and-caching)
+- [Rate limiting](#rate-limiting)
+- [Proxy trust and client identity](#proxy-trust-and-client-identity)
+- [Container health check](#container-health-check)
+- [Graceful shutdown](#graceful-shutdown)
+- [Request, response and database time bounds](#request-response-and-database-time-bounds)
+- [Database index builds](#database-index-builds)
+- [Database migrations at deploy](#database-migrations-at-deploy)
+- [Deployment runtime](#deployment-runtime)
+- [Post-deploy smoke verification](#post-deploy-smoke-verification)
+- [Release and rollback](#release-and-rollback)
+- [External uptime monitoring](#external-uptime-monitoring)
+- [Error tracking](#error-tracking)
+- [Failure-mode and detection matrix](#failure-mode-and-detection-matrix)
+- [Out of scope](#out-of-scope)
+- [GOAT audit decisions](#goat-audit-decisions)
+
+## Audience
+
+Maintainers and on-call operators.
+
+## Related guides
+
+- [architecture.md](architecture.md) — placement and layer rules.
+- [ci-cd.md](ci-cd.md) — CI jobs, environments and repository variables.
+- [security.md](security.md) — application controls and headers.
+- [data-model.md](data-model.md) — MongoDB topology and bounds.
+- [migrations.md](migrations.md) — versioned migrations, release path and backup/rollback.
+- [privacy.md](privacy.md) — external processors and retention.
+
+The host runtime, secret storage and the full deployment runbook are owned by the private `goat-it-infra` repository (maintainer access only).
 
 ## Health endpoint
 
@@ -9,7 +45,7 @@ Architecture and file placement are owned by [Architecture](architecture.md); CI
 
 | Endpoint       | Meaning                                                                                                       | Success                                  | Failure                    |
 |----------------|---------------------------------------------------------------------------------------------------------------|------------------------------------------|----------------------------|
-| `GET /health`  | Readiness: the process answers **and** its MongoDB connection and Swagger documentation endpoint are reachable. | `200` with the `AppHealthDto` body.       | `503` with a generic error. |
+| `GET /health`  | Readiness: the process answers **and** its MongoDB connection is reachable; the Swagger documentation endpoint is also checked when `SWAGGER_ENABLED=true`. | `200` with the `AppHealthDto` body.       | `503` with a generic error. |
 | `HEAD /health` | Same readiness check as `GET`, without a response body.                                                        | `200`, same headers as `GET`, no body.    | `503`, same headers as `GET`, no body. |
 
 - Fastify 5 exposes HEAD routes for GET handlers by default (`exposeHeadRoutes: true`), and NestJS runs the same handler. `HEAD /health` therefore performs the same checks and returns the same status and application headers as `GET`, with no body.
@@ -22,15 +58,15 @@ Architecture and file placement are owned by [Architecture](architecture.md); CI
 | Check                   | Mechanism                                                                                                                        | Meaning                                                                                                                |
 |-------------------------|----------------------------------------------------------------------------------------------------------------------------------|------------------------------------------------------------------------------------------------------------------------|
 | MongoDB                 | Terminus `MongooseHealthIndicator.pingCheck("mongoose")`                                                                         | The application can reach the database configured through `MONGODB_HOST`, `MONGODB_PORT` and `MONGODB_DATABASE`.       |
-| Swagger documentation   | Terminus `FetchHealthIndicator.pingCheck("goat-it-docs", <local docs URL>).withTimeout(1000)`                                    | The same process serves the Swagger module at `/docs`. This is a same-process HTTP call, not an external dependency.   |
+| Swagger documentation   | Terminus `FetchHealthIndicator.pingCheck("goat-it-docs", <local docs URL>).withTimeout(1000)`                                    | When `SWAGGER_ENABLED=true`, the same process serves the Swagger module at `/docs`; the probe is omitted when the flag is false. This is a same-process HTTP call, not an external dependency.   |
 
-Both probes are bounded so a stalled dependency cannot hang the readiness call: Terminus bounds the MongoDB ping to a default 1000 ms timeout, and the documentation probe applies `withTimeout(DOCS_ENDPOINT_HEALTH_CHECK_TIMEOUT_MS)` to its `FetchHealthIndicator` attempt, which aborts the in-flight native `fetch` after 1000 ms (`file:src/infrastructure/api/health/constants/health.constants.ts`). A `/docs` handler that stalls or drip-feeds its body therefore becomes a `503` after about one second instead of blocking `/health`.
+The MongoDB probe, and the documentation probe when enabled, are bounded so a stalled dependency cannot hang the readiness call: Terminus bounds the MongoDB ping to a default 1000 ms timeout, and the documentation probe applies `withTimeout(DOCS_ENDPOINT_HEALTH_CHECK_TIMEOUT_MS)` to its `FetchHealthIndicator` attempt, which aborts the in-flight native `fetch` after 1000 ms (`file:src/infrastructure/api/health/constants/health.constants.ts`). A `/docs` handler that stalls or drip-feeds its body therefore becomes a `503` after about one second instead of blocking `/health`.
 
 Not checked: disk, memory, CPU, queues, external services, authentication configuration, migrations and data integrity. Add a check only when it represents a real dependency the process cannot serve without.
 
 ### Status contract
 
-- `200`: the aggregated status is `ok` or `degraded`. The body is the `AppHealthDto` shape with per-component details.
+- `200`: the aggregated status is `ok` or `degraded`. The body is the `AppHealthDto` shape with per-component details; `goat-it-docs` is present only when `SWAGGER_ENABLED=true`.
 - `503`: the aggregated status is `error` or `shutting_down`. The body is generic and never contains MongoDB or documentation error text, URLs, stack traces, connection strings or component details:
 
   ```json
@@ -50,10 +86,10 @@ Every application response carries the security-header matrix and `Cache-Control
 
 - a reverse proxy, a CDN or a corporate intermediary must forward these headers and must not cache an API response; do not enable a caching layer until a caching design lands;
 - the only cacheable responses are the game assets under `/public/`, which keep `Cache-Control: public, max-age=0`, `ETag` and `Last-Modified` so a client revalidates instead of re-downloading; do not expect a positive `max-age` or `immutable` there;
-- a missing asset (`/public/unknown`), a Swagger asset under `/docs/**` and every error answer `no-store`;
-- the low-level `408` is written by the connection handler before the application hooks, so it carries no security, cache or `Permissions-Policy` header, and a router-level `400`/`414` keeps the NestJS security headers but carries no `Permissions-Policy`, no `Cache-Control` and no `Vary`; never use either to verify the policy. The request-identifier header follows the same rule: application-managed responses carry `X-Request-Id`, while the low-level `408` and a router-level `400`/`414` may lack it — never verify the ID contract through those paths.
+- a missing asset (`/public/unknown`), a Swagger asset under `/docs/**` (when Swagger is enabled) and every error answer `no-store`;
+- a low-level `400`/`408`/`431` is written before the application hooks; the Fastify client-error handler applies the same baseline security and cache headers to it. A router-level `400`/`414` is answered through `frameworkErrors`, which also applies the baseline headers and the cache policy. The request-identifier header remains application-managed only: those transport paths may lack `X-Request-Id` — never verify the ID contract through them.
 
-A deployed `GET /health` answer carries `strict-transport-security: max-age=31536000`, `cache-control: no-store` and `vary: Accept-Language`; a game asset under `/public/` instead carries `cache-control: public, max-age=0` with `etag` and `last-modified`. Verify those headers on an application-managed response, never through the low-level `408` or a router-level `400`/`414`.
+A deployed `GET /health` answer carries `strict-transport-security: max-age=31536000`, `cache-control: no-store` and `vary: Accept-Language`; a game asset under `/public/` instead carries `cache-control: public, max-age=0` with `etag` and `last-modified`. Those header values are present on transport-level error responses too; only the `X-Request-Id` contract stays application-managed.
 
 ## Rate limiting
 
@@ -84,7 +120,7 @@ The limiter keys on Fastify's resolved client address, so any reverse proxy in f
 - The schema accepts exactly one address or CIDR block; comma-separated lists, `true`/`false`, hop counts and malformed values abort startup (`file:src/infrastructure/api/config/schemas/env.schema.ts`). Configure the **observed** peer, never the shared Docker subnet: a trusted subnet lets any container on it choose its own bucket.
 - Overwriting `X-Forwarded-For` discards a client-supplied prefix before Fastify reads the chain. `X-Forwarded-Proto` keeps describing the TLS-facing scheme; no application code consumes `request.protocol` today.
 - The peer address changes when the external Docker network is recreated. Re-observe it and update the remote variable before blaming the limiter for merged buckets.
-- `web-game` and `web-admin` use Docker service-name networking and therefore share one bucket per container IP. Measure their aggregate request rate and set a deliberate budget: raising the global limits also raises the external-client ceiling.
+- The internal web services use Docker service-name networking and therefore share one bucket per container IP. Measure their aggregate request rate and set a deliberate budget: raising the global limits also raises the external-client ceiling.
 Bucket separation is asserted by the `@rate-limit-429` acceptance scenario, which forwards two distinct client addresses through the trusted loopback peer. The published port must stay bound to loopback, so it must not answer from a remote host.
 
 ## Container health check
@@ -97,7 +133,7 @@ GET http://127.0.0.1:${SERVER_PORT}/
 
 The probe targets the IPv4 loopback because the server binds `0.0.0.0`; Alpine resolves `localhost` to `::1` first, which the IPv4 listener does not accept.
 
-This is intentionally **liveness**, not readiness: the container becomes unhealthy only when the Node process stops answering. A MongoDB or Swagger outage does not mark the container unhealthy and does not trigger a restart on platforms that restart unhealthy containers. `/health` remains the readiness probe for load balancers, orchestrators and external monitors.
+This is intentionally **liveness**, not readiness: the container becomes unhealthy only when the Node process stops answering. A MongoDB outage, or a Swagger outage when the documentation probe is enabled, does not mark the container unhealthy and does not trigger a restart on platforms that restart unhealthy containers. `/health` remains the readiness probe for load balancers, orchestrators and external monitors.
 
 If dependency-based restarts are preferred over keeping a healthy process alive during a database outage, point `HEALTHCHECK` at `/health` and accept that MongoDB downtime restarts the API. Never point a container liveness probe at `/health` while relying on that endpoint for readiness monitoring.
 
@@ -105,63 +141,111 @@ If dependency-based restarts are preferred over keeping a healthy process alive 
 
 `src/infrastructure/api/server/server.ts` calls `app.enableShutdownHooks()`. On `SIGTERM`/`SIGINT`, Nest runs application-shutdown hooks; `@nestjs/mongoose` closes the MongoDB connection as part of that lifecycle.
 
-Docker sends `SIGTERM` and waits for the container to exit before sending `SIGKILL`. The Linux default stop grace period is 10 seconds. If the deployment runtime needs more time, set it outside this repository, for example `stop_grace_period: 30s` in Compose or `docker stop --time 30 <container>`. `HEALTHCHECK` and `STOPSIGNAL` do not configure the stop grace period.
+Docker sends `SIGTERM` and waits for the container to exit before sending `SIGKILL`. The Linux default stop grace period is 10 seconds. The deployment sets `stop_grace_period: 30s` for the API in the private `goat-it-infra` Compose stack; `HEALTHCHECK` and `STOPSIGNAL` do not configure the stop grace period.
 
 The production image carries its own init: `ENTRYPOINT [ "/sbin/tini", "--" ]` makes `tini` PID 1 and runs `node` as its child, so `SIGTERM` is forwarded to Node and any process re-parented to PID 1 (healthcheck probes, `docker exec` shells, a future child process) is reaped instead of accumulating as a zombie. Do **not** add `docker run --init` or `init: true` in front of this image: Docker's `docker-init` is itself tini, so both together nest two inits and make the inner one log a reaper warning on every start. `STOPSIGNAL` is the Docker default `SIGTERM`, declared explicitly in the `Dockerfile`. The image pins `tini` to the Alpine package version (`tini=0.19.0-r3`); Renovate keeps that pin current.
 
-## Request, handler and database time bounds
+## Request, response and database time bounds
 
 The HTTP server and the database connection carry explicit bounds. Every value is fixed in code — there is no environment variable for it.
 
 | Bound | Value | Source | Failure behaviour |
 |---|---:|---|---|
 | Request body size (`bodyLimit`) | 512 KiB (524,288 bytes) | `file:src/infrastructure/api/server/fastify/constants/fastify.constants.ts` | `413` `{ "statusCode": 413, "message": "Request body is too large", "error": "Payload Too Large" }` before the payload is buffered |
-| Request receipt (`requestTimeout`, both Fastify and Node) | 30 s | same | Fastify's default `clientErrorHandler` writes `408` `{ "statusCode": 408, "message": "Client Timeout", "error": "Request Timeout" }` over the raw socket and destroys it before Nest's filter runs |
+| Request receipt (`requestTimeout`, both Fastify and Node) | 30 s | same | the custom `clientErrorHandler` writes a `408` `{ "statusCode": 408, "message": "Client Timeout", "error": "Request Timeout" }` over the raw socket with the baseline security and cache headers, before Nest's filter runs |
 | Header receipt (`headersTimeout`) | 30 s | same | same `408` |
 | Connection expiry check (`connectionsCheckingInterval`) | 5 s | same | Node re-evaluates incomplete requests every 5 s, so the effective receive deadline is about 30–35 s |
-| Routed handler duration (`handlerTimeout`) | 15 s | same | `503` `{ "statusCode": 503, "message": "Request timed out", "error": "Service Unavailable" }`; Fastify aborts cooperatively, so in-flight database work is not cancelled. Bounds requests without a body only (see below). |
-| MongoDB established-socket inactivity (`socketTimeoutMS`) | 10 s | `file:src/infrastructure/database/constants/database.constants.ts` | The driver raises `MongoNetworkTimeoutError`. The client gets the sanitized `500` when the error reaches the handler; retryable operations retry once with a fresh 10 s inactivity timer, so a GET can outlast the 15 s handler deadline and answer `503` first. A body-bearing request is not bounded by that deadline (see below). |
+| Response deadline (root `onRequest` timer) | 15 s | `file:src/infrastructure/api/server/fastify/helpers/response-deadline/response-deadline.helpers.ts` | `503` `{ "statusCode": 503, "message": "Request timed out", "error": "Service Unavailable" }`; the response is bounded for every route, including body-bearing writes. In-flight database work is not cancelled. |
+| MongoDB established-socket inactivity (`socketTimeoutMS`) | 10 s | `file:src/infrastructure/database/constants/database.constants.ts` | The driver raises `MongoNetworkTimeoutError`. The client gets the sanitized `500` when the error reaches the handler; retryable operations retry once with a fresh 10 s inactivity timer, so a GET can outlast the 15 s response deadline and answer `503` first. |
 | MongoDB model-operation buffering (`bufferCommands`) | disabled | `file:src/infrastructure/database/providers/database.service.ts` | A query or write issued while MongoDB is unavailable fails within the 5-second `serverSelectionTimeoutMS` with the sanitized `500` when the driver cannot select a server, instead of waiting up to the Mongoose default buffering window. An operation sent on a socket the driver still considers usable waits up to `socketTimeoutMS`, and a retryable read may start another server-selection window; `/health` answers `503` in about one second. |
 
-- The 408 comes from Fastify's low-level connection handler, so it carries no application response headers — no security header, no `Cache-Control`, no `Vary` and no `Permissions-Policy` — and no application log context. It is not produced by `GlobalExceptionFilter`. A router-level `400`/`414` answer is different: it keeps the NestJS security headers but carries no `Permissions-Policy`, no `Cache-Control` and no `Vary`. `X-Request-Id` is missing there too, for the same reason.
-- The 15-second handler timeout answers a sanitized 503 but does not guarantee cancellation of the underlying work. It only bounds requests without a body: on Node 16+, `http.IncomingMessage` emits `close` when the request is complete (body received), and Fastify clears its handler timer on that event, so a POST/PATCH request runs without this deadline.
+- The `400`/`408`/`431` raw client errors come from Fastify's connection handler, so they have no application log context and no `X-Request-Id`; they do carry the baseline security headers and the cache policy through the custom `clientErrorHandler`. A router-level `400`/`414` answer goes through `frameworkErrors` with the same header policy, but also lacks `X-Request-Id`.
+- The 15-second response deadline answers a sanitized 503 but does not guarantee cancellation of the underlying work; the handler and its database operation may still complete after the client already received the 503.
 - The 10-second `socketTimeoutMS` is an inactivity bound on an established socket, not a total query deadline: a command with ongoing socket activity can outlast it.
 - Model-operation buffering is disabled (`bufferCommands: false` in `src/infrastructure/database/providers/database.service.ts`). During a MongoDB outage a business query or write fails within the 5-second `serverSelectionTimeoutMS` with the sanitized `500` when the driver cannot select a server, instead of waiting up to the Mongoose default buffering window; an operation sent on a socket the driver still considers usable waits up to `socketTimeoutMS`, and a retryable read may start another server-selection window. The same process still answers `/health` with `503` in about one second, and the container health check stays green because it probes liveness (`GET /`) rather than readiness. A write that fails before dispatch, such as a server-selection timeout, was not applied. A write that fails after dispatch, such as a socket timeout or a network error, may have been applied without an acknowledgement, so its outcome is unknown and must be reconciled before resending; on this single-node deployment the driver does not retry writes automatically.
-- Timeout paths are not asserted by long acceptance scenarios (the harness has no deterministic stall fixture); the configured values and the response mappings are pinned by unit specs.
+- The response deadline is pinned by a real-HTTP integration test that completes a POST body before delaying the handler; the acceptance harness has no deterministic stall fixture, so the configured values and response mapping are covered by unit and integration specs.
 
 ## Database index builds
 
-Both context schemas enable `autoIndex` through `DEFAULT_MONGOOSE_SCHEMA_OPTIONS` (`src/shared/infrastructure/persistence/mongoose/constants/mongoose.constants.ts`), so Mongoose builds any missing index when the application starts. There is no migration tooling.
+Both context schemas enable `autoIndex` through `DEFAULT_MONGOOSE_SCHEMA_OPTIONS` (`src/shared/infrastructure/persistence/mongoose/constants/mongoose.constants.ts`), so Mongoose builds any missing index when the application starts. Versioned migrations own data backfills, index drops/renames and large builds that must not run at startup; the procedure is in [migrations.md](migrations.md).
 
-- An index change ships with the deployment that needs it. A large build can consume database resources and delay the first fully indexed queries; schedule it with the release window and watch the deployment.
+- An ordinary index ships in the schema and is built at startup. A migration that creates an index uses the exact schema key and name.
+- A large build can consume database resources and delay the first fully indexed queries; schedule it with the release window and watch the deployment.
 - A failed build does not crash the process: Mongoose reports it as an `index` event on the model and the app keeps serving without that index, so the `getIndexes()` check below is mandatory after any deploy that changes an index, not optional.
-- Mongoose never drops an index. Removing a declaration leaves the existing index in place; drop the superseded index manually only after its replacement has been built.
+- Mongoose never drops an index. A superseded index is dropped by a versioned migration or a documented manual step.
 - Confirm the result with `db.questions.getIndexes()` / `db.question_themes.getIndexes()`; the expected declarations are recorded in [data-model.md](data-model.md#indexes) and [performance.md](performance.md#indexing-policy-and-current-indexes).
+
+## Database migrations at deploy
+
+The API image contains `migrate-mongo`, `configs/migrations/migrate-mongo.config.mjs` and `migrations/`. The host runtime and Compose stacks are owned by the private `goat-it-infra` repository; its deploy scripts apply pending migrations as a one-shot step before the API is recreated ([infra #13](https://github.com/antoinezanardi/goat-it-infra/issues/13)).
+
+- The step runs `scripts/backup-mongodb.sh <environment>` first; a failed backup stops the deploy.
+- It runs `migrate-mongo status` (the read-only preview) then `migrate-mongo up` in a one-off container built from the target API image, on the same Compose network, with the `api` service environment.
+- The API container is recreated only after the migration exits 0. A failed migration leaves the previous API running.
+- Staging runs the same image and step against the preproduction database first; a broken migration fails preproduction before production.
+- There is no automatic rollback. Forward-fix or restore the verified backup; the procedure is in [migrations.md](migrations.md#failure-and-rollback).
+
+## Deployment runtime
+
+The host runtime is owned by the private `goat-it-infra` repository (maintainer access only). This public guide documents the contract the API depends on; the private repository holds the Compose files, host environment files, deploy scripts and full runbook.
+
+- Production and preproduction each run the API, MongoDB, the web-admin and the web-game in separate Compose stacks.
+- The API image is `antoinezanardi/goat-it-api:<tag>`: production deploys a release tag and `latest`, preproduction deploys `develop`.
+- Every service uses `restart: unless-stopped`, so Docker starts the stacks after a host reboot. The API allows 30 seconds to stop; `HEALTHCHECK` and `STOPSIGNAL` do not configure that period.
+- Secrets are injected at deploy time from host environment files and are never baked into the image or stored in this repository.
+- MongoDB is a single node with no published port, reachable only on the Compose network; [data-model.md § Connection and bootstrap](data-model.md#connection-and-bootstrap) records the failover posture.
+- The private repository also owns MongoDB backups and restores and the deploy history.
+
+The legacy hand-managed stack is being retired. Do not add new secrets or configuration to it; the private repository is the target runtime.
 
 ## Post-deploy smoke verification
 
-The staging and production workflows run the `health-check` composite action as a separate step after the SSH deploy step. The action executes `scripts/post-deploy-health-check.sh` against the `PREPRODUCTION_API_URL` or `PRODUCTION_API_URL` variable, read from the matching `Docker Image Staging` / `Docker Image Production` GitHub environment when it is defined there:
+The staging and production workflows run the `health-check` composite action as a separate step after the SSH deploy step. The action executes `scripts/deploy/post-deploy-health-check.sh` against the `PREPRODUCTION_API_URL` or `PRODUCTION_API_URL` variable, read from the matching `Docker Image Staging` / `Docker Image Production` GitHub environment when it is defined there:
 
 - 5 attempts, 5 seconds apart, with a 3-second request timeout each;
 - only HTTP `200` passes; every other status, timeout or connection error keeps retrying;
 - after the last failed attempt the step exits non-zero and fails the deployment job.
 
-The probe targets the root liveness URL (`GET /`). It proves that the deployed process answers. It does **not** prove MongoDB readiness (use `/health` for that), does not verify a build SHA and does not roll back. The API URL variables must be set to the public base URL of each environment.
+The probe targets the root liveness URL (`GET /`). It proves that the deployed process answers. It does **not** prove MongoDB readiness (use `/health` for that), does not verify a build SHA and does not roll back automatically; the manual procedure is in [Release and rollback](#release-and-rollback). The API URL variables must be set to the public base URL of each environment. When `SWAGGER_ENABLED` is unset (the deployment default), verify manually or externally that `GET /docs` and `GET /docs-json` answer `404` and that `GET /health` answers `200` with only the `mongoose` detail. A deployment that deliberately enables Swagger logs the public-exposure warning at boot (`src/infrastructure/api/server/server.ts`); keep the flag unset unless that exposure is intended. The SSH update step above is the legacy transitional path; the host deployment and rollback are owned by the private `goat-it-infra` repository.
+
+## Release and rollback
+
+The release workflow publishes the API image; the host deployment and rollback are owned by the private `goat-it-infra` repository. Prefer a release tag over the mutable `latest` or `develop` tag: a rollback to a mutable tag cannot restore what ran before.
+
+### Release path
+
+1. Merge the release pull request; semantic-release creates the Git tag and GitHub release.
+2. The production workflow publishes `antoinezanardi/goat-it-api:<release-tag>` and `:latest`; the staging workflow publishes `:develop`.
+3. The target infrastructure runtime deploys the chosen tag and probes `/health`. Until the cutover, the legacy workflow deploys the mutable `develop`/`latest` tags and its post-deploy gate probes only liveness `GET /`.
+4. Verify `GET /` (liveness), `GET /health` (readiness and MongoDB), the root metadata version and the deploy-history entry recorded by the private runbook (maintainer-visible).
+
+### Manual rollback
+
+Use the private `goat-it-infra` runbook to redeploy the previous release tag. Find the previous tag in the GitHub releases or the Docker Hub tags; the legacy update path does not record the deployed tag. Do not run the workflow that deploys `latest` until a fixed release exists.
+
+### Verification after rollback
+
+- `GET /` answers `200` with the expected metadata version.
+- `GET /health` answers `200` with `"status":"ok"` and `mongoose` up; a `503` means readiness is still failing.
+- The container is healthy and the deployed image ID matches the intended tag in `docker inspect`.
+- Record the recovered tag and the reason in the incident or release notes.
+
+Automatic rollback on a failed post-deploy gate is not implemented ([#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408)); the post-deploy probe itself does not roll back.
 
 ## External uptime monitoring
 
-The repository does not provision an uptime monitor. If one is configured outside the repository, use the readiness endpoint and a short cadence:
+UptimeRobot monitors the API readiness endpoint in both environments. The monitor is external and is not provisioned by this repository; its inventory is:
 
-| Environment  | Method          | URL                                | Expected result                                        | Suggested cadence |
-|--------------|-----------------|------------------------------------|--------------------------------------------------------|-------------------|
-| Production   | GET, keyword    | `<production-base-url>/health`    | HTTP `200` and body contains `"status":"ok"`           | 5 minutes         |
-| Staging      | GET, keyword    | `<staging-base-url>/health`       | HTTP `200` and body contains `"status":"ok"`           | 5 minutes         |
+| Environment | Method       | URL                                 | Expected result                             | Cadence   | Alert destination |
+|-------------|--------------|-------------------------------------|---------------------------------------------|-----------|-------------------|
+| Production  | GET, keyword | `https://api.goat-it.fr/health`     | HTTP `200` and body contains `"status":"ok"` | 5 minutes | Maintainer email  |
+| Staging     | GET, keyword | `https://api.staging.goat-it.fr/health` | HTTP `200` and body contains `"status":"ok"` | 5 minutes | Maintainer email  |
 
-Do not point an external liveness monitor at `/health` while the container health check uses `/`; keep the two signals separate and alert on readiness when dependency availability matters.
+The monitor checks readiness, so a MongoDB outage that turns `/health` into `503` or removes the keyword raises the alert. It does not replace the container liveness probe (`GET /`) or the Sentry 5xx alert. A 5-minute cadence bounds detection to about five minutes; a shorter cadence is a monitor setting, not a repository variable.
 
 ## Error tracking
 
-Unexpected server errors and process-level crashes are reported to a Sentry SaaS project through the Sentry SDK (`@sentry/nestjs`), initialized once by `initializeSentry()` (`src/infrastructure/api/observability/sentry/helpers/sentry.helpers.ts`) as the first statement of `bootstrap()` (`src/infrastructure/api/server/server.ts`). The HTTP response contract is unchanged: the filter answers the shared generic `500` body with `statusCode`, `message` and `error`.
+Unexpected server errors and process-level crashes are reported to a Sentry SaaS project through the Sentry SDK (`@sentry/nestjs`), initialized once by `initializeSentry()` (`src/infrastructure/api/observability/sentry/helpers/sentry/sentry.helpers.ts`) as the first statement of `bootstrap()` (`src/infrastructure/api/server/server.ts`). The HTTP response contract is unchanged: the filter answers the shared generic `500` body with `statusCode`, `message` and `error`.
 
 - Only the generic-500 path is reported: unknown exceptions and `ZodSerializationException` raised by the response interceptor. Mapped 4xx domain errors, other explicit `HttpException`s (including the health `503` and the throttler `429`) and Fastify-mapped responses never reach the tracker.
 - The event carries the error class, the matched Fastify route template, the request method, the `500` status tag and stack frames reduced to file, function, line, column and in-app flag. The error value is always `[REDACTED]`; the full stack message header is dropped, and frames are dropped when the exception message spans several lines.
@@ -187,9 +271,26 @@ The rows above cover the tracker only.
 
 Before deploying either environment, the Sentry project administrator must provision the project and its DSN, choose the Sentry data region, review the DPA and retention terms (then record them in `docs/privacy.md`), inject `SENTRY_DSN`, `SENTRY_ENVIRONMENT` (`staging` or `production`) and `SENTRY_DISABLED=false` into the host environment, and configure a production 5xx spike alert with its threshold and notification destination. The alert threshold and the channel are project-owned settings, not repository variables.
 
+## Failure-mode and detection matrix
+
+The matrix covers the dependency and runtime failures that change the API's observable behaviour. A missing detector is named explicitly instead of implying coverage.
+
+| Failure mode | API behaviour | Container health | Detection signal |
+|---|---|---|---|
+| MongoDB unavailable | `/health` answers `503` (mongoose down). When no server is selectable, a data route answers the sanitized `500` within the 5-second server-selection window; when the driver still holds an established socket, the operation waits up to the 10-second socket timeout and may answer the 15-second response deadline `503` first. | Healthy: the container probe targets liveness `GET /` | UptimeRobot email alert on `/health`; the `503` is not sent to Sentry |
+| MongoDB slow or degraded | `/health` may stay `200` while the ping succeeds; data routes can fail on `socketTimeoutMS` or the 15-second response deadline | Healthy | Sentry 500 events; no latency alert today (numeric SLOs out of scope, [#1407](https://github.com/antoinezanardi/goat-it-api/issues/1407)) |
+| Migration fails during deploy | The one-shot migration step exits non-zero; the API is not recreated and the old API keeps serving | Healthy: the previous container keeps running | The deploy job fails; `deploy-history.log` and `migration_changelog` show the last applied file; fix the migration, release, re-run, or restore the verified backup for destructive changes |
+| Swagger documentation probe stalled (only when `SWAGGER_ENABLED=true`) | `/health` answers `503` after the 1-second documentation timeout; production leaves the flag unset | Healthy | UptimeRobot email alert on `/health`; the probe is absent when Swagger is disabled |
+| Process crash or kill | The in-flight request fails; Docker restarts the API because the restart policy is `unless-stopped` | Briefly unhealthy, then healthy | An uncaught exception produces a Sentry event. A `SIGKILL` produces none, and a restart between two UptimeRobot checks can go unnoticed; the `docker inspect` restart count is available for manual inspection only, not as an alert. |
+| Host failure or reboot | Every endpoint is unreachable until Docker and the stacks restart; `unless-stopped` brings the containers back after boot | None while the host is down | UptimeRobot email alert; no API-side signal |
+| Bad release passes the post-deploy gate | The version stays live; the deployment job's gate passes | Healthy | No automatic detector today: deploy history and release tag, plus user reports; manual rollback per this guide; automatic rollback out of scope ([#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408)) |
+| Error tracker unreachable | Responses are unaffected; tracker events are dropped | Healthy | A missing event for a known incident; the production 5xx alert stays silent (see [Sentry failure modes](#sentry-failure-modes)) |
+| Configuration deploy | Only changed containers are recreated; the stack health check gates the run | Healthy after the check | Deploy history and health-check output |
+| Full-stack update | The whole stack is recreated, including MongoDB; a short full outage occurs | Recreated | Deploy history; the post-deploy probe; the legacy path is being retired |
+
 ## Out of scope
 
-Numeric SLOs, automatic rollback, remote log shipping and Kubernetes probes are intentionally not configured here. Error tracking is configured as described in [Error tracking](#error-tracking); numeric alert thresholds and error budgets are not repository configuration.
+Numeric SLOs ([#1407](https://github.com/antoinezanardi/goat-it-api/issues/1407)), automatic rollback on a failed gate ([#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408)), remote log shipping and Kubernetes probes are intentionally not configured here. Manual rollback is documented above; UptimeRobot monitors readiness externally; error tracking is configured as described in [Error tracking](#error-tracking), and numeric alert thresholds and error budgets are not repository configuration. The private infrastructure repository's hardening plan tracks the remaining host-level runtime gaps.
 
 ## GOAT audit decisions
 
@@ -203,4 +304,22 @@ Recorded GOAT audit decisions. /goat-audit, final-reviewer and plan-writer honor
 - **Revisit when:** the log record or tracker event carries request or content data beyond the error class, route pattern, method, status and stack frame location, or the tracker is disabled or replaced.
 - **Checklist change:** REL-18 and OPS-16 rewritten; IDs, counts, Core and Reach marks unchanged. Original REL-18 criterion, restored if the revisit condition is met: "Every uncaught error becomes a JSON 500 with no stack trace, error detail or connection information sent to clients; unknown errors log their message server-side and no route can return an empty 200 or a partial body after a failure."
 - **Recorded by:** orchestrator final review (feat/sentry-error-tracking)
+
+### [OPS-18] Error attribution uses class, route and frames, not the message — Accepted risk (2026-11-30)
+
+- **Finding:** `src/shared/infrastructure/helpers/security-events/security-events.helpers.ts` records the error class, route, status and frame lines and never the exception message, while OPS-18 still required "the error message and the source context".
+- **Decision:** Every server-side error log carries a non-request-derived identity (class or fixed code) and the route pattern, and the frame location only when the error carries a stack; a non-Error throw logs only the fixed error class and the route pattern, with no frame location. The raw message stays out of the log, consistent with the [REL-18] decision above.
+- **Rationale:** The message can embed a connection string, a payload fragment or a user-supplied route segment; the tracker event carries the error class, route template, method, status and stack location, which is the triage path.
+- **Revisit when:** the log record or tracker event carries request or content data beyond the error class, route pattern, method, status and stack frame location, or the tracker is disabled or replaced.
+- **Checklist change:** OPS-18 rewritten to "Every server-side error log carries a non-request-derived error identity (class or fixed code) and the route pattern, and the frame location only when the error carries a stack; a non-Error throw logs only the fixed error class and the route pattern, with no frame location; never the raw message, so failures can be counted and attributed per type when logs are aggregated."; IDs, counts, Core and Reach marks unchanged. Original criterion, restored if the revisit condition is met: "Every server-side error log carries enough structure — the error message and the source context — to count and attribute failures per type when logs are aggregated."
+- **Recorded by:** /goat-audit (GOAT-AUDIT-2026-11-30)
+
+### [OPS-22] Copy-pasteable rollback commands live in the private infrastructure runbook — Accepted risk (2026-12-02)
+
+- **Finding:** `docs/operations.md` documents the release path, the previous-tag lookup, the rollback contract and the post-rollback verification, but the copy-pasteable rollback commands stay in the private `goat-it-infra` runbook; the public repository does not ship the production Compose file, host environment files or deploy scripts.
+- **Decision:** Keep the public guide at the contract level and let the private runbook own the commands. The guide names the private repository as the owner and keeps the tag lookup and verification steps.
+- **Rationale:** Publishing host paths, Compose project names and deploy script names would expose maintainer-only mechanics and drift with the private repository; the operator still has the previous-tag lookup and the verification contract.
+- **Revisit when:** the production Compose file and deploy scripts move into this repository, or the private runbook becomes public.
+- **Checklist change:** OPS-22 rewritten to "The operations guide documents how a release reaches staging and production, how to find the previous release tag, the manual rollback contract and the expected verification; when the public repository does not ship the deployment files, the copy-pasteable rollback commands may live in the private infrastructure runbook, and the guide names that owner."; IDs, counts, Core and Reach marks unchanged. Original criterion, restored if the revisit condition is met: "The operations guide documents how a release reaches staging and production and the manual rollback procedure with copy-pasteable commands and the expected verification."
+- **Recorded by:** orchestrator final review (docs/align-infra-operations-security)
 

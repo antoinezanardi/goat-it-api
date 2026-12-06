@@ -81,7 +81,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       mocks.repositories.question.assignTheme.mockResolvedValueOnce(undefined);
       const expectedError = new QuestionThemeAssignmentCreationError(command.payload.themeId, command.questionId);
 
-      await expect(async() => assignThemeToQuestionUseCase.assign(command)).rejects.toThrow(expectedError);
+      await expect(assignThemeToQuestionUseCase.assign(command)).rejects.toThrow(expectedError);
     });
 
     it("should throw QuestionMaximumThemesError when the conditional write matches no document and the question reached the maximum.", async() => {
@@ -112,7 +112,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       await expect(assignThemeToQuestionUseCase.assign(command)).rejects.toThrow(expectedError);
     });
 
-    it("should throw QuestionThemeAssignmentAlreadyExistsError when the conditional write matches no document and the theme is now assigned.", async() => {
+    it("should throw QuestionThemeAssignmentAlreadyExistsError when a concurrent assignment added the theme and the conditional write matches no document.", async() => {
       const command = createFakeQuestionThemeAssignmentCreationCommand({
         questionId: "q-duplicate",
         payload: createFakeQuestionThemeAssignmentCreationContract({ themeId: "theme-1" }),
@@ -152,7 +152,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       await expect(assignThemeToQuestionUseCase.assign(command)).rejects.toThrow(expectedError);
     });
 
-    it("should map a concurrent assignment that lost the maximum-theme race to QuestionMaximumThemesError when the conditional write matches no document.", async() => {
+    it("should throw QuestionMaximumThemesError for the loser of a concurrent assignment at the 1–3 bound when the conditional write matches no document.", async() => {
       const firstCommand = createFakeQuestionThemeAssignmentCreationCommand({
         questionId: "q-race",
         payload: createFakeQuestionThemeAssignmentCreationContract({ themeId: "theme-a", isPrimary: false }),
@@ -249,7 +249,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       mocks.useCases.findQuestionThemeById.getById.mockResolvedValue(createFakeQuestionTheme({ id: command.payload.themeId }));
       const expectedError = new QuestionThemeAssignmentAlreadyExistsError(command.payload.themeId, command.questionId);
 
-      await expect(async() => assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
+      await expect(assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
     });
 
     it("should throw ReferencedQuestionThemeArchivedError when theme is archived.", async() => {
@@ -263,7 +263,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       }));
       const expectedError = new ReferencedQuestionThemeArchivedError(command.payload.themeId);
 
-      await expect(async() => assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
+      await expect(assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
     });
 
     it("should throw QuestionMaximumThemesError when the question already has the maximum number of themes.", async() => {
@@ -280,7 +280,7 @@ describe(AssignThemeToQuestionUseCase, () => {
       mocks.useCases.findQuestionThemeById.getById.mockResolvedValue(createFakeQuestionTheme({ id: command.payload.themeId }));
       const expectedError = new QuestionMaximumThemesError(command.questionId);
 
-      await expect(async() => assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
+      await expect(assignThemeToQuestionUseCase["throwIfThemeNotAssignableToQuestion"](command.payload, command.questionId)).rejects.toThrow(expectedError);
     });
   });
 });

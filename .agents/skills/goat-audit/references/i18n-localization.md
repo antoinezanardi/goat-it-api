@@ -44,7 +44,7 @@ Internationalization of the Goat It API across its six supported locales (`en`, 
 ## 3. Per-locale content storage and retrieval
 
 - **[I18N-11] Localized values are partial per-locale records** — Localized values persist as partial per-locale objects: one optional field per locale in the documented set, `undefined` (absent) when untranslated, in both text and text-array schemas.
-  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/shared/infrastructure/persistence/mongoose/schemas/localization/**`, `src/shared/domain/value-objects/locale/**` · Src: [4], project: docs/i18n.md
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/shared/infrastructure/persistence/mongoose/schemas/localized-text/**`, `src/shared/infrastructure/persistence/mongoose/schemas/localized-texts/**`, `src/shared/domain/value-objects/locale/**` · Src: [4], project: docs/i18n.md
 - **[I18N-12] Question content localization is complete** — Every question content field the domain marks localized is a localized subdocument with the documented required/optional status; the current fields are recorded in `docs/i18n.md` and `docs/data-model.md`.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/contexts/question/infrastructure/persistence/mongoose/schemas/question-content/**` · Src: [4], project: docs/i18n.md
 - **[I18N-13] Theme content localization is complete** — Every theme content field the domain marks localized is a mandatory localized subdocument; the current fields are recorded in `docs/i18n.md` and `docs/data-model.md`.

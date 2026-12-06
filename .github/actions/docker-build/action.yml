@@ -6,6 +6,10 @@ inputs:
   platform:
     description: Target platform for the Docker build (e.g., linux/amd64, linux/arm64)
     required: true
+  load:
+    description: Load the image into the local Docker daemon (single-platform builds only).
+    required: false
+    default: "false"
 
 runs:
     using: composite
@@ -30,16 +34,22 @@ runs:
       - name: Check .dockerignore completeness 🐳
         id: check-dockerignore
         shell: bash
-        run: sh scripts/check-dockerignore.sh
+        run: sh scripts/checks/docker/check-dockerignore.sh
 
       - name: Check Dockerfile pins 🔒
         id: check-dockerfile-pins
         shell: bash
-        run: sh scripts/check-dockerfile-pins.sh
+        run: sh scripts/checks/docker/check-dockerfile-pins.sh
 
       - name: Docker Build 🐳
         id: docker-build
         shell: bash
         env:
           PLATFORM: ${{ inputs.platform }}
-        run: docker buildx build --platform "$PLATFORM" -t goat-it-api .
+          LOAD: ${{ inputs.load }}
+        run: |
+          LOAD_FLAG=""
+          if [[ "$LOAD" == "true" ]]; then
+            LOAD_FLAG="--load"
+          fi
+          docker buildx build --platform "$PLATFORM" $LOAD_FLAG -t goat-it-api .

@@ -12,6 +12,8 @@ import { GlobalExceptionFilter } from "@app/filters/global-exception/global-exce
 
 import { LocalizationMiddleware } from "@shared/infrastructure/http/middlewares/localization/localization.middleware";
 
+import { createFakeAppMetadata } from "@faketories/app/app.faketory";
+
 import type { AppMetadataDto } from "@app/dto/app-metadata/app-metadata.dto.shape";
 import type { ExecutionContext } from "@nestjs/common";
 import type { Observable } from "rxjs";
@@ -40,12 +42,12 @@ const originalEnvironmentVariables = vi.hoisted(() => {
 
 type DriftedAppMetadataDto = AppMetadataDto & { leakedField: string };
 
-const validAppMetadataDto: AppMetadataDto = {
+const validAppMetadataDto: AppMetadataDto = createFakeAppMetadata({
   name: "Goat It",
   version: "1.8.0",
   description: "An AI-powered question and answer platform.",
   packageName: "goat-it-api",
-};
+});
 
 class SerializationFixtureController {
   private readonly validMetadata: AppMetadataDto = validAppMetadataDto;

@@ -10,11 +10,11 @@ import { HealthService } from "@src/infrastructure/api/health/providers/services
 import { SWAGGER_TAGS } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
 import { THROTTLER_SKIPPED_TIERS } from "@src/infrastructure/api/server/throttler/constants/throttler.constants";
 
-import { ControllerPrefixes } from "@shared/infrastructure/http/controllers/controllers.enums";
+import { CONTROLLER_PREFIX_HEALTH } from "@shared/infrastructure/http/constants/controller-prefixes.constants";
 
 import type { AppHealthDto } from "@src/infrastructure/api/health/dto/app-health/app-health.dto.shape";
 
-@Controller(ControllerPrefixes.HEALTH)
+@Controller(CONTROLLER_PREFIX_HEALTH)
 export class HealthController {
   public constructor(private readonly healthService: HealthService) {}
 
@@ -24,7 +24,7 @@ export class HealthController {
   @ApiOperation({
     tags: [SWAGGER_TAGS.APP],
     summary: "Check application health",
-    description: "Check the readiness of the application by pinging the database and the documentation endpoint.",
+    description: "Check the readiness of the application by pinging the database and, when Swagger is enabled, the documentation endpoint.",
   })
   @ZodResponse({
     status: HttpStatus.OK,
