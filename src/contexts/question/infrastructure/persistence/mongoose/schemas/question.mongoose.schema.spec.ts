@@ -13,9 +13,9 @@ const QUESTION_VALIDATION_MODEL = model<QuestionMongooseSchema>(QUESTION_VALIDAT
 
 describe(QuestionMongooseSchema, () => {
   it("should declare the compound theme usage index when the schema is built.", () => {
-    const indexFields = QUESTION_MONGOOSE_SCHEMA.indexes().map(([fields]) => fields);
+    const indexEntryLists = QUESTION_MONGOOSE_SCHEMA.indexes().map(([fields]) => Object.entries(fields));
 
-    expect(indexFields).toContainEqual({ "themes.themeId": 1, "status": 1 });
+    expect(indexEntryLists).toContainEqual([["themes.themeId", 1], ["status", 1]]);
   });
 
   it("should not declare a standalone theme id index when the schema is built.", () => {
@@ -24,23 +24,23 @@ describe(QuestionMongooseSchema, () => {
     expect(indexFields).not.toContainEqual({ "themes.themeId": 1 });
   });
 
-  it.each<{ test: string; expectedIndexFields: Record<string, 1 | -1> }>([
+  it.each<{ test: string; expectedIndexEntries: [string, 1 | -1][] }>([
     {
       test: "should declare the createdAt page sort index when the schema is built.",
-      expectedIndexFields: { createdAt: -1, _id: -1 },
+      expectedIndexEntries: [["createdAt", -1], ["_id", -1]],
     },
     {
       test: "should declare the updatedAt page sort index when the schema is built.",
-      expectedIndexFields: { updatedAt: -1, _id: -1 },
+      expectedIndexEntries: [["updatedAt", -1], ["_id", -1]],
     },
     {
       test: "should declare the category page sort index when the schema is built.",
-      expectedIndexFields: { category: 1, _id: 1 },
+      expectedIndexEntries: [["category", 1], ["_id", 1]],
     },
-  ])("$test", ({ expectedIndexFields }) => {
-    const indexFields = QUESTION_MONGOOSE_SCHEMA.indexes().map(([fields]) => fields);
+  ])("$test", ({ expectedIndexEntries }) => {
+    const indexEntryLists = QUESTION_MONGOOSE_SCHEMA.indexes().map(([fields]) => Object.entries(fields));
 
-    expect(indexFields).toContainEqual(expectedIndexFields);
+    expect(indexEntryLists).toContainEqual(expectedIndexEntries);
   });
 
   it("should enable the startup index build through the default schema options when the schema is built.", () => {

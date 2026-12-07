@@ -438,7 +438,7 @@ This is a deliberate partnership, not a general license. `QuestionModule` import
 - **Index builds:** `DEFAULT_MONGOOSE_SCHEMA_OPTIONS` enables `autoIndex`, so missing indexes are built at application startup. Index declarations are authoritative; an index change ships with the deployment that needs it.
 - **Index changes:** measure the query plan with `explain` before adding an index; do not add speculative indexes. Mongoose never drops an index, so removing a declaration does not remove an existing index — drop it through a versioned migration or the documented manual step. The deployment procedure is in [operations.md § Database index builds](operations.md#database-index-builds).
 
-> Both contexts share one MongoDB deployment. Cross-context `$lookup` is accepted; collection and field names are published in `contracts/persistence` and covered by acceptance tests. The 2026-12-07 capacity review measured the join before `$limit` as the list-path bottleneck; the bounded question list now runs it after pagination on the returned page, while the unbounded admin list keeps the full join until #1543. Revisit only if the database is split or the join becomes a measurable performance bottleneck again.
+> Both contexts share one MongoDB deployment. Cross-context `$lookup` is accepted; collection and field names are published in `contracts/persistence` and covered by acceptance tests. Revisit only if the database is split or the join becomes a measurable performance bottleneck.
 
 - **Live vs active:** `CountLiveQuestionsByThemeIdUseCase` counts `pending + active` questions and protects theme archive. Theme stats `activeQuestionCount` counts only `active` questions. The names are intentionally different; do not use “live” and “active” interchangeably.
 
