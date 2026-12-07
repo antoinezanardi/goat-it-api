@@ -31,7 +31,7 @@ Query and response performance of the Goat It API: the indexing policy of the `q
 
 ## 2. Query efficiency
 
-- **[PERF-06] List reads filter before resolving themes** — Question `findAll` and `findById` run one aggregation in the order match (filters or `_id`) → theme pipeline → sort → optional `$limit`; list endpoints never load an unfiltered collection into the application for slicing or mapping.
+- **[PERF-06] List reads filter before resolving themes** — Question `findAll` and `findById` run one aggregation. Bounded list reads run match (filters) → sort → `$limit` → theme pipeline → sort, so the theme `$lookup` runs only for the returned page and the post-join sort restores the order that `$group` drops. Unbounded list reads (admin `limit=0`, tracked by #1543) keep match → theme pipeline → sort. List endpoints never load an unfiltered collection into the application for slicing or mapping.
   Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `src/contexts/question/infrastructure/persistence/mongoose/repository/**` · Src: [6], project: docs/performance.md
 - **[PERF-07] Semantic sorts compute priority in-memory and clean up** — Semantic sorts (`status`, `cognitiveDifficulty`) add an in-memory `_sortPriority` computed with `$indexOfArray` and remove it with `$unset` afterwards; plain fields use a single `$sort` stage with `_id` as tiebreaker.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/shared/infrastructure/persistence/mongoose/helpers/**`, `src/contexts/question/domain/constants/**` · Src: [7], project: docs/performance.md

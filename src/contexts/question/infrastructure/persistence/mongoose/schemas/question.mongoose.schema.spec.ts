@@ -24,6 +24,25 @@ describe(QuestionMongooseSchema, () => {
     expect(indexFields).not.toContainEqual({ "themes.themeId": 1 });
   });
 
+  it.each<{ test: string; expectedIndexFields: Record<string, 1 | -1> }>([
+    {
+      test: "should declare the createdAt page sort index when the schema is built.",
+      expectedIndexFields: { createdAt: -1, _id: -1 },
+    },
+    {
+      test: "should declare the updatedAt page sort index when the schema is built.",
+      expectedIndexFields: { updatedAt: -1, _id: -1 },
+    },
+    {
+      test: "should declare the category page sort index when the schema is built.",
+      expectedIndexFields: { category: 1, _id: 1 },
+    },
+  ])("$test", ({ expectedIndexFields }) => {
+    const indexFields = QUESTION_MONGOOSE_SCHEMA.indexes().map(([fields]) => fields);
+
+    expect(indexFields).toContainEqual(expectedIndexFields);
+  });
+
   it("should enable the startup index build through the default schema options when the schema is built.", () => {
     expect(QUESTION_MONGOOSE_SCHEMA.options.autoIndex).toBe(true);
   });
