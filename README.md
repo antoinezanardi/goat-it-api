@@ -97,7 +97,7 @@ The example file uses `MONGODB_HOST=0.0.0.0`, a bind-style address; if your Mong
 pnpm run start:dev
 ```
 
-The API listens on `http://localhost:3000` (`SERVER_PORT`) and serves the Swagger UI at `http://localhost:3000/docs`.
+The API listens on `http://localhost:3000` (`SERVER_PORT`) and serves the Swagger UI at `http://localhost:3000/docs` when `SWAGGER_ENABLED=true` (the example environment enables it).
 
 The dev server compiles with `SWC` and executes the output through the `tsx/esm` loader, so the path aliases and extensionless imports resolve on Node ESM.
 
@@ -307,15 +307,18 @@ This script removes numbered diffhunk links (e.g., `[[1]](diffhunk://...)`) from
 - **[Architecture and file-placement conventions](docs/architecture.md)** — where every file belongs, how it is named and what may depend on it.
 - **[JSDoc guide](docs/jsdoc.md)** — JSDoc scope, concise-TSDoc style, examples and enforcement.
 - **[API contract](docs/api-contract.md)** — HTTP surface, DTO and error conventions, Swagger and the published schemas package.
-- **[Data model](docs/data-model.md)** — MongoDB collections, fields, indexes, references and migration posture.
+- **[Schemas package](docs/schemas-package.md)** — `@goat-it/schemas` entrypoints, compatibility, changeset decisions, channels and size budgets.
+- **[Data model](docs/data-model.md)** — MongoDB collections, fields, indexes, references, topology and migrations.
+- **[Migrations](docs/migrations.md)** — versioned MongoDB migrations, the release path and backup/rollback.
 - **[Domain logic](docs/domain-logic.md)** — question and question-theme domain rules, invariants and error contracts.
-- **[Performance](docs/performance.md)** — indexing, query patterns, pagination and payload bounds.
+- **[Performance](docs/performance.md)** — indexing, query patterns, measured capacity, pagination and payload bounds.
 - **[Internationalization](docs/i18n.md)** — `Accept-Language` pipeline, locales, fallback and translation completeness.
-- **[Security](docs/security.md)** — authentication, validation, CORS, secrets, disclosure and known limitations.
+- **[Security](docs/security.md)** — authentication, validation, CORS, secrets, disclosure policy and known limitations.
+- **[Security policy](SECURITY.md)** — supported versions, private vulnerability reporting and the response target.
 - **[Dependencies](docs/dependencies.md)** — scoped overrides, duplicate-major inventory and dependency-audit policy.
-- **[Privacy](docs/privacy.md)** — data inventory, logging and telemetry PII policy, retention and legal posture.
-- **[Operations](docs/operations.md)** — health/readiness contract, container health check, graceful shutdown and post-deploy verification.
-- **[CI/CD, branching and release workflow](docs/ci-cd.md)** — branches, commits, hooks, pull requests, CI and deployment.
+- **[Privacy](docs/privacy.md)** — data inventory, logging and telemetry PII policy, external processors, retention and legal posture.
+- **[Operations](docs/operations.md)** — health/readiness contract, SLOs and error budget, deployment runtime, rollback, failure modes and uptime monitoring.
+- **[CI/CD, branching and release workflow](docs/ci-cd.md)** — branches, commits, hooks, pull requests, CI, environments and deployment.
 - **[Release procedure](docs/release.md)** — step-by-step maintainer checklist for publishing a version.
 - **[Package scripts](docs/scripts.md)** — every `pnpm run` script, grouped by purpose, with internal hook/CI-only entries marked.
 - **[Bruno collection](docs/bruno.md)** — API collection setup and usage.

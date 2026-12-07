@@ -9,6 +9,8 @@ const APPLICATION_FRAMEWORK_BAN_MESSAGE = "Architecture boundary: application is
 
 const CONTRACTS_FRAMEWORK_BAN_MESSAGE = "Architecture boundary: a published contract must stay pure; no NestJS, Mongoose, Fastify or nestjs-zod. See docs/architecture.md §12.2.";
 
+const SCRIPTS_SRC_VALUE_IMPORT_BAN_MESSAGE = "Architecture boundary: scripts may import types from src/ but not values; use `import type`. See docs/architecture.md §3.2 and §3.3.";
+
 const ESLINT_BOUNDARIES_FLAT_CONFIG: Linter.Config = {
   name: "boundaries",
   rules: {
@@ -353,9 +355,37 @@ const ESLINT_BOUNDARIES_CONTRACTS_PACKAGE_BANS_FLAT_CONFIG: Linter.Config = {
   },
 } as const;
 
+const ESLINT_BOUNDARIES_SCRIPTS_IMPORTS_FLAT_CONFIG: Linter.Config = {
+  name: "boundaries-scripts-imports",
+  files: ["scripts/**/*.ts"],
+  rules: {
+    "no-restricted-imports": [
+      "error",
+      {
+        patterns: [
+          {
+            group: [
+              "@src/**",
+              "@app/**",
+              "@shared/**",
+              "@question/**",
+              "@question-theme/**",
+              "**/src",
+              "**/src/**",
+            ],
+            allowTypeImports: true,
+            message: SCRIPTS_SRC_VALUE_IMPORT_BAN_MESSAGE,
+          },
+        ],
+      },
+    ],
+  },
+} as const;
+
 export {
   ESLINT_BOUNDARIES_FLAT_CONFIG,
   ESLINT_BOUNDARIES_PACKAGE_BANS_FLAT_CONFIG,
   ESLINT_BOUNDARIES_APPLICATION_PACKAGE_BANS_FLAT_CONFIG,
   ESLINT_BOUNDARIES_CONTRACTS_PACKAGE_BANS_FLAT_CONFIG,
+  ESLINT_BOUNDARIES_SCRIPTS_IMPORTS_FLAT_CONFIG,
 };

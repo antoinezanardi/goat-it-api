@@ -70,7 +70,7 @@ describe(ModifyQuestionThemeAssignmentUseCase, () => {
       await expect(useCase.modify(command)).rejects.toThrow(expectedError);
     });
 
-    it("should throw QuestionThemeAssignmentAbsentError when the conditional write matches no document and the assignment is gone.", async() => {
+    it("should throw QuestionThemeAssignmentAbsentError when a concurrent removal detached the assignment and the conditional write matches no document.", async() => {
       const command = createFakeQuestionThemeAssignmentModificationCommand({
         questionId: "q-2",
         themeId: "theme-2",
@@ -91,7 +91,7 @@ describe(ModifyQuestionThemeAssignmentUseCase, () => {
       await expect(useCase.modify(command)).rejects.toThrow(expectedError);
     });
 
-    it("should let two concurrent promotions reach the repository when both pass the read check.", async() => {
+    it("should let two concurrent promotions pass the read check and leave exactly-one-primary to the atomic pipeline when both target the question.", async() => {
       const command = createFakeQuestionThemeAssignmentModificationCommand({
         questionId: "q-5",
         themeId: "theme-5",

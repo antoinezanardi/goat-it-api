@@ -1,5 +1,32 @@
 # Mock Factories (Unit Test Mocks)
 
+The shared mock-factory location, naming and injection conventions for unit tests.
+
+## Table of Contents
+
+- [Audience](#audience)
+- [Related guides](#related-guides)
+- [Location](#location)
+- [Purpose](#purpose)
+- [Key Conventions](#key-conventions)
+- [Factory Implementation Pattern](#factory-implementation-pattern)
+- [Examples](#examples)
+- [Naming](#naming)
+- [Best Practices](#best-practices)
+- [Anti-patterns to Avoid](#anti-patterns-to-avoid)
+- [PR Checklist when touching mocks](#pr-checklist-when-touching-mocks)
+
+## Audience
+
+Contributors writing unit tests.
+
+## Related guides
+
+- [faketories.md](faketories.md) — randomized test-data factories.
+- [unit-tests.md](unit-tests.md) — Vitest structure and assertions.
+- [acceptance-tests.md](acceptance-tests.md) — acceptance fixtures and payloads.
+- [architecture.md](architecture.md) — file placement and dependency rules.
+
 ## Location
 
 All shared mock factories used by unit tests live under:
@@ -11,6 +38,8 @@ Use path-alias imports from test files when referencing them, for example:
 ```ts
 import { createMockedQuestionRepository } from "@mocks/contexts/question/domain/repositories/question.repository.mock";
 ```
+
+When adding a new bounded context, follow the file layout under `tests/unit/utils/mocks/contexts/<context>/`.
 
 ## Purpose
 
@@ -95,9 +124,3 @@ const useCase = createMockedCreateQuestionUseCase({
 3. Run linters and unit tests locally: `pnpm run lint` and `pnpm run test:unit:cov`.
 4. Run type checking and the build: `pnpm run typecheck` and `pnpm run build`.
 5. Run mutation tests: `pnpm run test:mutation` (recommended locally; CI will also run mutation tests).
-
-## Contacts & References
-
-- See `../AGENTS.md` for repository editing rules and conventions.
-- See [architecture.md](architecture.md) for file placement and dependency rules.
-- When adding a new bounded context mock, follow the repo's file layout conventions under `tests/unit/utils/mocks/contexts/<context>/...`.

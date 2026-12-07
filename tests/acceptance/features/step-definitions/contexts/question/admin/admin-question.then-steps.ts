@@ -5,11 +5,13 @@ import { z } from "zod";
 import { isValidLocale } from "@shared/domain/value-objects/locale/helpers/locale.helpers";
 
 import { ADMIN_QUESTION_DTO } from "@question/application/dto/admin-question/admin-question.dto.shape";
+import { isQuestionAuthorRole, isQuestionCategory, isQuestionCognitiveDifficulty, isQuestionStatus } from "@question/domain/rules/question.rules";
 
 import { expectQuestionAuthorDtoToMatch, expectQuestionRejectionDtoToMatch } from "@acceptance-features/step-definitions/contexts/question/public/helpers/question.steps.helpers";
 import { QUESTION_AUTHOR_DATATABLE_ROW_SCHEMA, QUESTION_CONTENT_TRIVIA_DATATABLE_ROW_SCHEMA, QUESTION_DATATABLE_ROW_SCHEMA, QUESTION_REJECTION_DATATABLE_ROW_SCHEMA } from "@acceptance-features/step-definitions/contexts/question/public/datatables/question.datatables.schemas";
 import { ADMIN_QUESTION_CONTENT_ANSWER_DATATABLE_ROW_SCHEMA, ADMIN_QUESTION_CONTENT_CONTEXT_DATATABLE_ROW_SCHEMA, ADMIN_QUESTION_CONTENT_STATEMENT_DATATABLE_ROW_SCHEMA, ADMIN_QUESTION_THEME_ASSIGNMENT_DATATABLE_ROW_SCHEMA, ADMIN_QUESTION_THEME_ASSIGNMENT_LABEL_DATATABLE_ROW_SCHEMA } from "@acceptance-features/step-definitions/contexts/question/admin/datatables/admin-question.datatables.schemas";
 import { expectLocalizedTextFieldToBe } from "@acceptance-features/step-definitions/shared/locale/helpers/locale.steps.helpers";
+import { ensureStepValueIsOneOf } from "@acceptance-features/step-definitions/shared/step-value/helpers/step-value.steps.helpers";
 import { expectAllAdminQuestionsToHaveField, expectAllAdminQuestionsToHaveThemeId, expectAdminQuestionDtoToHaveThemeWithLabel, expectAdminQuestionDtoToHaveTriviaForLocale, expectAdminQuestionDtoToMatch, expectAdminQuestionThemeAssignmentsDtoToMatch, findQuestionByIdOrThrow } from "@acceptance-features/step-definitions/contexts/question/admin/helpers/admin-question.steps.helpers";
 
 import { validateDataTableAndGetFirstRow, validateDataTableAndGetRows } from "@acceptance-support/helpers/datatable.helpers";
@@ -32,24 +34,28 @@ Then(/^the response should contain an admin question among them with id "(?<id>[
 });
 
 Then(/^all returned admin questions should have status "(?<status>[^"]+)"$/u, function(this: GoatItWorld, status: string): void {
+  ensureStepValueIsOneOf(status, isQuestionStatus, "question status");
   const questions = this.expectLastResponseJson<AdminQuestionDto[]>(z.array(ADMIN_QUESTION_DTO));
 
   expectAllAdminQuestionsToHaveField(questions, "status", status);
 });
 
 Then(/^all returned admin questions should have category "(?<category>[^"]+)"$/u, function(this: GoatItWorld, category: string): void {
+  ensureStepValueIsOneOf(category, isQuestionCategory, "question category");
   const questions = this.expectLastResponseJson<AdminQuestionDto[]>(z.array(ADMIN_QUESTION_DTO));
 
   expectAllAdminQuestionsToHaveField(questions, "category", category);
 });
 
 Then(/^all returned admin questions should have cognitive difficulty "(?<cognitiveDifficulty>[^"]+)"$/u, function(this: GoatItWorld, cognitiveDifficulty: string): void {
+  ensureStepValueIsOneOf(cognitiveDifficulty, isQuestionCognitiveDifficulty, "question cognitive difficulty");
   const questions = this.expectLastResponseJson<AdminQuestionDto[]>(z.array(ADMIN_QUESTION_DTO));
 
   expectAllAdminQuestionsToHaveField(questions, "cognitiveDifficulty", cognitiveDifficulty);
 });
 
 Then(/^all returned admin questions should have author role "(?<authorRole>[^"]+)"$/u, function(this: GoatItWorld, authorRole: string): void {
+  ensureStepValueIsOneOf(authorRole, isQuestionAuthorRole, "question author role");
   const questions = this.expectLastResponseJson<AdminQuestionDto[]>(z.array(ADMIN_QUESTION_DTO));
 
   expect(questions.length).toBeGreaterThan(0);
@@ -108,9 +114,7 @@ Then(/^the response should contain an admin question among them with id "(?<id>[
 });
 
 Then(/^the response should contain an admin question among them with id "(?<id>[^"]+)" and the following trivia for locale "(?<locale>[^"]+)":$/u, function(this: GoatItWorld, id: string, locale: string, questionTriviaDataTable: DataTable): void {
-  if (!isValidLocale(locale)) {
-    throw new Error(`Invalid locale provided in step definition: "${locale}"`);
-  }
+  ensureStepValueIsOneOf(locale, isValidLocale, "locale");
   const questions = this.expectLastResponseJson<AdminQuestionDto[]>(z.array(ADMIN_QUESTION_DTO));
   const question = findQuestionByIdOrThrow(questions, id);
   const dataTableRows = validateDataTableAndGetRows(questionTriviaDataTable, QUESTION_CONTENT_TRIVIA_DATATABLE_ROW_SCHEMA);
@@ -203,9 +207,7 @@ Then(/^the response should contain no context for the admin question$/u, functio
 });
 
 Then(/^the response should contain the following trivia for locale "(?<locale>[^"]+)" for the admin question:$/u, function(this: GoatItWorld, locale: string, questionTriviaDataTable: DataTable): void {
-  if (!isValidLocale(locale)) {
-    throw new Error(`Invalid locale provided in step definition: "${locale}"`);
-  }
+  ensureStepValueIsOneOf(locale, isValidLocale, "locale");
   const question = this.expectLastResponseJson<AdminQuestionDto>(ADMIN_QUESTION_DTO);
   const dataTableRows = validateDataTableAndGetRows(questionTriviaDataTable, QUESTION_CONTENT_TRIVIA_DATATABLE_ROW_SCHEMA);
 

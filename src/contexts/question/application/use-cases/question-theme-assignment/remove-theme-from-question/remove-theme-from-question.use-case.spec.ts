@@ -88,7 +88,7 @@ describe(RemoveThemeFromQuestionUseCase, () => {
       await expect(useCase.remove(command)).rejects.toThrow(expectedError);
     });
 
-    it("should throw QuestionThemeAssignmentAbsentError when the conditional write matches no document and the assignment is gone.", async() => {
+    it("should throw QuestionThemeAssignmentAbsentError when a concurrent removal detached the assignment and the conditional write matches no document.", async() => {
       const command = createFakeQuestionThemeAssignmentRemovalCommand({
         questionId: "q3",
         themeId: "theme-1",
@@ -114,7 +114,7 @@ describe(RemoveThemeFromQuestionUseCase, () => {
       await expect(useCase.remove(command)).rejects.toThrow(expectedError);
     });
 
-    it("should throw QuestionPrimaryThemeAssignmentNotRemovableError when the conditional write matches no document and the assignment became primary.", async() => {
+    it("should throw QuestionPrimaryThemeAssignmentNotRemovableError when a concurrent promotion made it primary and the write matches no document.", async() => {
       const command = createFakeQuestionThemeAssignmentRemovalCommand({
         questionId: "q3",
         themeId: "theme-1",
@@ -140,7 +140,7 @@ describe(RemoveThemeFromQuestionUseCase, () => {
       await expect(useCase.remove(command)).rejects.toThrow(expectedError);
     });
 
-    it("should map a concurrent removal that lost the floor race to QuestionMinimumThemesError when the conditional write matches no document.", async() => {
+    it("should throw QuestionMinimumThemesError for the loser of a concurrent removal at the 1–3 floor when the conditional write matches no document.", async() => {
       const command = createFakeQuestionThemeAssignmentRemovalCommand({
         questionId: "q3",
         themeId: "theme-1",

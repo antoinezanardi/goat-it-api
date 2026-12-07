@@ -9,6 +9,7 @@ import {
   DEFAULT_ENV_SENTRY_ENVIRONMENT,
   DEFAULT_ENV_SERVER_HOST,
   DEFAULT_ENV_SERVER_PORT,
+  IS_SWAGGER_ENABLED_DEFAULT_ENV,
   DEFAULT_ENV_THROTTLER_DEFAULT_LIMIT,
   DEFAULT_ENV_THROTTLER_DEFAULT_TTL_SECONDS,
   DEFAULT_ENV_THROTTLER_SUSTAINED_LIMIT,
@@ -53,6 +54,7 @@ describe("APP_ENV_SCHEMA Shape", () => {
       SERVER_HOST: DEFAULT_ENV_SERVER_HOST,
       SERVER_PORT: DEFAULT_ENV_SERVER_PORT,
       CORS_ORIGIN: DEFAULT_ENV_CORS_ORIGIN,
+      SWAGGER_ENABLED: IS_SWAGGER_ENABLED_DEFAULT_ENV,
       TRUST_PROXY: IS_PROXY_TRUSTED_DEFAULT_ENV,
       MONGODB_HOST: DEFAULT_ENV_MONGODB_HOST,
       MONGODB_PORT: DEFAULT_ENV_MONGODB_PORT,
@@ -66,6 +68,24 @@ describe("APP_ENV_SCHEMA Shape", () => {
       SENTRY_DSN: DEFAULT_ENV_SENTRY_DSN,
       SENTRY_ENVIRONMENT: DEFAULT_ENV_SENTRY_ENVIRONMENT,
     });
+  });
+
+  it("should resolve SWAGGER_ENABLED when it is a boolean string.", () => {
+    const parsedEnv = APP_ENV_SCHEMA.parse({
+      ...minimalValidEnvInput,
+      SWAGGER_ENABLED: "true",
+    });
+
+    expect(parsedEnv.SWAGGER_ENABLED).toBe(true);
+  });
+
+  it("should reject SWAGGER_ENABLED when it is not a boolean string.", () => {
+    const result = APP_ENV_SCHEMA.safeParse({
+      ...minimalValidEnvInput,
+      SWAGGER_ENABLED: "sometimes",
+    });
+
+    expect(result.error?.issues).toContainEqual(expect.objectContaining({ path: ["SWAGGER_ENABLED"] }));
   });
 
   it.each<number>([MIN_PORT_NUMBER - 1, MAX_PORT_NUMBER + 1])("should reject SERVER_PORT when it is %d.", serverPort => {

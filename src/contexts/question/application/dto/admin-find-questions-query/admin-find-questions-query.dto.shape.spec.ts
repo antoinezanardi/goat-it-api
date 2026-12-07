@@ -2,7 +2,7 @@ import { ZodError } from "zod";
 import { faker } from "@faker-js/faker";
 
 import { SORT_ORDERS } from "@shared/domain/constants/sort/sort.constants";
-import { LIMIT_DESCRIPTION, LIMIT_DEFAULT, LIMIT_MINIMUM } from "@shared/application/dto/zod/validators/limit/constants/limit.zod.validators.constants";
+import { LIMIT_DEFAULT, LIMIT_MAXIMUM, LIMIT_MINIMUM, UNBOUNDED_LIMIT_DESCRIPTION } from "@shared/application/dto/zod/validators/limit/constants/limit.zod.validators.constants";
 import { SORT_ORDER_DEFAULT, SORT_ORDER_DESCRIPTION } from "@shared/application/dto/zod/validators/sort/constants/sort.zod.validators.constants";
 
 import { ADMIN_FIND_QUESTIONS_QUERY_DTO } from "@question/application/dto/admin-find-questions-query/admin-find-questions-query.dto.shape";
@@ -116,10 +116,17 @@ describe("Admin Find Questions Query DTO Shape", () => {
   });
 
   describe("limit", () => {
-    it.each<number>([LIMIT_MINIMUM, LIMIT_DEFAULT, 100])("should pass validation when limit is %d.", limit => {
+    it.each<{ limit: number; expected: number }>([
+      { limit: LIMIT_MINIMUM, expected: LIMIT_MINIMUM },
+      { limit: LIMIT_DEFAULT, expected: LIMIT_DEFAULT },
+      { limit: LIMIT_MAXIMUM, expected: LIMIT_MAXIMUM },
+      { limit: LIMIT_MAXIMUM + 1, expected: LIMIT_MAXIMUM },
+      { limit: 1000, expected: LIMIT_MAXIMUM },
+    ])("should resolve limit $limit to $expected when parsed.", ({ limit, expected }) => {
       const dto = { ...validDto, limit, "is-fully-translated": undefined };
+      const result = ADMIN_FIND_QUESTIONS_QUERY_DTO.parse(dto);
 
-      expect(() => ADMIN_FIND_QUESTIONS_QUERY_DTO.parse(dto)).not.toThrow();
+      expect(result.limit).toBe(expected);
     });
 
     it.each<unknown>([-1, 1.5, "string", "", " ".repeat(3)])("should throw zod error when limit is '%s'.", limit => {
@@ -138,7 +145,7 @@ describe("Admin Find Questions Query DTO Shape", () => {
 
     it("should have correct metadata when accessing the metadata.", () => {
       const metadata = ADMIN_FIND_QUESTIONS_QUERY_DTO.shape.limit.meta();
-      const expectedMetadata = { description: LIMIT_DESCRIPTION, example: LIMIT_DEFAULT };
+      const expectedMetadata = { description: UNBOUNDED_LIMIT_DESCRIPTION, example: LIMIT_DEFAULT };
 
       expect(metadata).toStrictEqual<Record<string, unknown>>(expectedMetadata);
     });

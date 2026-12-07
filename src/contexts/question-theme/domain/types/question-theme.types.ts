@@ -1,4 +1,4 @@
-import type { TupleToUnion } from "type-fest";
+import type { TupleToUnion } from "@shared/types/tuple.types";
 import type { ADMIN_QUESTION_THEME_SORTABLE_FIELDS } from "@question-theme/domain/constants/question-theme.constants";
 import type { QuestionThemeStatus } from "@question-theme/domain/types/question-theme.value-objects";
 import type { TranslationCompletenessStats } from "@shared/domain/types/translation-completeness/translation-completeness.types";

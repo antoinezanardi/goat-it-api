@@ -3,7 +3,9 @@ import { cleanupOpenApiDoc } from "nestjs-zod";
 
 import packageJson from "@package-json" with { type: "json" };
 
-import { createSwaggerDocument, getSwaggerConfig, getSwaggerUrl, setupSwaggerModule } from "@src/infrastructure/api/server/swagger/helpers/swagger.helpers";
+import { API_KEY_HEADER } from "@src/infrastructure/api/auth/constants/auth.constants";
+import { SWAGGER_API_KEY_SCHEME_DESCRIPTION, SWAGGER_API_KEY_SCHEME_NAME } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
+import { createSwaggerDocument, getSwaggerConfig, getSwaggerUrl, setupSwaggerModule, shouldWarnAboutSwaggerProductionExposure } from "@src/infrastructure/api/server/swagger/helpers/swagger.helpers";
 
 import type { OpenAPIObject, SwaggerCustomOptions } from "@nestjs/swagger";
 import type { NestFastifyApplication } from "@nestjs/platform-fastify";
@@ -29,6 +31,7 @@ describe(getSwaggerConfig, () => {
       setTitle: MockInstance;
       setDescription: MockInstance;
       setVersion: MockInstance;
+      addApiKey: MockInstance;
       build: MockInstance;
     };
   };
@@ -39,6 +42,7 @@ describe(getSwaggerConfig, () => {
         setTitle: vi.spyOn(DocumentBuilder.prototype, "setTitle").mockReturnThis(),
         setDescription: vi.spyOn(DocumentBuilder.prototype, "setDescription").mockReturnThis(),
         setVersion: vi.spyOn(DocumentBuilder.prototype, "setVersion").mockReturnThis(),
+        addApiKey: vi.spyOn(DocumentBuilder.prototype, "addApiKey").mockReturnThis(),
         build: vi.spyOn(DocumentBuilder.prototype, "build").mockReturnValue({} as Omit<OpenAPIObject, "paths">),
       },
     };
@@ -62,6 +66,15 @@ describe(getSwaggerConfig, () => {
     expect(mocks.DocumentBuilder.setVersion).toHaveBeenCalledExactlyOnceWith(packageJson.version);
   });
 
+  it("should declare the API key security scheme when called.", () => {
+    getSwaggerConfig();
+
+    expect(mocks.DocumentBuilder.addApiKey).toHaveBeenCalledExactlyOnceWith(
+      { type: "apiKey", in: "header", name: API_KEY_HEADER, description: SWAGGER_API_KEY_SCHEME_DESCRIPTION },
+      SWAGGER_API_KEY_SCHEME_NAME,
+    );
+  });
+
   it("should build document when called.", () => {
     getSwaggerConfig();
 
@@ -75,6 +88,7 @@ describe(createSwaggerDocument, () => {
       setTitle: MockInstance;
       setDescription: MockInstance;
       setVersion: MockInstance;
+      addApiKey: MockInstance;
       build: MockInstance;
     };
     SwaggerModule: {
@@ -88,6 +102,7 @@ describe(createSwaggerDocument, () => {
         setTitle: vi.spyOn(DocumentBuilder.prototype, "setTitle").mockReturnThis(),
         setDescription: vi.spyOn(DocumentBuilder.prototype, "setDescription").mockReturnThis(),
         setVersion: vi.spyOn(DocumentBuilder.prototype, "setVersion").mockReturnThis(),
+        addApiKey: vi.spyOn(DocumentBuilder.prototype, "addApiKey").mockReturnThis(),
         build: vi.spyOn(DocumentBuilder.prototype, "build").mockReturnValue({} as Omit<OpenAPIObject, "paths">),
       },
       SwaggerModule: {
@@ -119,6 +134,7 @@ describe(setupSwaggerModule, () => {
       setTitle: MockInstance;
       setDescription: MockInstance;
       setVersion: MockInstance;
+      addApiKey: MockInstance;
       build: MockInstance;
     };
     SwaggerModule: {
@@ -134,6 +150,7 @@ describe(setupSwaggerModule, () => {
         setTitle: vi.spyOn(DocumentBuilder.prototype, "setTitle").mockReturnThis(),
         setDescription: vi.spyOn(DocumentBuilder.prototype, "setDescription").mockReturnThis(),
         setVersion: vi.spyOn(DocumentBuilder.prototype, "setVersion").mockReturnThis(),
+        addApiKey: vi.spyOn(DocumentBuilder.prototype, "addApiKey").mockReturnThis(),
         build: vi.spyOn(DocumentBuilder.prototype, "build").mockReturnValue({} as Omit<OpenAPIObject, "paths">),
       },
       SwaggerModule: {
@@ -154,5 +171,57 @@ describe(setupSwaggerModule, () => {
     setupSwaggerModule(mockedApp);
 
     expect(mocks.SwaggerModule.setup).toHaveBeenCalledExactlyOnceWith("/docs", mockedApp, expectedDocument, expectedSwaggerOptions);
+  });
+});
+
+describe(shouldWarnAboutSwaggerProductionExposure, () => {
+  const originalNodeEnv: { value?: string } = {};
+
+  beforeEach(() => {
+    originalNodeEnv.value = process.env.NODE_ENV;
+  });
+
+  afterEach(() => {
+    if (originalNodeEnv.value === undefined) {
+      Reflect.deleteProperty(process.env, "NODE_ENV");
+    } else {
+      process.env.NODE_ENV = originalNodeEnv.value;
+    }
+  });
+
+  it.each<{
+    test: string;
+    isSwaggerEnabled: boolean;
+    nodeEnv: string;
+    expected: boolean;
+  }>([
+    {
+      test: "should return true when swagger is enabled in production.",
+      isSwaggerEnabled: true,
+      nodeEnv: "production",
+      expected: true,
+    },
+    {
+      test: "should return false when swagger is disabled in production.",
+      isSwaggerEnabled: false,
+      nodeEnv: "production",
+      expected: false,
+    },
+    {
+      test: "should return false when swagger is enabled outside production.",
+      isSwaggerEnabled: true,
+      nodeEnv: "development",
+      expected: false,
+    },
+    {
+      test: "should return false when swagger is disabled outside production.",
+      isSwaggerEnabled: false,
+      nodeEnv: "development",
+      expected: false,
+    },
+  ])("$test", ({ isSwaggerEnabled, nodeEnv, expected }) => {
+    process.env.NODE_ENV = nodeEnv;
+
+    expect(shouldWarnAboutSwaggerProductionExposure(isSwaggerEnabled)).toBe(expected);
   });
 });

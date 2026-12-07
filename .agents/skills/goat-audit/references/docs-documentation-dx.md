@@ -24,7 +24,7 @@ Human-facing documentation and contributor experience of the Goat It API reposit
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `docs/*.md`, `AGENTS.md`, `README.md`, `.github/CONTRIBUTING.md` · Src: [8], project: docs/architecture.md
 - **[DOCS-03] Document names and headings are consistent** — Maintained documents use lowercase kebab-case `.md` names, start with a single H1 title and use heading levels without gaps; a renamed document keeps one canonical path and no duplicate stub remains.
   Evidence: `static` · Diff: ✓ · Severity: low · Look: `docs/*.md`, `README.md`, `.github/CONTRIBUTING.md` · Src: [8]
-- **[DOCS-04] Each guide states its scope and audience** — Every maintained guide opens with a scope statement that says what it owns and what it does not, names its audience (contributor, operator, maintainer or agent) and links the neighbouring guides, so a reader knows where a rule belongs.
+- **[DOCS-04] Every guide follows the standard header, table of contents and related-guide block** — Every maintained guide starts with a single H1 title, a short scope paragraph that says what it owns, a mandatory `## Table of Contents` immediately after that paragraph, an `## Audience` section naming its readers (contributor, operator, maintainer or agent), and a `## Related guides` section immediately after the audience that links each neighbouring guide with a one-line purpose or states `Nothing.` when none exists. A guide describes the repository as it is today and does not cite a closed issue or a merged pull request.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `docs/*.md` · Src: [8], project: docs/architecture.md
 - **[DOCS-05] Decision records follow the protocol** — Every `## GOAT audit decisions` section is the last H2 of its decision document, opens with the protocol intro line, and each entry uses the dated heading and the six bullets (finding, decision, rationale, revisit when, checklist change, recorded by).
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `docs/*.md`, `.github/CONTRIBUTING.md` · Src: [7], project: AGENTS.md
@@ -83,8 +83,8 @@ Human-facing documentation and contributor experience of the Goat It API reposit
 
 ## 6. Developer experience
 
-- **[DOCS-26] Every repository script is documented and discoverable** — Every `package.json` script has a one-line purpose somewhere a contributor can find it (README, contributing guide or a guide it links), internal scripts are marked internal, and script names follow the repository's `verb:object[:modifier]` convention with one verb per action.
-  Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `package.json`, `README.md`, `.github/CONTRIBUTING.md`, `docs/*.md` · Src: [3], [8]
+- **[DOCS-26] Every repository script is documented and discoverable** — Every `package.json` script has a one-line purpose somewhere a contributor can find it (README, contributing guide, `scripts/README.md` or a guide it links), internal scripts are marked internal, and script names follow the repository's `verb:object[:modifier]` convention with one verb per action.
+  Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `package.json`, `README.md`, `.github/CONTRIBUTING.md`, `scripts/README.md`, `docs/*.md` · Src: [3], [8]
 - **[DOCS-27] Documented decisions are amended in the same change** — A diff that changes code or configuration so that a documented decision no longer holds updates the decision record in the same diff, marks a reversed decision as superseded and never leaves a doc that contradicts the code.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `docs/*.md`, `.github/CONTRIBUTING.md` · Src: [7], project: AGENTS.md
 - **[DOCS-28] The changelog is generated and structurally stable** — The changelog lists releases newest first with SemVer versions, compare links and ISO dates, groups entries by the commit types configured for release automation, and dependency bumps are grouped rather than duplicated per package.
@@ -92,7 +92,11 @@ Human-facing documentation and contributor experience of the Goat It API reposit
 - **[DOCS-29] Security fixes are named in release notes** — When a release fixes a known vulnerability (CVE or GHSA) in the app or a shipped dependency, the changelog section and the GitHub release body name the identifier; a security release is never published as an unlabelled dependency bump.
   Evidence: `command` · Diff: ✗ · Severity: high · Src: [3], [4]
 - **[DOCS-30] Documentation moves with the behaviour it describes** — A diff that adds, renames or removes a script, environment variable, config path, route, workflow or documented behaviour updates every document that mentions it (README, contributing guide, guides, API contract) in the same diff.
-  Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `README.md`, `.github/CONTRIBUTING.md`, `docs/*.md`, `package.json` · Src: [3], [8], project: AGENTS.md
+  Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `README.md`, `.github/CONTRIBUTING.md`, `scripts/README.md`, `docs/*.md`, `package.json` · Src: [3], [8], project: AGENTS.md
+- **[DOCS-31] Machine-readable versions are cited, not copied** — Maintained docs never restate the **exact** Node.js, pnpm, dependency versions/ranges or container image tags that already have a single machine-readable source (`package.json` `engines`/`packageManager`/`peerDependencies`, `configs/node/.node-version`, `pnpm-workspace.yaml`, `Dockerfile`, `docker/**`); they name the source file and field instead. Major-version stack descriptors in a scope paragraph (e.g. "NestJS 12 + Fastify 5") are allowed, as are version values that are the subject of the document (security override pins, advisory ranges, Dockerfile pinning, changelog evidence, audit snapshots under `docs/audits/`).
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `docs/**`, `README.md`, `packages/schemas/README.md`, `.github/*.md`, `AGENTS.md` · Src: [12], [13], project: docs/dependencies.md
+- **[DOCS-32] Script layout and header conventions are documented** — `scripts/README.md` documents the purpose-folder taxonomy, the `Description:` header for shell and TypeScript entries, the unit-folder rule for multi-file scripts, the fixture exemption and the `check:scripts` / `lint:shell` commands; `docs/scripts.md` links to it and `docs/architecture.md` names the script folders.
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `scripts/README.md`, `docs/scripts.md`, `docs/architecture.md`, `AGENTS.md` · Src: project: docs/scripts.md, project: scripts/README.md, project: AGENTS.md
 
 ## Sources
 
@@ -107,3 +111,5 @@ Human-facing documentation and contributor experience of the Goat It API reposit
 [9] GitHub Docs — About issue and pull request templates: https://docs.github.com/en/communities/using-templates-to-encourage-useful-issues-and-pull-requests/about-issue-and-pull-request-templates (fetched 2026-11-04)
 [10] Bruno — Documentation: https://docs.usebruno.com/ (fetched 2026-11-04)
 [11] OpenAPI Specification: https://spec.openapis.org/oas/latest.html (fetched 2026-11-04)
+[12] Renovate — nodenv manager: https://docs.renovatebot.com/modules/manager/nodenv/ (fetched 2026-12-04)
+[13] pnpm — Settings (nodeVersion): https://pnpm.io/settings (fetched 2026-12-04)

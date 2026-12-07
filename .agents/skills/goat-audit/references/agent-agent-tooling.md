@@ -23,7 +23,7 @@ Hygiene of the AI-agent tooling that builds and reviews the Goat It API: the roo
   Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `AGENTS.md`, `README.md` · Src: [1], [7]
 - **[AGENT-02] Architecture is mandatory reading before any file change** — `AGENTS.md` states that `docs/architecture.md` is the single source of truth and must be read in full before planning or creating, editing, moving or deleting a repository file, and names the consequence for plan writers, implementers and reviewers.
   Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `AGENTS.md`, `docs/architecture.md` · Src: [1], project: docs/architecture.md §1
-- **[AGENT-03] The DOD checklist is current and conditional** — The Definition of Done lists every conditional item actually enforced today (gates, Bruno, acceptance scenarios, schemas package versioning, error classification, faketories, mocks, module registration, acceptance infrastructure) and each item states its trigger, so an agent can decide applicability without guessing.
+- **[AGENT-03] The DOD checklist is current and conditional** — The Definition of Done lists every conditional item actually enforced today (gates, Bruno, acceptance scenarios, schemas package versioning and published union guards, error classification, faketories, mocks, module registration, acceptance infrastructure) and each item states its trigger, so an agent can decide applicability without guessing.
   Evidence: `static` · Diff: ✓ · Severity: high · Look: `AGENTS.md` · Src: [1], project: AGENTS.md
 - **[AGENT-04] The skills list matches the skills on disk** — The AGENTS.md agent-skills list names exactly the folders under `.agents/skills/` that contain a `SKILL.md`, in the same spelling, with no missing skill and no listed skill without a folder.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `AGENTS.md`, `.agents/skills/*/SKILL.md` · Src: [1], [2]
@@ -107,6 +107,8 @@ Hygiene of the AI-agent tooling that builds and reviews the Goat It API: the roo
   Evidence: `command` · Diff: ✗ · Severity: low · Src: project: .agents/skills/goat-audit/SKILL.md §11
 - **[AGENT-35] The skill ships its templates and decision protocol** — The GOAT skill carries the full-audit report template, the triage templates, the decision-note protocol with its six-bullet entry and the checklist-maintenance rules, and every `[CODE-NN]` cited in an agent, command or template resolves to an active check line.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `.agents/skills/**`, `.opencode/agents/*.md`, `.opencode/commands/*.md` · Src: project: .agents/skills/goat-audit/SKILL.md §7, project: .agents/skills/goat-audit/SKILL.md §11
+- **[AGENT-36] Every agent declares the MemPalace session protocol** — Every `.opencode/agents/*.md` references the MemPalace session protocol owned by `AGENTS.md` § MemPalace instead of restating its tool list, and every agent names the single canonical wing declared by that protocol, so no agent starts cold or writes to a second wing.
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `AGENTS.md`, `.opencode/agents/*.md` · Src: project: AGENTS.md
 
 ## Sources
 

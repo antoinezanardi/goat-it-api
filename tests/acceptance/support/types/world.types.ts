@@ -7,19 +7,29 @@ import { QUESTION_MONGOOSE_SCHEMA, QuestionMongooseSchema } from "@question/infr
 import { QUESTION_THEME_MONGOOSE_SCHEMA, QuestionThemeMongooseSchema } from "@question-theme/infrastructure/persistence/mongoose/schemas/question-theme.mongoose.schema";
 
 import { getAppBaseUrl } from "@acceptance-support/helpers/setup/app.helpers";
+import { fetchOversizedBodyResponse } from "@acceptance-support/helpers/request.helpers";
+import {
+  MONGO_READINESS_FAILPOINT,
+  MONGO_READINESS_FAILPOINT_ERROR_CODE,
+  MONGO_READINESS_FAILPOINT_FAIL_COMMANDS,
+} from "@acceptance-support/constants/mongo.constants";
 
 import type { Model } from "mongoose";
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
 import type { FetchResponse, $Fetch, FetchOptions } from "ofetch";
+import type { AppOversizedBodyFetchOptions } from "@acceptance-support/types/app.types";
 
 class GoatItWorld extends World {
   public lastFetchResponse?: FetchResponse<unknown>;
 
   public appProcess?: ChildProcessWithoutNullStreams;
 
-  public models!: {
+  public readonly models: {
     questions: Model<QuestionMongooseSchema>;
     questionThemes: Model<QuestionThemeMongooseSchema>;
+  } = {
+    questions: model<QuestionMongooseSchema>(QuestionMongooseSchema.name, QUESTION_MONGOOSE_SCHEMA),
+    questionThemes: model<QuestionThemeMongooseSchema>(QuestionThemeMongooseSchema.name, QUESTION_THEME_MONGOOSE_SCHEMA),
   };
 
   public payload: Record<string, unknown> = {};
@@ -28,21 +38,20 @@ class GoatItWorld extends World {
 
   private readonly fetchInstance: $Fetch;
 
+  private isMongoReadinessFailpointActive = false;
+
   public constructor(options: ConstructorParameters<typeof World>[0]) {
     super(options);
 
     this.fetchInstance = ofetch.create({
       baseURL: getAppBaseUrl(),
       onRequest: () => {
-        this.lastFetchResponse = undefined;
-        this.lastPayload = { ...this.payload };
-        this.payload = {};
+        this.prepareForRequest();
       },
       onResponse: ({ response }) => {
         this.lastFetchResponse = response;
       },
     });
-    this.constructTestDatabaseModels();
   }
 
   public async fetchAndStoreResponse(endpoint: string, fetchOptions?: FetchOptions): Promise<void> {
@@ -53,6 +62,34 @@ class GoatItWorld extends World {
         throw error;
       }
     }
+  }
+
+  public async enableMongoReadinessFailpoint(): Promise<void> {
+    await this.runMongoAdminCommand({
+      configureFailPoint: MONGO_READINESS_FAILPOINT,
+      mode: { times: 1 },
+      data: {
+        failCommands: [...MONGO_READINESS_FAILPOINT_FAIL_COMMANDS],
+        errorCode: MONGO_READINESS_FAILPOINT_ERROR_CODE,
+      },
+    });
+    this.isMongoReadinessFailpointActive = true;
+  }
+
+  public async disableMongoReadinessFailpoint(): Promise<void> {
+    if (!this.isMongoReadinessFailpointActive) {
+      return;
+    }
+    await this.runMongoAdminCommand({
+      configureFailPoint: MONGO_READINESS_FAILPOINT,
+      mode: "off",
+    });
+    this.isMongoReadinessFailpointActive = false;
+  }
+
+  public async fetchOversizedBodyAndStoreResponse(endpoint: string, options: AppOversizedBodyFetchOptions): Promise<void> {
+    this.prepareForRequest();
+    this.lastFetchResponse = await fetchOversizedBodyResponse(endpoint, options);
   }
 
   public expectLastResponseText(): string {
@@ -147,11 +184,18 @@ class GoatItWorld extends World {
     return schema.parse(data);
   }
 
-  private constructTestDatabaseModels(): void {
-    this.models = {
-      questions: model<QuestionMongooseSchema>(QuestionMongooseSchema.name, QUESTION_MONGOOSE_SCHEMA),
-      questionThemes: model<QuestionThemeMongooseSchema>(QuestionThemeMongooseSchema.name, QUESTION_THEME_MONGOOSE_SCHEMA),
-    };
+  private async runMongoAdminCommand(command: Record<string, unknown>): Promise<void> {
+    const { db: mongoDatabase } = this.models.questions.db;
+    if (!mongoDatabase) {
+      throw new Error("The acceptance MongoDB connection is not established.");
+    }
+    await mongoDatabase.admin().command(command);
+  }
+
+  private prepareForRequest(): void {
+    this.lastFetchResponse = undefined;
+    this.lastPayload = { ...this.payload };
+    this.payload = {};
   }
 }
 

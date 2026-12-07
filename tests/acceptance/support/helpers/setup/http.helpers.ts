@@ -48,7 +48,7 @@ async function getApiHealthStatus(): Promise<number | undefined> {
 async function waitForAppToBeReady(serverProcess: ChildProcessWithoutNullStreams): Promise<ChildProcessWithoutNullStreams> {
   for (let attempt = 1; attempt <= APP_HEALTH_RETRY_ATTEMPTS; attempt++) {
     // Acceptable as health check retries must run sequentially with delay between attempts
-    // oxlint-disable-next-line no-await-in-loop
+    // oxlint-disable-next-line eslint/no-await-in-loop
     const status = await getApiHealthStatus();
     if (status === APP_HEALTH_OK_STATUS) {
       return serverProcess;
@@ -56,7 +56,7 @@ async function waitForAppToBeReady(serverProcess: ChildProcessWithoutNullStreams
 
     if (attempt < APP_HEALTH_RETRY_ATTEMPTS) {
       // Acceptable as retry delay must await sequentially between health check attempts
-      // oxlint-disable-next-line no-await-in-loop
+      // oxlint-disable-next-line eslint/no-await-in-loop
       await new Promise<void>(resolve => {
         setTimeout(() => {
           resolve();

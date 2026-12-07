@@ -33,14 +33,14 @@ describe(createQuestionStatsDtoFromStats, () => {
     expect(result.byStatus.pending).toBe(0);
   });
 
-  it.each<{ fieldName: keyof QuestionStats; keysArray: readonly string[] }>([
-    { fieldName: "byStatus", keysArray: QUESTION_STATUSES },
-    { fieldName: "byCategory", keysArray: QUESTION_CATEGORIES },
-    { fieldName: "byCognitiveDifficulty", keysArray: QUESTION_COGNITIVE_DIFFICULTIES },
-    { fieldName: "byAuthorRole", keysArray: QUESTION_AUTHOR_ROLES },
-    { fieldName: "byRejectionType", keysArray: QUESTION_REJECTION_TYPES },
-  ])("should include all $fieldName keys when $fieldName is empty.", ({ fieldName, keysArray }) => {
-    const stats = createFakeQuestionStats({ [fieldName]: {} as QuestionStats[typeof fieldName] });
+  it.each<{ fieldName: keyof QuestionStats; keysArray: readonly string[]; overrides: Partial<QuestionStats> }>([
+    { fieldName: "byStatus", keysArray: QUESTION_STATUSES, overrides: { byStatus: {} } },
+    { fieldName: "byCategory", keysArray: QUESTION_CATEGORIES, overrides: { byCategory: {} } },
+    { fieldName: "byCognitiveDifficulty", keysArray: QUESTION_COGNITIVE_DIFFICULTIES, overrides: { byCognitiveDifficulty: {} } },
+    { fieldName: "byAuthorRole", keysArray: QUESTION_AUTHOR_ROLES, overrides: { byAuthorRole: {} } },
+    { fieldName: "byRejectionType", keysArray: QUESTION_REJECTION_TYPES, overrides: { byRejectionType: {} } },
+  ])("should include all $fieldName keys when $fieldName is empty.", ({ fieldName, keysArray, overrides }) => {
+    const stats = createFakeQuestionStats(overrides);
     const result = createQuestionStatsDtoFromStats(stats);
 
     expect(Object.keys(result[fieldName])).toStrictEqual([...keysArray]);

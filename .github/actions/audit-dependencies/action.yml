@@ -1,5 +1,5 @@
 name: Audit Dependencies 🛡️
-description: Audits the production dependencies for any advisory, the full dependency tree for high or critical advisories and the production licenses against the allowlist.
+description: Checks lockfile deduplication, audits the production dependencies for any advisory and the full dependency tree for high or critical advisories, fails on deprecated packages or incompatible engines, and checks the production licenses against the allowlist.
 author: Antoine ZANARDI
 
 runs:
@@ -8,6 +8,10 @@ runs:
     - name: Install project 📦
       uses: ./.github/actions/install-project
 
+    - name: Check lockfile dedupe 🧹
+      shell: bash
+      run: pnpm dedupe --check
+
     - name: Audit production dependencies 🛡️
       shell: bash
       run: pnpm audit --prod --audit-level=low
@@ -15,6 +19,14 @@ runs:
     - name: Audit the full dependency tree 🛡️
       shell: bash
       run: pnpm audit --audit-level=high
+
+    - name: Audit deprecated packages 🛡️
+      shell: bash
+      run: pnpm audit deprecations
+
+    - name: Audit engine compatibility 🛡️
+      shell: bash
+      run: pnpm audit engines
 
     - name: Check dependency licenses 🛡️
       shell: bash

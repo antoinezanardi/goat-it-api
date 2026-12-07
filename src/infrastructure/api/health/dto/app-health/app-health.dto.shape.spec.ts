@@ -1,5 +1,6 @@
 import { ZodError } from "zod";
 
+import { MONGOOSE_HEALTH_KEY } from "@src/infrastructure/api/health/constants/health.constants";
 import { APP_HEALTH_DTO } from "@src/infrastructure/api/health/dto/app-health/app-health.dto.shape";
 
 describe("App Health DTO Shape", () => {
@@ -7,7 +8,7 @@ describe("App Health DTO Shape", () => {
     status: string;
     details: {
       "mongoose": { status: string; message?: string; responseTime?: number };
-      "goat-it-docs": { status: string; message?: string; responseTime?: number };
+      "goat-it-docs"?: { status: string; message?: string; responseTime?: number };
     };
   };
 
@@ -29,6 +30,17 @@ describe("App Health DTO Shape", () => {
     const invalidDto = { ...validAppHealthDto, extra: 1 };
 
     expect(() => APP_HEALTH_DTO.parse(invalidDto)).toThrow(ZodError);
+  });
+
+  it("should pass validation when details contains only the mongoose health detail.", () => {
+    const dtoWithMongooseOnly = {
+      ...validAppHealthDto,
+      details: {
+        [MONGOOSE_HEALTH_KEY]: validAppHealthDto.details[MONGOOSE_HEALTH_KEY],
+      },
+    };
+
+    expect(() => APP_HEALTH_DTO.parse(dtoWithMongooseOnly)).not.toThrow();
   });
 
   describe("status", () => {

@@ -1,8 +1,7 @@
 ---
-description: 'Runs the GOAT audit of the goat-it-api repository through /goat-audit — all 18 categories (682 checks, 139 Core, 13 Target: reach) or a chosen subset — collects evidence, fans out one explore agent per category, verifies findings, writes the gitignored report, then triages findings into GitHub issues, private security advisories or decision notes. Never modifies application code. Switch with Tab or run /goat-audit.'
+description: 'Runs the GOAT audit of the goat-it-api repository through /goat-audit — all 18 categories (686 checks, 140 Core, 13 Target: reach) or a chosen subset — collects evidence, fans out one explore agent per category, verifies findings, writes the gitignored report, then triages findings into GitHub issues, private security advisories or decision notes. Never modifies application code. Switch with Tab or run /goat-audit.'
 mode: primary
 model: opencode-go/deepseek-v4.1-flash
-temperature: 0.1
 steps: 500
 permission:
   edit:
@@ -23,6 +22,7 @@ permission:
     ".github/CONTRIBUTING.md": "allow"
     "AGENTS.md": "allow"
   task:
+    "*": "deny"
     "explore": "allow"
     "docs-fetcher": "allow"
   question: "allow"
@@ -55,8 +55,7 @@ You are the Goat It **GOAT auditor 🐐** for `goat-it-api` (NestJS 12 + Fastify
 
 ## MemPalace
 
-- At start, query the `wing_project_goat-it-api` wing (rooms `architecture`, `workflow`, `decisions`, `bugs`, `setup`) for previous audits, decisions and regression context; reuse it in the report's "Changes since last audit" and "Honored decisions".
-- At the end, write a diary entry (agent name `goat-auditor`, wing `wing_project_goat-it-api`) with the report name, verdict, grades and triage counts.
+Follow the session protocol in `AGENTS.md` § MemPalace (canonical wing `wing_project_goat-it-api`; rooms `architecture`, `workflow`, `decisions`, `bugs`, `setup`). At start, query for previous audits, decisions and regression context, and reuse it in the report's "Changes since last audit" and "Honored decisions". At the end, write the diary entry defined by the protocol with the report name, verdict, grades and triage counts.
 
 ## Handoff
 

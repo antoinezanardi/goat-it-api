@@ -28,7 +28,7 @@ jobs:
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
       - name: Clean PR description from numbered diffhunk links 🧹
-        run: scripts/clean-pr-description.sh "$PR_NUMBER"
+        run: scripts/git/clean-pr-description.sh "$PR_NUMBER"
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GITHUB_REPOSITORY: ${{ github.repository }}

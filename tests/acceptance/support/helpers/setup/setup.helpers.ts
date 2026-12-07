@@ -1,9 +1,11 @@
 import { spawn } from "node:child_process";
 
+import { Status } from "@cucumber/cucumber";
+
 import { prettyJsonStringify } from "@test-helpers/json/json.helpers";
 
 import { waitForAppToBeReady } from "@acceptance-support/helpers/setup/http.helpers";
-import { attachBuffersToProcessStreams, createFlushLogsHandler, generateRunId, RingBuffer } from "@acceptance-support/helpers/setup/logging.helpers";
+import { attachBuffersToProcessStreams, createFlushLogsHandler, flushAndPrintLogTail, generateRunId, RingBuffer } from "@acceptance-support/helpers/setup/logging.helpers";
 import { killAppProcess } from "@acceptance-support/helpers/setup/process.helpers";
 
 import type { ChildProcessWithoutNullStreams } from "node:child_process";
@@ -69,7 +71,19 @@ function printDebugOnScenarioFailure(world: GoatItWorld, scenario: TestCaseHookP
   console.error("=== End debug ===\n");
 }
 
+async function flushAndPrintScenarioFailureDebug(world: GoatItWorld, scenario: TestCaseHookParameter, appLogs: AppLogsManager | undefined): Promise<void> {
+  if (scenario.result?.status !== Status.FAILED) {
+    return;
+  }
+
+  if (appLogs) {
+    await flushAndPrintLogTail(appLogs, scenario);
+  }
+
+  printDebugOnScenarioFailure(world, scenario);
+}
+
 export {
   serveAppForAcceptanceTests,
-  printDebugOnScenarioFailure,
+  flushAndPrintScenarioFailureDebug,
 };

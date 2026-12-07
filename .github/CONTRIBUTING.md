@@ -202,7 +202,7 @@ pnpm run validate:branch-name
 ```
 
 > [!TIP]
-> The repo includes a helper script (`scripts/create-git-branch.sh`) if you prefer a guided flow.
+> The repo includes a helper script (`scripts/git/create-git-branch.sh`) if you prefer a guided flow.
 
 ---
 
@@ -325,10 +325,11 @@ This repository uses Husky hooks stored in the `.husky/` directory to enforce so
   <package-manager> run typecheck
   <package-manager> run validate:branch-name
   <package-manager> run lint:staged:fix
-  <package-manager> run check:workflows:expressions   # only when workflows, actions or its script changed
+  <package-manager> run check:workflows:expressions   # only when workflows, actions or the workflow guard changed
   <package-manager> run check:tracked-env-files
-  <package-manager> run check:dockerfile-pins         # only when Dockerfile, .dockerignore or a guard script changed
-  <package-manager> run check:dockerignore            # only when Dockerfile, .dockerignore or a guard script changed
+  <package-manager> run check:scripts                 # only when scripts/ or package.json changed
+  <package-manager> run check:dockerfile-pins         # only when Dockerfile, .dockerignore or a Docker guard changed
+  <package-manager> run check:dockerignore            # only when Dockerfile, .dockerignore or a Docker guard changed
   <package-manager> run test:unit:staged
   ```
 
@@ -364,3 +365,5 @@ git commit --no-verify -m "chore: temporary commit"
 ## 📞 Contact / Questions
 
 If something is unclear, or you need help, comment on the PR or open an issue. Thanks for contributing — we appreciate your work! ❤️
+
+For a privacy or data-subject request — access, correction or erasure of personal data this API may hold — email the maintainer at [antoine.zanardi@epitech.eu](mailto:antoine.zanardi@epitech.eu) instead of opening a public issue: a public issue would publish the personal data. The full record, including what such a request can and cannot return, is in [the privacy document](../docs/privacy.md#data-subject-requests).

@@ -1,12 +1,13 @@
 import { Body, Controller, Get, HttpStatus, Param, Patch, Post, Query } from "@nestjs/common";
-import { ApiOperation } from "@nestjs/swagger";
+import { ApiOperation, ApiSecurity } from "@nestjs/swagger";
 import { ZodResponse } from "nestjs-zod";
 
-import { SWAGGER_TAGS } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
+import { SWAGGER_API_KEY_SCHEME_NAME, SWAGGER_TAGS } from "@src/infrastructure/api/server/swagger/constants/swagger.constants";
+import { ApiCommonErrorResponses, ApiConflictErrorResponse, ApiNotFoundErrorResponse } from "@src/infrastructure/api/server/swagger/decorators/api-error-responses/api-error-responses.decorator";
 import { AdminAuth } from "@src/infrastructure/api/auth/providers/decorators/admin-auth/admin-auth.decorator";
 
 import { MongoIdPipe } from "@shared/infrastructure/http/pipes/mongo/mongo-id/mongo-id.pipe";
-import { ControllerPrefixes } from "@shared/infrastructure/http/controllers/controllers.enums";
+import { CONTROLLER_PREFIX_ADMIN } from "@shared/infrastructure/http/constants/controller-prefixes.constants";
 import { createFindAllOptionsFromQueryDto } from "@shared/application/mappers/find-all-query-dto/find-all-query-dto.mappers";
 
 import { AdminQuestionThemeNestZodDto } from "@question-theme/infrastructure/http/dto/admin-question-theme/admin-question-theme.dto";
@@ -28,8 +29,10 @@ import { QUESTION_THEME_ROUTE_PREFIX } from "@question-theme/infrastructure/http
 import type { AdminQuestionThemeDto } from "@question-theme/contracts/dto/admin-question-theme/admin-question-theme.dto.shape";
 import type { QuestionThemeStatsDto } from "@question-theme/application/dto/question-theme-stats/question-theme-stats.dto.shape";
 
+@ApiSecurity(SWAGGER_API_KEY_SCHEME_NAME)
+@ApiCommonErrorResponses()
 @AdminAuth()
-@Controller(`${ControllerPrefixes.ADMIN}/${QUESTION_THEME_ROUTE_PREFIX}`)
+@Controller(`${CONTROLLER_PREFIX_ADMIN}/${QUESTION_THEME_ROUTE_PREFIX}`)
 export class AdminQuestionThemeController {
   public constructor(
     private readonly findQuestionThemesUseCase: FindQuestionThemesUseCase,
@@ -86,6 +89,7 @@ export class AdminQuestionThemeController {
     summary: "Get question theme by ID for backend administration",
     description: "Get a specific question theme by its unique identifier with detailed structure for backend administration.",
   })
+  @ApiNotFoundErrorResponse()
   @ZodResponse({
     status: HttpStatus.OK,
     type: AdminQuestionThemeNestZodDto,
@@ -105,6 +109,7 @@ export class AdminQuestionThemeController {
     summary: "Create a new question theme",
     description: "Create a new question theme with the provided details. Returns the created question theme with detailed structure for backend administration.",
   })
+  @ApiConflictErrorResponse()
   @ZodResponse({
     status: HttpStatus.CREATED,
     type: AdminQuestionThemeNestZodDto,
@@ -125,6 +130,8 @@ export class AdminQuestionThemeController {
     summary: "Update an existing question theme",
     description: "Update an existing question theme with the provided details. Returns the updated question theme with detailed structure for backend administration.",
   })
+  @ApiNotFoundErrorResponse()
+  @ApiConflictErrorResponse()
   @ZodResponse({
     status: HttpStatus.OK,
     type: AdminQuestionThemeNestZodDto,
@@ -148,6 +155,8 @@ export class AdminQuestionThemeController {
     summary: "Archive a question theme",
     description: `Archive a specific question theme by its unique identifier. Returns the archived question theme with detailed structure for backend administration. An already archived question theme cannot be archived again.`,
   })
+  @ApiNotFoundErrorResponse()
+  @ApiConflictErrorResponse()
   @ZodResponse({
     status: HttpStatus.OK,
     type: AdminQuestionThemeNestZodDto,

@@ -8,14 +8,24 @@ runs:
     - name: Check tracked env files 🔐
       id: check-tracked-env-files
       shell: bash
-      run: sh scripts/check-tracked-env-files.sh
+      run: sh scripts/checks/env/check-tracked-env-files.sh
 
     - name: Install project 📦
       uses: ./.github/actions/install-project
 
+    - name: Lint shell scripts 🐚
+      shell: bash
+      run: |
+        shellcheck --version
+        pnpm run lint:shell
+
     - name: Check Oxlint rules inventory and linter option parity 🔗
       shell: bash
       run: pnpm run lint:oxlint:check-rules
+
+    - name: Check ESLint rules coverage 🔗
+      shell: bash
+      run: pnpm run lint:eslint:check-rules
 
     - name: Check and lint code 🔍
       id: lint

@@ -1,0 +1,5 @@
+const WORKFLOWS_DIRECTORY = ".github/workflows";
+const ACTIONS_DIRECTORY = ".github/actions";
+const EXPRESSION_PATTERN = /\$\{\{/u;
+
+export { WORKFLOWS_DIRECTORY, ACTIONS_DIRECTORY, EXPRESSION_PATTERN };

@@ -11,7 +11,7 @@ type MockedNestConfigService = {
   [K in keyof NestConfigServiceStub]: Mock<NestConfigServiceStub[K]>;
 };
 
-function createMockedNestConfigService(appEnv: Partial<AppEnv> = {}, overrides: Partial<MockedNestConfigService> = {}): MockedNestConfigService {
+function createMockedNestConfigService(appEnv: Partial<AppEnv>, overrides: Partial<MockedNestConfigService> = {}): MockedNestConfigService {
   const fakeAppEnv = createFakeAppEnv(appEnv);
 
   return {

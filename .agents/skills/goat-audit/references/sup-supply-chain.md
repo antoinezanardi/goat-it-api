@@ -85,9 +85,9 @@ Third-party code and automation that enter the Goat It API repository, the CI in
   Evidence: `static` · Diff: ✓ · Severity: low · Look: `packages/schemas/package.json`, `pnpm-workspace.yaml` · Src: [8]
 - **[SUP-25] Published package uses OIDC provenance** — The publish workflow requests `id-token: write`, runs `pnpm publish --provenance` against `registry.npmjs.org`, and uses no long-lived npm token secret.
   Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `.github/workflows/publish-schemas-package.yml`, `packages/schemas/package.json` · Src: [15], [17]
-- **[SUP-26] Publishing is restricted to release branches** — The publish workflow triggers only on pushes to `main` and `develop` when the published package changes; no arbitrary branch, tag or `workflow_dispatch` ref can publish.
+- **[SUP-26] Publishing is restricted to release branches** — The publish workflow triggers only on pushes to `main` and `develop` when the published package changes. A manual dispatch may publish a `beta` snapshot from any dispatched ref, while `latest` is accepted only from `main`; a stable version cannot be published from an arbitrary branch or tag.
   Evidence: `static` · Diff: ✓ · Severity: high · Look: `.github/workflows/publish-schemas-package.yml` · Src: [14], [17]
-- **[SUP-27] Published package contents are allowlisted** — The published package ships only `dist`, `LICENSE` and `README.md`; a prepublish build runs, generated declarations contain no `: any`, and the version is bumped before publishing per the repository DOD.
+- **[SUP-27] Published package contents are allowlisted** — The published package ships only `dist`, `LICENSE`, `README.md` and `CHANGELOG.md`; a prepublish build runs, generated declarations contain no `: any`, and the version is bumped before publishing per the repository DOD.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `packages/schemas/package.json`, `packages/schemas/tsdown.config.ts`, `packages/schemas/LICENSE` · Src: [20], [8], project: AGENTS.md
 
 ## 7. Action pinning and CI inputs

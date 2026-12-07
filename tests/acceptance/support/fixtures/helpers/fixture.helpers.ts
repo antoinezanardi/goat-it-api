@@ -10,7 +10,7 @@ async function loadFixtureDependencies(
 ): Promise<void> {
   for (const [depDomain, depName] of dependencies) {
     // Acceptable as dependencies must be loaded sequentially and in order
-    // oxlint-disable-next-line no-await-in-loop
+    // oxlint-disable-next-line eslint/no-await-in-loop
     await loadFixture(world, depDomain, depName, loaded);
   }
 }

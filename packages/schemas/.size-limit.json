@@ -1,0 +1,42 @@
+[
+  {
+    "name": "question",
+    "path": "dist/question.mjs",
+    "limit": "4600 B"
+  },
+  {
+    "name": "question-theme",
+    "path": "dist/question-theme.mjs",
+    "limit": "2300 B"
+  },
+  {
+    "name": "shared/locale",
+    "path": "dist/shared/locale.mjs",
+    "limit": "1000 B"
+  },
+  {
+    "name": "shared/error",
+    "path": "dist/shared/error.mjs",
+    "limit": "1000 B"
+  },
+  {
+    "name": "shared/constants",
+    "path": "dist/shared/constants.mjs",
+    "limit": "1000 B"
+  },
+  {
+    "name": "testing/question",
+    "path": "dist/testing/question.mjs",
+    "limit": "1800 B"
+  },
+  {
+    "name": "testing/question-theme",
+    "path": "dist/testing/question-theme.mjs",
+    "limit": "1000 B"
+  },
+  {
+    "name": "testing/shared",
+    "path": "dist/testing/shared.mjs",
+    "limit": "1000 B"
+  }
+]

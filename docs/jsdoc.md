@@ -1,17 +1,25 @@
 # JSDoc Guide
 
-This guide defines where JSDoc is required in `goat-it-api`, what each block must say, and what it must not say. It exists so IDE hovers, pull-request review and onboarding describe what TypeScript cannot express: side effects, lifecycle, invariants, failure behaviour, units and fallbacks. It is written for contributors, reviewers and agents.
-
-File placement, naming and dependency direction are owned by [`architecture.md`](architecture.md); unit-test conventions are owned by [`unit-tests.md`](unit-tests.md). This guide only owns comment scope, style, enforcement and review.
+Where JSDoc is required in `goat-it-api`, what each block must say and what it must not say. It covers side effects, lifecycle, invariants, failure behaviour, units and fallbacks, and owns comment scope, style, enforcement and review.
 
 ## Table of Contents
 
+- [Audience](#audience)
+- [Related guides](#related-guides)
 - [1. Scope](#1-scope)
-  - [1.1 Intentionally out of scope](#11-intentionally-out-of-scope)
 - [2. Style: concise TSDoc](#2-style-concise-tsdoc)
 - [3. Examples](#3-examples)
 - [4. Anti-patterns](#4-anti-patterns)
 - [5. Enforcement and review](#5-enforcement-and-review)
+
+## Audience
+
+Contributors, reviewers and agents.
+
+## Related guides
+
+- [architecture.md](architecture.md) — file placement, naming and dependency direction.
+- [unit-tests.md](unit-tests.md) — unit-test conventions.
 
 ## 1. Scope
 
@@ -42,6 +50,7 @@ The following surfaces are intentionally out of scope. Each is already covered b
 - **DTO wrappers (`*.dto.ts`) and DTO shapes not re-exported by `@goat-it/schemas`** — they are not part of the published package surface.
 - **Mongoose schemas, pipelines, commands, constants and private helpers** — structural or self-describing code; a comment would only restate the declaration.
 - **Tests, faketories, mocks and setup files** — test names are the documentation.
+- **Script entry points** — their `Description:` / `Usage:` header is owned by `scripts/README.md`, not by this TSDoc contract.
 - **Generated code** — `dist/`, coverage output and other generated artifacts are never hand-edited.
 
 ## 2. Style: concise TSDoc
@@ -225,5 +234,3 @@ function hasLimit(limit: FindAllOptions<string>["limit"]): limit is number {
   - no `{Type}`, `@author`, `@since` or `@file`;
   - no plain explanatory `//` comments;
   - `pnpm run lint:oxlint` passes.
-
-Related: file placement in [`architecture.md`](architecture.md), test conventions in [`unit-tests.md`](unit-tests.md), and workflow rules in [`AGENTS.md`](../AGENTS.md).

@@ -12,6 +12,8 @@ const APP_HEALTH_RETRY_ATTEMPTS = 20;
 
 const APP_HEALTH_RETRY_DELAY_MS = 500;
 
+const APP_EARLY_RESPONSE_TIMEOUT_MS = 10_000;
+
 const APP_ADMIN_API_KEY = "test_admin_api_key_for_testing";
 
 const APP_GAME_API_KEY = "test_game_api_key_for_testing";
@@ -24,6 +26,7 @@ export {
   APP_HEALTH_OK_STATUS,
   APP_HEALTH_RETRY_ATTEMPTS,
   APP_HEALTH_RETRY_DELAY_MS,
+  APP_EARLY_RESPONSE_TIMEOUT_MS,
   APP_ADMIN_API_KEY,
   APP_GAME_API_KEY,
 };

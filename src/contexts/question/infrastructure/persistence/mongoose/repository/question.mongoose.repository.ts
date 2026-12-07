@@ -3,20 +3,20 @@ import { InjectModel } from "@nestjs/mongoose";
 import { Types } from "mongoose";
 import { shake } from "radashi";
 
-import { addArrayFilterIfNonEmpty, buildMongooseAggregationSortStages, getCrushedDataForMongoPatchUpdate, getDefinedFieldsForMongoArrayElementUpdate } from "@shared/infrastructure/persistence/mongoose/helpers/mongoose.helpers";
-import { buildIsFullyTranslatedForLocaleMatchCondition } from "@shared/infrastructure/persistence/mongoose/helpers/translation-completeness.mongoose.helpers";
+import { addArrayFilterIfNonEmpty, buildMongooseAggregationSortStages, getCrushedDataForMongoPatchUpdate, getDefinedFieldsForMongoArrayElementUpdate } from "@shared/infrastructure/persistence/mongoose/helpers/mongoose/mongoose.helpers";
+import { buildIsFullyTranslatedForLocaleMatchCondition } from "@shared/infrastructure/persistence/mongoose/helpers/translation-completeness/translation-completeness.mongoose.helpers";
 import { hasLimit } from "@shared/domain/rules/limit/limit.rules";
 
 import { QUESTION_THEME_USAGE_PERSISTENCE_FIELDS } from "@question/contracts/persistence/question.persistence.contracts.constants";
-import { shuffleArray } from "@question/infrastructure/persistence/mongoose/repository/helpers/array.helpers";
-import { buildIsApplicableForLocaleMatchCondition, buildQuestionAggregationFilterStages } from "@question/infrastructure/persistence/mongoose/repository/helpers/question-filter.mongoose.helpers";
+import { shuffleArray } from "@question/infrastructure/persistence/mongoose/repository/helpers/array/array.helpers";
+import { buildIsApplicableForLocaleMatchCondition, buildQuestionAggregationFilterStages } from "@question/infrastructure/persistence/mongoose/repository/helpers/question-filter/question-filter.mongoose.helpers";
 import {
   composeQuestionThemeAssignmentModificationFilter,
   composeQuestionThemeAssignmentPrimaryPromotionPipeline,
   composeQuestionThemeAssignmentPrimaryPushPipeline,
   composeQuestionThemeAssignmentPushFilter,
   composeQuestionThemeAssignmentRemovalFilter,
-} from "@question/infrastructure/persistence/mongoose/repository/helpers/question-theme-assignment.mongoose.helpers";
+} from "@question/infrastructure/persistence/mongoose/repository/helpers/question-theme-assignment/question-theme-assignment.mongoose.helpers";
 import { QUESTION_SEMANTIC_SORT_ORDERS, QUESTION_TRANSLATION_COMPLETENESS_FIELD_SPECS } from "@question/infrastructure/persistence/mongoose/constants/question.mongoose.constants";
 import { QUESTION_STATUS_ACTIVE, QUESTION_STATUS_ARCHIVED, QUESTION_STATUS_PENDING } from "@question/domain/constants/question.constants";
 import { findQuestionThemeAssignmentInQuestionByThemeId } from "@question/domain/rules/question.rules";
@@ -62,19 +62,21 @@ export class QuestionMongooseRepository implements QuestionRepository {
   }
 
   /**
-   * Applies the filters, joins the theme assignments, then sorts and limits in one aggregation, so theme data is read in the same round trip.
+   * Applies the filters, selects the page, then joins the theme assignments for that page only, so the theme `$lookup` cost scales
+   * with the returned rows instead of the whole matching collection.
    *
-   * `limit` is applied last: a missing or `0` limit returns the full filtered set.
+   * The sort is re-applied after the theme `$group` because `$group` does not preserve document order. A missing or `0` limit keeps
+   * the full filtered set and joins every matching question, as the unbounded admin list expects.
    */
   public async findAll(options: FindAllOptions<QuestionSortableField, QuestionFilterOptions>): Promise<Question[]> {
     const filterStages = buildQuestionAggregationFilterStages(options.filters);
     const sortStages = buildMongooseAggregationSortStages(options.sort, QUESTION_SEMANTIC_SORT_ORDERS);
-    const limitStage = hasLimit(options.limit) ? [{ $limit: options.limit }] : [];
+    const paginationStages = hasLimit(options.limit) ? [...sortStages, { $limit: options.limit }] : [];
     const questionWithThemes = await this.questionModel.aggregate<QuestionAggregate>([
       ...filterStages,
+      ...paginationStages,
       ...QUESTION_MONGOOSE_REPOSITORY_PIPELINE,
       ...sortStages,
-      ...limitStage,
     ]);
 
     return questionWithThemes.map(createQuestionFromAggregate);

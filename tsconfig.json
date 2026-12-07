@@ -12,6 +12,9 @@
     },
     {
       "path": "./configs/typescript/tsconfig.eslint.json"
+    },
+    {
+      "path": "./configs/typescript/tsconfig.k6.json"
     }
   ]
 }

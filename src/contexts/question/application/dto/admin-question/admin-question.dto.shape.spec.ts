@@ -292,20 +292,14 @@ describe("Admin Question DTO Shape", () => {
     });
   });
 
-  describe("createdAt / updatedAt", () => {
+  describe("createdAt", () => {
     it("should throw zod error when createdAt is invalid.", () => {
       const dtoWithInvalidCreatedAt = { ...validAdminQuestionDto, createdAt: "not-a-date" };
 
       expect(() => ADMIN_QUESTION_DTO.parse(dtoWithInvalidCreatedAt)).toThrow(ZodError);
     });
 
-    it("should throw zod error when updatedAt is invalid.", () => {
-      const dtoWithInvalidUpdatedAt = { ...validAdminQuestionDto, updatedAt: 12_345 };
-
-      expect(() => ADMIN_QUESTION_DTO.parse(dtoWithInvalidUpdatedAt)).toThrow(ZodError);
-    });
-
-    it("should have correct metadata for createdAt when accessed.", () => {
+    it("should have correct metadata when accessing the metadata.", () => {
       const metadata = ADMIN_QUESTION_DTO.shape.createdAt.meta();
       const expectedMetadata = {
         description: "Question's creation date",
@@ -314,8 +308,16 @@ describe("Admin Question DTO Shape", () => {
 
       expect(metadata).toStrictEqual<Record<string, unknown>>(expectedMetadata);
     });
+  });
 
-    it("should have correct metadata for updatedAt when accessed.", () => {
+  describe("updatedAt", () => {
+    it("should throw zod error when updatedAt is invalid.", () => {
+      const dtoWithInvalidUpdatedAt = { ...validAdminQuestionDto, updatedAt: 12_345 };
+
+      expect(() => ADMIN_QUESTION_DTO.parse(dtoWithInvalidUpdatedAt)).toThrow(ZodError);
+    });
+
+    it("should have correct metadata when accessing the metadata.", () => {
       const metadata = ADMIN_QUESTION_DTO.shape.updatedAt.meta();
       const expectedMetadata = {
         description: "Question's last update date",
@@ -363,10 +365,10 @@ describe("Admin Question DTO Shape", () => {
   });
 
   describe("isAdultContent", () => {
-    it.each<{ isAdultContent: boolean }>([
-      { isAdultContent: true },
-      { isAdultContent: false },
-    ])("should pass validation when isAdultContent is $isAdultContent.", ({ isAdultContent }) => {
+    it.each<{ test: string; isAdultContent: boolean }>([
+      { test: "should pass validation when isAdultContent is true.", isAdultContent: true },
+      { test: "should pass validation when isAdultContent is false.", isAdultContent: false },
+    ])("$test", ({ isAdultContent }) => {
       const dto = { ...validAdminQuestionDto, isAdultContent };
 
       expect(() => ADMIN_QUESTION_DTO.parse(dto)).not.toThrow();

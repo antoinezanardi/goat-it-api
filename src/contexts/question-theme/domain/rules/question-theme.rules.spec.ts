@@ -1,10 +1,16 @@
-import { ensureNoLiveQuestionsReferenceTheme, findArchivedQuestionTheme, isQuestionThemeArchived } from "@question-theme/domain/rules/question-theme.rules";
-import { DEFAULT_QUESTION_THEME_STATUS, QUESTION_THEME_STATUS_ARCHIVED } from "@question-theme/domain/constants/question-theme.constants";
+import {
+  ensureNoLiveQuestionsReferenceTheme,
+  findArchivedQuestionTheme,
+  isQuestionThemeArchived,
+  isQuestionThemeStatus,
+} from "@question-theme/domain/rules/question-theme.rules";
+import { DEFAULT_QUESTION_THEME_STATUS, QUESTION_THEME_STATUS_ARCHIVED, QUESTION_THEME_STATUSES } from "@question-theme/domain/constants/question-theme.constants";
 import { QuestionThemeReferencedByLiveQuestionsError } from "@question-theme/domain/errors/question-theme-referenced-by-live-questions/question-theme-referenced-by-live-questions.error";
 
 import { createFakeQuestionTheme } from "@faketories/contexts/question-theme/entity/question-theme.entity.faketory";
 
 import type { QuestionTheme } from "@question-theme/domain/types/question-theme.entities";
+import type { QuestionThemeStatus } from "@question-theme/domain/types/question-theme.value-objects";
 
 describe(isQuestionThemeArchived, () => {
   it("should return true when question theme status is archived.", () => {
@@ -67,5 +73,15 @@ describe(findArchivedQuestionTheme, () => {
     const result = findArchivedQuestionTheme(themes);
 
     expect(result).toBeUndefined();
+  });
+});
+
+describe(isQuestionThemeStatus, () => {
+  it.each<QuestionThemeStatus>(QUESTION_THEME_STATUSES)("should return true when value is '%s'.", value => {
+    expect(isQuestionThemeStatus(value)).toBe(true);
+  });
+
+  it.each<unknown>(["unknown", "Active", " active ", "", undefined, null, 1, {}])("should return false when value is %j.", value => {
+    expect(isQuestionThemeStatus(value)).toBe(false);
   });
 });

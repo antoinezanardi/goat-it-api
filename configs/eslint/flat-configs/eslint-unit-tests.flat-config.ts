@@ -11,6 +11,7 @@ const ESLINT_UNIT_TESTS_FLAT_CONFIG: Linter.Config = {
     "no-magic-numbers": "off",
     "@typescript-eslint/no-unsafe-type-assertion": "off",
     "@typescript-eslint/unbound-method": "off",
+    "import-x/avoid-namespace-import": "off",
     "import-x/no-namespace": "off",
     "import-x/no-internal-modules": "off",
     "import-x/max-dependencies": [

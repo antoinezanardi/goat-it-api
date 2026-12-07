@@ -17,6 +17,7 @@ How the TypeScript source of the API is written, typed, named, exported, linted 
 - [7. Lint governance](#7-lint-governance)
 - [8. Error handling](#8-error-handling)
 - [9. Documentation comments](#9-documentation-comments)
+- [10. Repository script quality](#10-repository-script-quality)
 - [Sources](#sources)
 
 ## 1. Type safety
@@ -27,8 +28,8 @@ How the TypeScript source of the API is written, typed, named, exported, linted 
   Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `src/**/*.ts`, `tests/**/*.ts`, `configs/eslint/flat-configs/eslint-typescript.flat-config.ts`, `oxlint.config.jsonc` · Src: [3], project: AGENTS.md
 - **[CODE-03] Non-null assertions are not used to silence the compiler** — No production expression uses the `!` non-null assertion operator or an `as unknown as T` double cast; definite-assignment assertions are confined to Mongoose schema fields populated by Mongoose, and test doubles may use `as unknown as` only to bridge a typed mock to the class token it replaces; every other narrowing uses a guard, a Zod parse or `satisfies`.
   Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: medium · Look: `src/**/*.ts`, `tests/**/*.ts` · Src: [3], project: AGENTS.md
-- **[CODE-04] Closed sets are `as const` objects, not enums** — Every closed set is an `as const` object with an exported `UPPER_CASE` constant array; the `enum` keyword appears only in exceptions the repository documents (currently the shared route-prefix enum), and `oxc/no-const-enum`, `typescript/no-mixed-enums` and `typescript/prefer-enum-initializers` stay at `error`.
-  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/**/*.ts`, `src/shared/infrastructure/http/controllers/controllers.enums.ts` · Src: [3], [4], project: AGENTS.md
+- **[CODE-04] Closed sets are `as const` values, not enums** — Every closed set is an `as const` literal or object, and a closed value list is an exported `UPPER_CASE` constant array; the `enum` keyword appears nowhere in `src`, and `oxc/no-const-enum`, `typescript/no-mixed-enums` and `typescript/prefer-enum-initializers` stay at `error`.
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/**/*.ts` · Src: [3], [4], project: AGENTS.md
 - **[CODE-05] Type escape hatches are absent or justified** — Source contains zero `@ts-ignore` and `@ts-nocheck`; any `@ts-expect-error` states its reason; `ban-ts-comment` stays at `error`, and no temporary `as` cast exists without the two-line disable pair.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/**/*.ts`, `tests/**/*.ts` · Src: [3], project: AGENTS.md
 - **[CODE-06] Untrusted values are `unknown` until narrowed** — Caught errors, JSON payloads, environment reads and third-party responses enter as `unknown` and are narrowed with `instanceof`, a Zod schema, a type guard or `Error.isError`; no catch clause annotates its variable with a concrete type.
@@ -74,7 +75,7 @@ How the TypeScript source of the API is written, typed, named, exported, linted 
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/**/*.ts` · Src: [3], project: AGENTS.md, project: docs/architecture.md §8.3
 - **[CODE-22] No default exports, barrels or type re-exports** — Production modules use named exports only; no default export, barrel file, re-export-only file or type re-export exists, except the `packages/schemas` entrypoint `index.ts` files and config files whose tooling requires a default export; types are imported from their canonical source.
   Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: medium · Look: `src/**/*.ts`, `packages/schemas/src/**`, `configs/**/*.ts` · Src: [3], project: AGENTS.md, project: docs/architecture.md §8.3
-- **[CODE-23] Imports use the five-group order** — Imports are separated by blank lines in the order (1) `node:*`, (2) external packages, (3) internal aliases, (4) test aliases and (5) `import type`; a file never interleaves them or relies on alphabetical sorting across groups.
+- **[CODE-23] Imports use the five-group order** — Imports are separated by blank lines in the order (1) `node:*`, (2) external packages, (3) internal aliases, (4) test aliases and (5) `import type`; a file never interleaves them or relies on alphabetical sorting across groups; an import whose path ends in `.types` belongs to the last group even when it is a value import, as `import-x/order` enforces.
   Evidence: `static` · Diff: ✓ · Severity: low · Look: `src/**/*.ts`, `tests/**/*.ts` · Src: [3], project: AGENTS.md, project: docs/architecture.md §9
 - **[CODE-24] Imports are alias-based, duplicate-free and namespace-free** — No relative `./`/`../` specifier appears in `src/`, `tests/` or `packages/schemas/src/`; `import/no-duplicates` and `import/no-self-import` stay at `error`; namespace imports (`import * as`) are not used in production code and appear in tests only where a spy on a module export requires it.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/**/*.ts`, `tests/**/*.ts` · Src: [3], [4], project: AGENTS.md, project: docs/architecture.md §9
@@ -92,7 +93,7 @@ How the TypeScript source of the API is written, typed, named, exported, linted 
 - **[CODE-29] Domain strings are declared once** — Collection names, published field names, statuses, locales, route prefixes, sort fields, error codes and API paths come from a `*.constants.ts`, a published persistence contract or `@goat-it/schemas`; no production file repeats a domain string literal that another module already owns.
   Evidence: `static` · Diff: ✓ · Severity: high · Look: `src/contexts/*/domain/constants/**`, `src/contexts/*/contracts/persistence/**`, `src/shared/domain/constants/**` · Src: [6], project: docs/architecture.md §5.4, project: docs/architecture.md §8.1
 - **[CODE-30] Duplicated literals and configuration are extracted** — An identical literal array, object, regular expression or default value appearing in two or more production files is defined once in a `*.constants.ts` or a pure helper and imported; a copy-pasted configuration block is a finding even when both copies currently agree.
-  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/**/*.ts` · Src: [6], project: AGENTS.md
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/**/*.ts`, `scripts/**/*.ts` · Src: [6], project: AGENTS.md
 
 ## 6. Dead code and hygiene
 
@@ -116,7 +117,7 @@ How the TypeScript source of the API is written, typed, named, exported, linted 
 - **[CODE-38] Disable rule names use Oxlint namespacing** — A disable comment names rules with their plugin namespace (`typescript/no-…`, `unicorn/…`, `eslint/…`, `vitest/…`) and never uses the `@typescript-eslint/` or `@` prefix, so the same directive works in Oxlint and the ESLint bridge.
   Evidence: `static` · Diff: ✓ · Severity: low · Look: `src/**/*.ts`, `tests/**/*.ts` · Src: [4], project: AGENTS.md
 - **[CODE-39] The Oxlint rule inventory is complete** — `pnpm run lint:oxlint:check-rules` exits 0: every rule exposed by the installed Oxlint (minus the documented plugin exclusions) is configured explicitly, on or off, in `oxlint.config.jsonc`, and the corresponding ESLint inventory script passes too.
-  Evidence: `command` · Diff: ✗ · Severity: medium · Src: [4], project: scripts/check-oxlint-rules.ts
+  Evidence: `command` · Diff: ✗ · Severity: medium · Src: [4], project: scripts/checks/lint/check-oxlint-rules/check-oxlint-rules.ts
 - **[CODE-40] The two linters do not drift** — `eslint.config.ts` spreads `oxlint.buildFromOxlintConfigFile("./oxlint.config.jsonc")` after the project configs, the package-ban blocks are composed after that bridge, `pnpm run lint` runs Oxlint before ESLint, and a rule configured in both places uses the same severity and options.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `eslint.config.ts`, `oxlint.config.jsonc`, `configs/eslint/flat-configs/eslint-boundaries.flat-config.ts` · Src: [4], [5], project: AGENTS.md
 
@@ -137,6 +138,13 @@ How the TypeScript source of the API is written, typed, named, exported, linted 
 
 - **[CODE-46] Public logic surfaces carry concise TSDoc** — Every surface in the `docs/jsdoc.md` §1 scope table carries its required block and no new block is added to a surface excluded by §1.1; each block opens with a one-sentence summary in the present tense, documents semantics the signature cannot express rather than restating syntax, carries no `{Type}` annotation and none of `@author`, `@since`, `@file` or `@type`, states its failure contract (`@throws` on logic surfaces that deliberately throw, rejection and status on HTTP boundary surfaces), and stays within the 180-character line limit.
   Evidence: `static` · Diff: ✓ · Severity: medium · Look: `src/contexts/*/application/use-cases/**`, `src/contexts/*/application/dto/**`, `src/contexts/*/contracts/dto/**`, `src/**/mappers/**`, `src/contexts/*/domain/repositories/**`, `src/contexts/*/domain/rules/**`, `src/shared/domain/rules/**`, `src/contexts/*/infrastructure/persistence/**`, `src/shared/**/*.ts`, `src/infrastructure/api/**`, `src/app/**`, `packages/schemas/src/**` · Src: [4], project: docs/jsdoc.md §1, project: docs/jsdoc.md §2, project: AGENTS.md
+
+## 10. Repository script quality
+
+- **[CODE-47] Every script entry carries a description header** — Each `.sh` and entry `.ts` under `scripts/` opens with a `Description:` line after the shell shebang or in the leading TypeScript block comment, and documents its usage, arguments, environment variables and exit codes when they are not obvious; fixtures, `*.constants.ts`, `*.types.ts`, `*.helpers.ts` and `scripts/shared/**` are exempt.
+  Evidence: `static` · Diff: ✓ · Severity: low · Look: `scripts/**/*.sh`, `scripts/**/*.ts` · Src: project: docs/scripts.md, project: scripts/README.md, project: AGENTS.md
+- **[CODE-48] TypeScript script entries keep constants and types in colocated files** — A `.ts` script entry declares no top-level `type`, `interface`, `enum` or variable statement; script-local constants and types live in `<entry>.constants.ts` and `<entry>.types.ts` beside the entry, and code shared by two or more scripts lives under `scripts/shared/`; fixtures, `*.constants.ts`, `*.types.ts`, `*.helpers.ts` and `scripts/shared/**` are exempt.
+  Evidence: `static` · Diff: ✓ · Severity: medium · Look: `scripts/**/*.ts` · Src: project: docs/architecture.md §8.2, project: docs/scripts.md, project: scripts/README.md
 
 ## Sources
 

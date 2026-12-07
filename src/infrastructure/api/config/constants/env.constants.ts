@@ -10,6 +10,8 @@ const DEFAULT_ENV_SERVER_PORT = 3000;
 
 const IS_PROXY_TRUSTED_DEFAULT_ENV = false;
 
+const IS_SWAGGER_ENABLED_DEFAULT_ENV = false;
+
 const DEFAULT_ENV_CORS_ORIGIN = "*";
 
 const DEFAULT_ENV_MONGODB_HOST = "0.0.0.0";
@@ -34,7 +36,7 @@ const MIN_THROTTLER_VALUE = 1;
 
 const SENTRY_ENVIRONMENTS = ["development", "test", "staging", "production"] as const;
 
-const DEPLOYMENT_SENTRY_ENVIRONMENTS: readonly (typeof SENTRY_ENVIRONMENTS)[number][] = ["staging", "production"];
+const DEPLOYMENT_SENTRY_ENVIRONMENTS: readonly typeof SENTRY_ENVIRONMENTS[number][] = ["staging", "production"];
 
 const IS_SENTRY_DISABLED_DEFAULT_ENV = false;
 
@@ -54,6 +56,7 @@ export {
   DEFAULT_ENV_SERVER_HOST,
   DEFAULT_ENV_SERVER_PORT,
   IS_PROXY_TRUSTED_DEFAULT_ENV,
+  IS_SWAGGER_ENABLED_DEFAULT_ENV,
   MIN_PORT_NUMBER,
   MAX_PORT_NUMBER,
   DEFAULT_ENV_CORS_ORIGIN,

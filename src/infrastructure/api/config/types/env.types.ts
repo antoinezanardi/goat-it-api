@@ -3,4 +3,9 @@ import type { z } from "zod";
 
 type AppEnv = z.infer<typeof APP_ENV_SCHEMA>;
 
-export type { AppEnv };
+/**
+ * Validated environment exposed to the process: every parsed value except the three API secrets.
+ */
+type RuntimeAppEnv = Omit<AppEnv, "API_KEY_HMAC_SECRET" | "ADMIN_API_KEY" | "GAME_API_KEY">;
+
+export type { AppEnv, RuntimeAppEnv };

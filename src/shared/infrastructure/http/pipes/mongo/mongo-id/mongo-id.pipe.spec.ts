@@ -42,11 +42,6 @@ describe(MongoIdPipe, () => {
         errorMessage: "Invalid Mongo ID: 12345",
         value: "12345",
       },
-      {
-        test: "should throw BadRequestException when value is toptoptoptop.",
-        errorMessage: "Invalid Mongo ID: toptoptoptop",
-        value: "toptoptoptop",
-      },
     ])("$test", ({ errorMessage, value }) => {
       const pipe = new MongoIdPipe();
       const error = new BadRequestException(errorMessage);

@@ -1,5 +1,6 @@
 import { buildQueryFromRow, coerceStringToPrimitive, validateDataTableAndGetFirstRow } from "@acceptance-support/helpers/datatable.helpers";
 import { createFetchOptions } from "@acceptance-support/helpers/request.helpers";
+import { SUCCESS_HTTP_STATUSES } from "@acceptance-support/constants/http.constants";
 
 import type { ApiResponseExceptionValidationDetailsDto } from "@shared/application/dto/api-response-exception/api-response-exception-validation-details/api-response-exception-validation-details.dto.shape";
 import type { REQUEST_VALIDATION_DETAILS_ROW_SCHEMA } from "@acceptance-features/step-definitions/shared/request/datatables/request.datatables";
@@ -8,6 +9,26 @@ import type { z } from "zod";
 import type { GoatItWorld } from "@acceptance-support/types/world.types";
 
 type ValidationDetailsRow = z.infer<typeof REQUEST_VALIDATION_DETAILS_ROW_SCHEMA>;
+
+function parseExpectedStatusCode(statusCode: string): number {
+  return Math.trunc(Number(statusCode));
+}
+
+function getExpectedSuccessStatusCode(statusCode: string): number {
+  const expectedStatus = parseExpectedStatusCode(statusCode);
+  if (!SUCCESS_HTTP_STATUSES.includes(expectedStatus)) {
+    throw new Error(`The expected status code ${expectedStatus} is not a success status code.`);
+  }
+  return expectedStatus;
+}
+
+function getExpectedFailureStatusCode(statusCode: string): number {
+  const expectedStatus = parseExpectedStatusCode(statusCode);
+  if (SUCCESS_HTTP_STATUSES.includes(expectedStatus)) {
+    throw new Error(`The expected status code ${expectedStatus} is a success status code.`);
+  }
+  return expectedStatus;
+}
 
 function tryParseOverriddenPayloadIntegerValue(payloadValue: string): number {
   const parsedInteger = Math.trunc(Number(payloadValue));
@@ -146,6 +167,8 @@ async function fetchListWithQuery<T extends Record<string, string | string[] | u
 
 export {
   fetchListWithQuery,
+  getExpectedFailureStatusCode,
+  getExpectedSuccessStatusCode,
   mapDataTableRowToValidationDetails,
   tryParseOverriddenPayloadValue,
   normalizePathForOverride,

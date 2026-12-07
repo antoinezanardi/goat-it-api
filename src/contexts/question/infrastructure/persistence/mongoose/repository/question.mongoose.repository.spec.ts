@@ -2,10 +2,10 @@ import { getModelToken } from "@nestjs/mongoose";
 import { Test } from "@nestjs/testing";
 import { Types } from "mongoose";
 
-import { buildMongooseAggregationSortStages } from "@shared/infrastructure/persistence/mongoose/helpers/mongoose.helpers";
+import { buildMongooseAggregationSortStages } from "@shared/infrastructure/persistence/mongoose/helpers/mongoose/mongoose.helpers";
 import { LOCALES } from "@shared/domain/value-objects/locale/locale.constants";
 
-import * as arrayHelpers from "@question/infrastructure/persistence/mongoose/repository/helpers/array.helpers";
+import * as arrayHelpers from "@question/infrastructure/persistence/mongoose/repository/helpers/array/array.helpers";
 import * as questionMongooseMappers from "@question/infrastructure/persistence/mongoose/mappers/question.mongoose.mappers";
 import { QUESTION_MONGOOSE_REPOSITORY_PIPELINE } from "@question/infrastructure/persistence/mongoose/repository/pipelines/question.mongoose.repository.pipeline";
 import { QUESTION_STATS_MONGOOSE_REPOSITORY_PIPELINE } from "@question/infrastructure/persistence/mongoose/repository/pipelines/question-stats/question-stats.mongoose.repository.pipeline";
@@ -34,7 +34,7 @@ import type { TestingModule } from "@nestjs/testing";
 import type { FindAllOptions } from "@shared/domain/types/find/find.types";
 import type { Locale } from "@shared/domain/value-objects/locale/locale.types";
 import type { QuestionFilterOptions, QuestionSortableField } from "@question/domain/types/question.types";
-import type { QuestionAggregate, QuestionMongooseDocument, QuestionStatsAggregationResult } from "@question/infrastructure/persistence/mongoose/types/question.mongoose.types";
+import type { QuestionMongooseDocument, QuestionStatsAggregationResult } from "@question/infrastructure/persistence/mongoose/types/question.mongoose.types";
 
 describe(QuestionMongooseRepository, () => {
   let repositories: { question: QuestionMongooseRepository };
@@ -140,7 +140,7 @@ describe(QuestionMongooseRepository, () => {
 
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(1, questionAggregates[0], 0, questionAggregates);
       // Acceptable as testing multiple calls to the mapper function requires multiple expects in a single block
-      // oxlint-disable-next-line max-expects
+      // oxlint-disable-next-line vitest/max-expects
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(2, questionAggregates[1], 1, questionAggregates);
     });
 
@@ -170,11 +170,20 @@ describe(QuestionMongooseRepository, () => {
       expect(mocks.models.question.aggregate).toHaveBeenCalledExactlyOnceWith(expectedPipeline);
     });
 
-    it("should include $limit stage at end of pipeline when limit is set.", async() => {
+    it("should paginate before the theme pipeline and re-apply the sort when limit is set.", async() => {
       findAllOptions = createFakeFindAllOptions(QUESTION_SORTABLE_FIELDS, { sort: { sortOrder: "asc", sortBy: "createdAt" }, limit: 5 });
       await repositories.question.findAll(findAllOptions);
       const expectedSortStages = buildMongooseAggregationSortStages(findAllOptions.sort, QUESTION_SEMANTIC_SORT_ORDERS);
-      const expectedPipeline = [...QUESTION_MONGOOSE_REPOSITORY_PIPELINE, ...expectedSortStages, { $limit: 5 }];
+      const expectedPipeline = [...expectedSortStages, { $limit: 5 }, ...QUESTION_MONGOOSE_REPOSITORY_PIPELINE, ...expectedSortStages];
+
+      expect(mocks.models.question.aggregate).toHaveBeenCalledExactlyOnceWith(expectedPipeline);
+    });
+
+    it("should paginate before the theme pipeline and re-apply the semantic sort when limit is set and the sort field is semantic.", async() => {
+      findAllOptions = createFakeFindAllOptions(QUESTION_SORTABLE_FIELDS, { sort: { sortOrder: "desc", sortBy: "cognitiveDifficulty" }, limit: 5 });
+      await repositories.question.findAll(findAllOptions);
+      const expectedSortStages = buildMongooseAggregationSortStages(findAllOptions.sort, QUESTION_SEMANTIC_SORT_ORDERS);
+      const expectedPipeline = [...expectedSortStages, { $limit: 5 }, ...QUESTION_MONGOOSE_REPOSITORY_PIPELINE, ...expectedSortStages];
 
       expect(mocks.models.question.aggregate).toHaveBeenCalledExactlyOnceWith(expectedPipeline);
     });
@@ -337,7 +346,7 @@ describe(QuestionMongooseRepository, () => {
       mocks.mappers.question.createQuestionThemeAssignmentMongooseInsertPayloadFromContract.mockReturnValue(createFakeQuestionThemeAssignmentMongooseInsertPayload());
     });
 
-    it("should call model.updateOne with the conditional push filter and push update when the contract is not primary.", async() => {
+    it("should call model.updateOne with the duplicate guard and 1–3 bound push filter and push update when the contract is not primary.", async() => {
       const questionId = "618c1f4b3a2f000000000020";
       const contract = createFakeQuestionThemeAssignmentCreationContract({ isPrimary: false });
       const expectedInsert = createFakeQuestionThemeAssignmentMongooseInsertPayload();
@@ -353,7 +362,7 @@ describe(QuestionMongooseRepository, () => {
       expect(mocks.models.question.updateOne).toHaveBeenCalledExactlyOnceWith(expectedFilter, { $push: { themes: expectedInsert } }, { updatePipeline: false });
     });
 
-    it("should call model.updateOne with the conditional push filter and atomic primary pipeline when the contract is primary.", async() => {
+    it("should call model.updateOne with the duplicate and 1–3 bound push filter and exactly-one-primary demote-and-append pipeline when the contract is primary.", async() => {
       const questionId = "618c1f4b3a2f000000000050";
       const contract = createFakeQuestionThemeAssignmentCreationContract({ isPrimary: true });
       const expectedInsert = createFakeQuestionThemeAssignmentMongooseInsertPayload();
@@ -437,7 +446,7 @@ describe(QuestionMongooseRepository, () => {
   });
 
   describe(QuestionMongooseRepository.prototype.removeTheme, () => {
-    it("should call model.updateOne with the conditional floor and non-primary filter and pull update when called.", async() => {
+    it("should call model.updateOne with the 1–3 floor and non-primary removal filter and pull update when called.", async() => {
       const questionId = "618c1f4b3a2f000000000030";
       const themeId = "618c1f4b3a2f000000000031";
       const themeObjectId = new Types.ObjectId(themeId);
@@ -527,7 +536,7 @@ describe(QuestionMongooseRepository, () => {
       expect(mocks.models.question.updateOne).not.toHaveBeenCalled();
     });
 
-    it("should call model.updateOne with the conditional assignment filter and atomic promotion pipeline when contract has isPrimary true.", async() => {
+    it("should call model.updateOne with the assignment filter and the exactly-one-primary promotion pipeline when contract has isPrimary true.", async() => {
       const questionId = "618c1f4b3a2f000000000042";
       const themeId = "618c1f4b3a2f000000000043";
       const contract = { isPrimary: true as const };
@@ -585,9 +594,14 @@ describe(QuestionMongooseRepository, () => {
 
       await repositories.question.modifyThemeAssignment(questionId, themeId, { isPrimary: true });
 
-      const [, promotionPipeline] = mocks.models.question.updateOne.mock.calls[0];
-
-      expect(promotionPipeline).toStrictEqual(expectedPipeline);
+      expect(mocks.models.question.updateOne).toHaveBeenCalledExactlyOnceWith(
+        {
+          "_id": new Types.ObjectId(questionId),
+          "themes.themeId": new Types.ObjectId(themeId),
+        },
+        expectedPipeline,
+        { updatePipeline: true },
+      );
     });
 
     it("should include isHint in the promotion pipeline when contract has isPrimary true and isHint is defined.", async() => {
@@ -750,6 +764,17 @@ describe(QuestionMongooseRepository, () => {
           "content.statement.fr": "Nouvelle question",
         },
       };
+
+      expect(mocks.models.question.findByIdAndUpdate).toHaveBeenCalledExactlyOnceWith(questionId, expectedUpdate);
+    });
+
+    it("should not set any field when the modification contract only contains empty nested objects.", async() => {
+      const questionId = "618c1f4b3a2f000000000074";
+      const contract = { content: {} };
+
+      await repositories.question.modify(questionId, contract);
+
+      const expectedUpdate = { $set: {} };
 
       expect(mocks.models.question.findByIdAndUpdate).toHaveBeenCalledExactlyOnceWith(questionId, expectedUpdate);
     });
@@ -1148,7 +1173,7 @@ describe(QuestionMongooseRepository, () => {
 
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(1, questionAggregates[0], 0, questionAggregates);
       // Acceptable as testing multiple calls to the mapper function requires multiple expects in a single block
-      // oxlint-disable-next-line max-expects
+      // oxlint-disable-next-line vitest/max-expects
       expect(mocks.mappers.question.createQuestionFromAggregate).toHaveBeenNthCalledWith(2, questionAggregates[1], 1, questionAggregates);
     });
 
@@ -1297,112 +1322,112 @@ describe(QuestionMongooseRepository, () => {
     };
 
     it("should call aggregate with the stats pipeline when invoked.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult]);
       await repositories.question.getStats();
 
       expect(mocks.models.question.aggregate).toHaveBeenCalledExactlyOnceWith(QUESTION_STATS_MONGOOSE_REPOSITORY_PIPELINE);
     });
 
     it("should return total from the $facet result when called.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult]);
       const result = await repositories.question.getStats();
 
       expect(result.total).toBe(5);
     });
 
     it("should return total as 0 when totalStage is empty.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, totalStage: [] } as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, totalStage: [] }]);
       const result = await repositories.question.getStats();
 
       expect(result.total).toBe(0);
     });
 
     it("should return partial record for byStatus when aggregation rows are provided.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult]);
       const result = await repositories.question.getStats();
 
       expect(result.byStatus).toStrictEqual({ active: 3, pending: 2 });
     });
 
     it("should return partial record for byCategory when aggregation rows are provided.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult]);
       const result = await repositories.question.getStats();
 
       expect(result.byCategory).toStrictEqual({ trivia: 5 });
     });
 
     it("should return partial record for byCognitiveDifficulty when aggregation rows are provided.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult]);
       const result = await repositories.question.getStats();
 
       expect(result.byCognitiveDifficulty).toStrictEqual({ medium: 5 });
     });
 
     it("should return partial record for byAuthorRole when aggregation rows are provided.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult]);
       const result = await repositories.question.getStats();
 
       expect(result.byAuthorRole).toStrictEqual({ admin: 5 });
     });
 
     it("should return partial record for byRejectionType when aggregation rows are provided.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult]);
       const result = await repositories.question.getStats();
 
       expect(result.byRejectionType).toStrictEqual({ "duplicate-question": 1 });
     });
 
     it("should populate non-zero status counts from the aggregation when called.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult]);
       const result = await repositories.question.getStats();
 
       expect(result.byStatus.active).toBe(3);
     });
 
     it("should return empty record for byStatus when byStatusStage is empty.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, byStatusStage: [] } as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, byStatusStage: [] }]);
       const result = await repositories.question.getStats();
 
       expect(result.byStatus).toStrictEqual({});
     });
 
     it("should return empty record for byCategory when byCategoryStage is empty.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, byCategoryStage: [] } as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, byCategoryStage: [] }]);
       const result = await repositories.question.getStats();
 
       expect(result.byCategory).toStrictEqual({});
     });
 
     it("should return empty record for byCognitiveDifficulty when byCognitiveDifficultyStage is empty.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, byCognitiveDifficultyStage: [] } as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, byCognitiveDifficultyStage: [] }]);
       const result = await repositories.question.getStats();
 
       expect(result.byCognitiveDifficulty).toStrictEqual({});
     });
 
     it("should return empty record for byAuthorRole when byAuthorRoleStage is empty.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, byAuthorRoleStage: [] } as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, byAuthorRoleStage: [] }]);
       const result = await repositories.question.getStats();
 
       expect(result.byAuthorRole).toStrictEqual({});
     });
 
     it("should return empty record for byRejectionType when byRejectionTypeStage is empty.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, byRejectionTypeStage: [] } as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([{ ...facetResult, byRejectionTypeStage: [] }]);
       const result = await repositories.question.getStats();
 
       expect(result.byRejectionType).toStrictEqual({});
     });
 
     it("should return fullyTranslated count from the $facet result when called.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult]);
       const result = await repositories.question.getStats();
 
       expect(result.byTranslationCompleteness.fullyTranslated).toBe(4);
     });
 
     it("should return incomplete count from the $facet result when called.", async() => {
-      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult as unknown as QuestionAggregate]);
+      mocks.models.question.aggregate.mockResolvedValueOnce([facetResult]);
       const result = await repositories.question.getStats();
 
       expect(result.byTranslationCompleteness.incomplete).toBe(1);
@@ -1414,7 +1439,7 @@ describe(QuestionMongooseRepository, () => {
           ...facetResult,
           fullyTranslatedCountStage: [],
           incompleteTranslationCountStage: [],
-        } as unknown as QuestionAggregate,
+        },
       ]);
       const result = await repositories.question.getStats();
 

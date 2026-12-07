@@ -18,10 +18,12 @@
     "../../tests/acceptance/",
     "../../configs/",
     "../../configs/**/*.json",
+    "../../migrations/",
     "../../scripts/"
   ],
   "exclude": [
     "../../node_modules",
-    "../../dist"
+    "../../dist",
+    "../../configs/k6"
   ]
 }
