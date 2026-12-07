@@ -123,7 +123,7 @@ This approximates the production topology; the production host profile is not re
 
 ### Method
 
-One endpoint per run, `constant-arrival-rate`, 60 seconds per rate, a fresh container pair and a fresh seed per sweep. Sustainable rate = the highest tested arrival rate where actual RPS ≥ 95 % of the target, error rate < 0.1 %, dropped iterations = 0 and p95 ≤ 250 ms; the breaking point is the first rate above it where any criterion fails. Rates are adaptive: start at 5 req/s, double until a failure, then refine with midpoints. The raw result lines are written under the git-ignored `docs/audits/capacity-tests/<timestamp>/`.
+One endpoint per k6 run, `constant-arrival-rate`, 60 seconds per rate. The stack is started and seeded once per `pnpm run perf:capacity` invocation, so every endpoint sweep in that invocation shares the same containers and dataset and a later endpoint runs on a warm stack. Sustainable rate = the highest tested arrival rate where actual RPS ≥ 95 % of the target, error rate < 0.1 %, dropped iterations = 0 and p95 ≤ 250 ms; the breaking point is the first rate above it where any criterion fails. Rates are adaptive: start at 5 req/s and double until a failure; when doubling would exceed `CAPACITY_MAX_RATE`, the maximum itself is tested once, and the search then refines with midpoints. The raw result lines are written under the git-ignored `docs/audits/capacity-tests/<timestamp>/`.
 
 ### Results — `GET /questions?limit=20` (`$lookup` path)
 
@@ -157,7 +157,7 @@ The list aggregation resolves themes for every matching question before applying
 
 - The random path is the healthy one: it stays far below 250 ms through 35 req/s and breaks sharply at 40 req/s through latency, not errors or dropped iterations.
 - The list path is the bottleneck at the assumed 20k scale: even 1 req/s takes 836 ms at p95, and 5 req/s overloads the server. Its `$lookup` runs before the limit, so the cost is per matching question (and per assignment), not per returned question. The production content count is unknown; a smaller collection reduces the join count linearly.
-- The production per-client throttle (20 req/s burst, 300 req/min sustained) caps a single client below both measured ceilings; the measured numbers are server-side capacity.
+- The production per-client throttle (20 req/s burst, 300 req/min sustained, about 5 req/s average) does not bring a client within the list endpoint's limit: the random endpoint has a measured 35 req/s ceiling at the 250 ms criterion, while the list endpoint has no sustainable rate at that criterion, since 1 req/s already gives p95 836 ms. The measured numbers are server-side capacity, so reaching them needs multiple client IPs.
 - These are measurements, not SLOs: they describe what this build can serve, not a promise to API consumers. The latency target they constrain is recorded in the operations guide.
 
 ### Re-run triggers

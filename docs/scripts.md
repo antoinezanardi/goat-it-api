@@ -115,7 +115,7 @@ A multi-file script lives in a unit folder named after its entry basename, with 
 
 | Script | Purpose |
 |--------|---------|
-| `perf:capacity` | Build the production image, seed the capacity dataset, sweep the question list and random-search paths, and record the raw k6 results under `docs/audits/capacity-tests/`. Manual, not a quality gate. The command exits non-zero when an endpoint does not bracket its breaking point; the raw result lines are still written. |
+| `perf:capacity` | Build the production image, seed the capacity dataset, sweep the question list and random-search paths, and record the raw k6 results under `docs/audits/capacity-tests/`. Manual, not a quality gate. The command exits non-zero when an endpoint does not bracket its breaking point; the raw result lines are still written. It also fails before setup when `CAPACITY_START_RATE`/`CAPACITY_MAX_RATE` are not positive integers or the start rate exceeds the maximum, and fails the rate when a k6 run exits non-zero. |
 
 ## Migrations
 

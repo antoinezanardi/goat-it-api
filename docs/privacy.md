@@ -96,7 +96,7 @@ During the SDK's two-second shutdown window, a second uncaught exception is prin
 
 ### Log retention and review
 
-- The API writes JSON logs to stdout; there is no in-app log store, rotation or retention policy. Retention, rotation and reader access are owned by the deployment host/platform, which must apply its own retention window and access control. SLO reporting does not change this: availability and latency are computed from aggregate counters or monitor results, never by extending the retention of request metadata.
+- The API writes JSON logs to stdout; there is no in-app log store, rotation or retention policy. Retention, rotation and reader access are owned by the deployment host/platform, which must apply its own retention window and access control. SLO reporting does not change this: availability and latency are not computed today, and when a request-level measurement source exists they will be computed from aggregate counters or monitor results, never by extending the retention of request metadata; today only UptimeRobot readiness and Sentry 5xx events are available.
 - Request logs carry only the allow-listed fields.
 - Tracker events are retained by the Sentry project administration under the term recorded in Error tracking; the host log stream and the tracker have separate retention owners.
 - Last reviewed: 2026-12-06.

@@ -1,3 +1,10 @@
+import type { QUESTION_MONGOOSE_COLLECTION_NAME } from "@question/contracts/persistence/question.persistence.contracts.constants";
+import type { QuestionAuthorRole, QuestionCategory, QuestionCognitiveDifficulty, QuestionRejectionType, QuestionStatus } from "@question/domain/types/question.value-objects";
+import type { QUESTION_THEME_MONGOOSE_COLLECTION_NAME } from "@question-theme/contracts/persistence/question-theme.persistence.contracts.constants";
+import type { QuestionThemeStatus } from "@question-theme/domain/types/question-theme.value-objects";
+import type { Locale } from "@shared/domain/value-objects/locale/locale.types";
+import type { ExhaustiveTuple } from "@shared/types/tuple.types";
+
 const MONGODB_DEFAULT_HOST = "127.0.0.1";
 
 const MONGODB_DEFAULT_PORT = 27_218;
@@ -20,9 +27,9 @@ const DAY_IN_MILLISECONDS = 86_400_000;
 
 const DATASET_AGE_IN_DAYS = 180;
 
-const QUESTION_COLLECTION_NAME = "questions";
+const QUESTION_COLLECTION_NAME = "questions" satisfies typeof QUESTION_MONGOOSE_COLLECTION_NAME;
 
-const QUESTION_THEME_COLLECTION_NAME = "question_themes";
+const QUESTION_THEME_COLLECTION_NAME = "question_themes" satisfies typeof QUESTION_THEME_MONGOOSE_COLLECTION_NAME;
 
 const QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS = 1;
 
@@ -34,27 +41,27 @@ const MINIMUM_POSITIVE_INTEGER = 1;
 
 const PERCENT_TOTAL = 100;
 
-const LOCALES = ["en", "fr", "es", "de", "it", "pt"] as const;
+const LOCALES = ["en", "fr", "es", "de", "it", "pt"] as const satisfies ExhaustiveTuple<Locale>;
 
-const PARTIAL_LOCALES = ["en", "fr"] as const;
+const PARTIAL_LOCALES = ["en", "fr"] as const satisfies readonly Locale[];
 
-const QUESTION_CATEGORIES = ["trivia", "lexicon", "riddle", "explanation"] as const;
+const QUESTION_CATEGORIES = ["trivia", "lexicon", "riddle", "explanation"] as const satisfies ExhaustiveTuple<QuestionCategory>;
 
-const QUESTION_COGNITIVE_DIFFICULTIES = ["easy", "medium", "hard"] as const;
+const QUESTION_COGNITIVE_DIFFICULTIES = ["easy", "medium", "hard"] as const satisfies ExhaustiveTuple<QuestionCognitiveDifficulty>;
 
-const NON_ACTIVE_QUESTION_STATUSES = ["pending", "archived", "rejected"] as const;
+const NON_ACTIVE_QUESTION_STATUSES = ["pending", "archived", "rejected"] as const satisfies ExhaustiveTuple<Exclude<QuestionStatus, "active">>;
 
-const QUESTION_STATUS_ACTIVE = "active";
+const QUESTION_STATUS_ACTIVE = "active" satisfies QuestionStatus;
 
-const QUESTION_STATUS_REJECTED = "rejected";
+const QUESTION_STATUS_REJECTED = "rejected" satisfies QuestionStatus;
 
-const QUESTION_AUTHOR_ROLE_ADMIN = "admin";
+const QUESTION_AUTHOR_ROLE_ADMIN = "admin" satisfies QuestionAuthorRole;
 
 const QUESTION_AUTHOR_NAME = "capacity-seed";
 
-const QUESTION_THEME_STATUS_ACTIVE = "active";
+const QUESTION_THEME_STATUS_ACTIVE = "active" satisfies QuestionThemeStatus;
 
-const QUESTION_REJECTION_TYPE_OTHER = "other";
+const QUESTION_REJECTION_TYPE_OTHER = "other" satisfies QuestionRejectionType;
 
 const QUESTION_REJECTION_COMMENT = "capacity seed";
 

@@ -104,7 +104,7 @@ src/
     types/
 packages/schemas/                 # publishable facade re-exporting pure DTO shapes and faketories
 configs/                          # lint, test, build, release and tool configuration
-scripts/                          # standalone repository tools
+scripts/                          # standalone repository tools (type-only imports from src/ allowed)
   checks/                         # pass/fail repository validators
   ci/                             # CI-only orchestration and reports
   git/                            # Git and GitHub pull-request helpers
@@ -138,7 +138,7 @@ docker/                           # acceptance-test and capacity-test containers
 | `src/infrastructure`                    | Cross-cutting adapters: auth, config, health, server bootstrap, database.                                                                  |
 | `packages/schemas`                      | Publishable facade over pure contracts and faketories.                                                                                     |
 | `tests`                                 | Unit, shared utilities, acceptance and mutation state.                                                                                     |
-| `configs`, `scripts`                    | Standalone tooling; `scripts/` is split into purpose folders (`checks/`, `ci/`, `git/`, `release/`, `tests/`, `deploy/`, `setup/`, `shared/`), and `scripts/ci/` holds CI-only helpers invoked by workflows and composite actions. |
+| `configs`, `scripts`                    | Standalone tooling. `configs/` is self-contained; `scripts/` runs standalone and may use type-only imports from `src/` (erased at runtime), while value imports from `src/` stay forbidden. `scripts/` is split into purpose folders (`checks/`, `ci/`, `git/`, `release/`, `tests/`, `deploy/`, `setup/`, `shared/`), and `scripts/ci/` holds CI-only helpers invoked by workflows and composite actions. |
 
 Context and domain directory names are **singular** (`question-theme/`, not `question-themes/`). Do not invent a new top-level folder or a `misc` bucket; propose the boundary through an approved design.
 
@@ -191,7 +191,8 @@ src/app             -> contexts, shared, src/infrastructure
 src/infrastructure  -> shared
 other contexts      -> provider/contracts + published use cases + published domain types/constants/rules/errors
 tests               -> src (through aliases)
-configs/, scripts/  -> standalone
+configs/            -> standalone
+scripts/            -> standalone at runtime; type-only -> src
 ```
 
 ### 3.2 Allowed imports
@@ -209,6 +210,9 @@ configs/, scripts/  -> standalone
 | `src/infrastructure`    | all shared layers, framework packages                                                                                                                                                                                                                 |
 | `tests`                 | `src` through aliases                                                                                                                                                                                                                                 |
 | `packages/schemas`      | pure DTO shapes (application or contracts), constants, value objects, pure helpers and faketories from `tests/shared/utils/faketories`                                                                                                                |
+| `scripts/`              | own files, `node:*`, external packages, and **type-only** imports from `src/` through the aliases or relative paths (erased at runtime, no runtime edge)                                                                                                                |
+
+Type-only imports from `src/` create no runtime edge because they are erased at compilation; value imports from `src/` remain forbidden in `scripts/`.
 
 `shared/types` is type-only and usable by any layer.
 
@@ -221,6 +225,7 @@ Published domain types are **read-only snapshots**. A context MUST NOT mutate or
 - context `contracts/` → own or another context's application/infrastructure, `shared/infrastructure`;
 - shared → contexts, `src/app`;
 - `src/infrastructure` → contexts, `src/app`;
+- `scripts/` → `src/` value imports (type-only imports are allowed and erased at runtime);
 - production `src` → `tests`;
 - another context's infrastructure, internal mappers, internal DTOs or Mongoose schemas;
 - relative `./` / `../` imports in `src/`, `tests/` and `packages/schemas/src/`;
@@ -434,8 +439,6 @@ This is a deliberate partnership, not a general license. `QuestionModule` import
 - **Index changes:** measure the query plan with `explain` before adding an index; do not add speculative indexes. Mongoose never drops an index, so removing a declaration does not remove an existing index — drop it through a versioned migration or the documented manual step. The deployment procedure is in [operations.md § Database index builds](operations.md#database-index-builds).
 
 > Both contexts share one MongoDB deployment. Cross-context `$lookup` is accepted; collection and field names are published in `contracts/persistence` and covered by acceptance tests. Revisit only if the database is split or the join becomes a measurable performance bottleneck.
-
-The 2026-12-06 capacity baseline measured the question-list join as the bottleneck at the assumed 20,000-question scale ([performance.md § Measured capacity](performance.md#measured-capacity)); the cross-context `$lookup` remains accepted until the list query optimization lands.
 
 - **Live vs active:** `CountLiveQuestionsByThemeIdUseCase` counts `pending + active` questions and protects theme archive. Theme stats `activeQuestionCount` counts only `active` questions. The names are intentionally different; do not use “live” and “active” interchangeably.
 
@@ -784,7 +787,7 @@ Zone 1 also catches any context's `application/**` or `infrastructure/**` import
 
 `zod` remains allowed in application and contracts; it is forbidden in domain. `shared/types` is type-only and usable everywhere.
 
-Package bans use ESLint core `no-restricted-imports` in scoped flat-config blocks. Every block MUST be composed **after** `oxlint.buildFromOxlintConfigFile(...)` in `eslint.config.ts`: the Oxlint bridge emits a later `"no-restricted-imports": "off"` for `**/*.ts`, so a block placed before it is a silent no-op. Ban subpaths as well (`mongoose/*`, `fastify/*`, `nestjs-zod/*`) and exclude `**/*.spec.ts` / `**/*.d.ts` from the production ban blocks. The domain block covers `contexts/*/domain` and `shared/domain`; the application block covers `contexts/*/application` and `shared/application`; the contracts block covers `contexts/*/contracts`.
+Package bans use ESLint core `no-restricted-imports` in scoped flat-config blocks. Every block MUST be composed **after** `oxlint.buildFromOxlintConfigFile(...)` in `eslint.config.ts`: the Oxlint bridge emits a later `"no-restricted-imports": "off"` for `**/*.ts`, so a block placed before it is a silent no-op. Ban subpaths as well (`mongoose/*`, `fastify/*`, `nestjs-zod/*`) and exclude `**/*.spec.ts` / `**/*.d.ts` from the production ban blocks. The domain block covers `contexts/*/domain` and `shared/domain`; the application block covers `contexts/*/application` and `shared/application`; the contracts block covers `contexts/*/contracts`. The `scripts/ → src/` type-only edge is enforced by `@typescript-eslint/no-restricted-imports` with `allowTypeImports: true` in `configs/eslint/flat-configs/eslint-boundaries.flat-config.ts`, composed after the bridge; a value import fails lint while `import type` passes.
 
 ### 12.3 Rules
 

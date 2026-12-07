@@ -30,6 +30,8 @@ services:
       ADMIN_API_KEY: "capacity-test-admin-key-240"
       GAME_API_KEY: "capacity-test-game-key-240"
       SWAGGER_ENABLED: "false"
+      # Sentry stays enabled: the production image runs NODE_ENV=production, and APP_ENV_SCHEMA
+      # rejects SENTRY_DISABLED=true in a deployment environment and requires a non-empty SENTRY_DSN.
       SENTRY_DISABLED: "false"
       # Non-routable DSN: the isolated stack must not send events to a real host.
       SENTRY_DSN: "https://capacity@capacity.invalid/1"

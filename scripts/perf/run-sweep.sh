@@ -8,6 +8,8 @@
 #
 # Usage: pnpm run perf:capacity
 #
+# Fails before setup on an invalid start/max rate (non-positive integer or start above max) and fails the run when a k6 run exits non-zero.
+#
 # Environment overrides:
 #   CAPACITY_ENDPOINTS            space-separated endpoints (default "list random")
 #   CAPACITY_START_RATE           first arrival rate in req/s (default 5)
@@ -67,6 +69,26 @@ log() {
   printf '%s\n' "$*"
 }
 
+validate_positive_integer() {
+  local name="$1"
+  local value="$2"
+
+  if [[ ! "$value" =~ ^[1-9][0-9]*$ ]]; then
+    log "Invalid ${name} value '${value}': expected a positive integer with no sign and no leading zeros."
+    return 1
+  fi
+}
+
+validate_rates() {
+  validate_positive_integer "CAPACITY_START_RATE" "$CAPACITY_START_RATE" || return 1
+  validate_positive_integer "CAPACITY_MAX_RATE" "$CAPACITY_MAX_RATE" || return 1
+
+  if (( CAPACITY_START_RATE > CAPACITY_MAX_RATE )); then
+    log "CAPACITY_START_RATE (${CAPACITY_START_RATE}) must not exceed CAPACITY_MAX_RATE (${CAPACITY_MAX_RATE})."
+    return 1
+  fi
+}
+
 cleanup() {
   if [[ "$CAPACITY_KEEP_STACK" == "1" ]]; then
     log "Keeping the capacity stack (CAPACITY_KEEP_STACK=1)."
@@ -96,6 +118,7 @@ run_rate() {
   local endpoint="$1"
   local rate="$2"
   local log_file="${RESULTS_DIRECTORY}/${endpoint}-${rate}rps.log"
+  local k6_status=0
 
   docker compose -f "$COMPOSE_FILE" run --rm -T k6 run \
     -e ENDPOINT="$endpoint" \
@@ -103,7 +126,12 @@ run_rate() {
     -e DURATION="$CAPACITY_DURATION" \
     -e BASE_URL="$CAPACITY_BASE_URL" \
     -e GAME_API_KEY="$CAPACITY_GAME_API_KEY" \
-    /scripts/sweep.ts > "$log_file" 2>&1
+    /scripts/sweep.ts > "$log_file" 2>&1 || k6_status=$?
+
+  if (( k6_status != 0 )); then
+    log "  ${endpoint} at ${rate} req/s exited with status ${k6_status}; see ${log_file}."
+    return 1
+  fi
 
   LAST_RESULT_LINE="$(grep -E '^CAPACITY_RESULT ' "$log_file" | tail -n 1 || true)"
 
@@ -177,7 +205,17 @@ sweep_endpoint() {
 
     if is_rate_sustainable "$LAST_RESULT_LINE" "$rate"; then
       last_sustainable="$rate"
-      rate=$(( rate * 2 ))
+
+      if (( rate == CAPACITY_MAX_RATE )); then
+        break
+      fi
+
+      if (( rate * 2 > CAPACITY_MAX_RATE )); then
+        rate="$CAPACITY_MAX_RATE"
+      else
+        rate=$(( rate * 2 ))
+      fi
+
       continue
     fi
 
@@ -225,6 +263,8 @@ sweep_endpoint() {
 }
 
 main() {
+  validate_rates || return 1
+
   command -v docker >/dev/null 2>&1 || { log "docker is required."; return 1; }
   command -v pnpm >/dev/null 2>&1 || { log "pnpm is required."; return 1; }
 

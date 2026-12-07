@@ -312,8 +312,8 @@ Internal reliability targets for the production deployment. They define what "he
 
 | ID | SLI | Definition |
 |---|---|---|
-| SLI-1 | Read availability | `1 − (responses with status ≥ 500) / (all in-scope responses)`. A timeout or a dropped connection with no response counts as a failure. |
-| SLI-2 | Read latency | Fraction of in-scope responses whose server-side duration is ≤ 250 ms. |
+| SLI-1 | Read availability | `1 − (attempts that return status ≥ 500 or produce no response) / (all in-scope attempts)`. A timeout or a dropped connection is a failed attempt. |
+| SLI-2 | Read latency | Fraction of in-scope attempts whose server-side duration is ≤ 250 ms. A timeout or a dropped connection counts as a failed attempt, so a no-response attempt cannot improve the latency ratio. |
 | SLI-3 | Readiness | Fraction of `/health` probe attempts that return `200`. `503`, a timeout and a connection error are failures. |
 
 `GET /health` answers `200` for `ok` and `degraded`, and `503` for `error` and `shutting_down`, so SLI-3 measures dependency readiness — MongoDB and the Swagger probe when enabled — not process liveness. 250 ms is a default OpenTelemetry and Prometheus histogram bucket boundary, so the latency ratio is exact rather than interpolated.
@@ -324,11 +324,13 @@ These are internal targets, calibrated by the first 30-day window. A target the 
 
 | SLO | SLI | Target | Budget over 30 days |
 |---|---|---|---|
-| SLO-1 | SLI-1 | ≥ 99.5 % of in-scope requests succeed | 0.5 % — 216 minutes of full unavailability |
-| SLO-2 | SLI-2 | ≥ 95 % of in-scope requests ≤ 250 ms | 5 % of in-scope requests may exceed 250 ms |
+| SLO-1 | SLI-1 | ≥ 99.5 % of in-scope attempts succeed | 0.5 % — 216 minutes of full unavailability under uniform traffic |
+| SLO-2 | SLI-2 | ≥ 95 % of in-scope attempts ≤ 250 ms | 5 % of in-scope attempts may exceed 250 ms |
 | SLO-3 | SLI-3 | ≥ 99.5 % of probe attempts succeed | 0.5 % — 216 minutes, about 43 failed probes |
 
-The measured capacity baseline in [performance.md](performance.md#measured-capacity) records where the 250 ms criterion holds. At the assumed 20,000-question scale, the random-search path sustains 35 req/s at the 250 ms criterion while the question-list path does not meet it even at 1 req/s (p95 836 ms); that result is the capacity finding and the trigger for a query optimization. The first 30-day window calibrates the target; a target the measured baseline cannot support is adjusted through the revisit trigger, not treated as a regression. Planned maintenance consumes budget: on a single-node deployment a host restart is real unavailability, not an exempt window.
+A request-based budget varies with traffic during an outage: 216 minutes is full unavailability at a uniform request rate, so the same budget covers a different wall-clock outage when the traffic shifts.
+
+The measured capacity baseline in [performance.md](performance.md#measured-capacity) records where the 250 ms criterion holds. The question-list path does not meet it, which is the capacity finding and the trigger for a query optimization. The first 30-day window calibrates the target; a target the measured baseline cannot support is adjusted through the revisit trigger, not treated as a regression. Planned maintenance consumes budget: on a single-node deployment a host restart is real unavailability, not an exempt window.
 
 ### Error-budget policy
 
@@ -341,13 +343,13 @@ The error budget is the release brake. Budget is consumed by production failures
 | < 25 % | Feature freeze: only fixes, dependency and security patches, and changes that reduce the failure rate. A post-incident review is required before feature work resumes. |
 | 0 % (exhausted) | Freeze until a rolling 7-day window closes with no new failures. Roll back a suspected release using [Release and rollback](#release-and-rollback). |
 
-- Every freeze and every exception is recorded on the tracking issue and named in the post-incident review, with the burn-rate alert that fired.
+- Every freeze and every exception is recorded on the tracking issue and named in the post-incident review, with the burn-rate alert that fired when one exists; while the burn-rate rules are not wired, name the UptimeRobot or Sentry evidence that triggered the freeze.
 - Readiness budget is measurable today through UptimeRobot, so SLO-3 can be enforced immediately. Availability and latency budget accounting starts when a request-level measurement source exists; until then, Sentry 5xx events and UptimeRobot probe results are the available evidence, and a freeze based on them requires the owner's confirmation.
 - A monitor-side probe failure counts as a readiness failure. Changing the monitor cadence, URL or keyword is an SLO change and is reviewed in the same way as a target change.
 
 ### Burn-rate alerts
 
-Alert on the rate at which the budget is consumed, not on the raw error rate. Over a 30-day window, a burn rate `B` sustained for a window `W` consumes `B × W / 720` of the budget. With a 99.5 % SLO the budget ratio is 0.5 %, so `B = observed error ratio / 0.005`. For SLO-2 the budget ratio is 5 %, so its burn rate is `B = slow-request ratio / 0.05`; for SLO-3 it is `B = failed-probe ratio / 0.005`.
+Alert on the rate at which the budget is consumed, not on the raw error rate. Over a 30-day window, a burn rate `B` sustained for a window `W` consumes `B × W / 720` of the budget. With a 99.5 % SLO the budget ratio is 0.5 %, so `B = observed error ratio / 0.005`. For SLO-2 the budget ratio is 5 %, so its burn rate is `B = slow-attempt ratio / 0.05`; for SLO-3 it is `B = failed-probe ratio / 0.005`.
 
 | Alert | Burn rate | Long window | Short window | Budget consumed | Severity | Action |
 |---|---|---|---|---|---|---|
@@ -355,8 +357,8 @@ Alert on the rate at which the budget is consumed, not on the raw error rate. Ov
 | `<slo>-slow-burn` | 6× | 6 h | 30 min | 5 % | Page | Investigate within the hour; open an incident issue. |
 | `<slo>-budget-burn` | 1× | 3 days | 6 h | 10 % | Ticket | Triage the next working day; plan the fix or roll back. |
 
-- One rule set per SLO, with `<slo>` replaced by `slo-1-availability`, `slo-2-latency` and `slo-3-readiness`. For SLO-2 the error ratio is the fraction of requests slower than 250 ms; for SLO-3 it is the fraction of failed probe attempts.
-- Both windows must exceed the multiplier before the alert fires, so a one-minute spike does not page; the short window makes the alert resolve quickly once the burn stops.
+- One rule set per SLO, with `<slo>` replaced by `slo-1-availability`, `slo-2-latency` and `slo-3-readiness`. For SLO-2 the error ratio is the fraction of attempts slower than 250 ms; for SLO-3 it is the fraction of failed probe attempts.
+- Both windows must exceed the multiplier before the alert fires: a spike that stays below both window thresholds does not page, and the short window makes the alert resolve once the burn stops. At the 5-minute readiness cadence one failed probe is 100 % of the short window, so the SLO-3 fast-burn rule would page on a single failed probe once the rule is wired.
 - The short window is the flap protection. Any `for:` delay must stay below the short window (0 s, or 2 min only to absorb scrape lag).
 - Alert contract: SLO id, long and short windows, current burn rate, budget consumed, affected flow and a link to this section.
 - **These rules are specified but not wired.** No metrics pipeline evaluates them today; the alert routes below are the available detectors.

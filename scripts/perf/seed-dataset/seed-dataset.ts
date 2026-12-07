@@ -112,7 +112,7 @@ function buildQuestionStatus(index: number): QuestionStatus {
 }
 
 function buildQuestionThemes(index: number, themeIds: readonly ObjectId[]): QuestionThemeAssignment[] {
-  const assignmentCount = QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS + index % QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS;
+  const assignmentCount = Math.min(QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS + index % QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS, themeIds.length);
   const themes: QuestionThemeAssignment[] = [];
 
   for (let assignmentIndex = 0; assignmentIndex < assignmentCount; assignmentIndex++) {
