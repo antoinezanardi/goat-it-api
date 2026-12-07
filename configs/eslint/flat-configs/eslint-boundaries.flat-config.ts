@@ -359,7 +359,7 @@ const ESLINT_BOUNDARIES_SCRIPTS_IMPORTS_FLAT_CONFIG: Linter.Config = {
   name: "boundaries-scripts-imports",
   files: ["scripts/**/*.ts"],
   rules: {
-    "@typescript-eslint/no-restricted-imports": [
+    "no-restricted-imports": [
       "error",
       {
         patterns: [

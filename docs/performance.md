@@ -113,7 +113,7 @@ Last measured: 2026-12-06 from `f47e2e94` plus the capacity harness in this chan
 
 ### Topology under test
 
-The production image (root `file:Dockerfile`, `production` stage, single instance), `mongo:9.0.8` and `grafana/k6:2.4.0` on one Docker bridge network, per `file:docker/goat-it-api-capacity-tests/docker-compose.yml`. k6 runs inside the same network, so no proxied hop contributes to the measurement. The API runs with `THROTTLER_DEFAULT_LIMIT` and `THROTTLER_SUSTAINED_LIMIT` raised so the sweep measures the request path instead of the per-client policy; production defaults cap one client at 20 req/s burst and 300 req/min sustained (about 5 req/s average), so the measured capacity is a server-side ceiling that requires multiple client IPs to reach.
+The production image (root `file:Dockerfile`, `production` stage, single instance), `mongo:9.0.8` and `grafana/k6:2.4.0` on one Docker bridge network, per `file:docker/goat-it-api-capacity-tests/docker-compose.yml`. k6 runs inside the same network, so no proxied hop contributes to the measurement. The API runs with `THROTTLER_DEFAULT_LIMIT` and `THROTTLER_SUSTAINED_LIMIT` raised so the sweep measures the request path instead of the per-client policy; production defaults cap one client at 20 req/s burst and 300 req/min sustained (about 5 req/s average), so the random endpoint's 35 req/s ceiling requires multiple client IPs to reach while the list endpoint's 1 req/s measurement is within a single client's limits.
 
 This approximates the production topology; the production host profile is not recorded in this repository, so absolute rates are host-bound and the endpoint ratios and the curve shape are the transferable results.
 
@@ -157,7 +157,7 @@ The list aggregation resolves themes for every matching question before applying
 
 - The random path is the healthy one: it stays far below 250 ms through 35 req/s and breaks sharply at 40 req/s through latency, not errors or dropped iterations.
 - The list path is the bottleneck at the assumed 20k scale: even 1 req/s takes 836 ms at p95, and 5 req/s overloads the server. Its `$lookup` runs before the limit, so the cost is per matching question (and per assignment), not per returned question. The production content count is unknown; a smaller collection reduces the join count linearly.
-- The production per-client throttle (20 req/s burst, 300 req/min sustained, about 5 req/s average) does not bring a client within the list endpoint's limit: the random endpoint has a measured 35 req/s ceiling at the 250 ms criterion, while the list endpoint has no sustainable rate at that criterion, since 1 req/s already gives p95 836 ms. The measured numbers are server-side capacity, so reaching them needs multiple client IPs.
+- The production per-client throttle (20 req/s burst, 300 req/min sustained, about 5 req/s average) does not bring a client within the list endpoint's limit: the random endpoint has a measured 35 req/s ceiling at the 250 ms criterion, while the list endpoint has no sustainable rate at that criterion, since 1 req/s already gives p95 836 ms. The measured numbers are server-side capacity: reaching the random endpoint's 35 req/s needs multiple client IPs, while a single client can drive the list endpoint's 1 req/s measurement within the production throttle.
 - These are measurements, not SLOs: they describe what this build can serve, not a promise to API consumers. The latency target they constrain is recorded in the operations guide.
 
 ### Re-run triggers

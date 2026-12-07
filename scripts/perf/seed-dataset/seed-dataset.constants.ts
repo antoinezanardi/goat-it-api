@@ -1,4 +1,8 @@
 import type { QUESTION_MONGOOSE_COLLECTION_NAME } from "@question/contracts/persistence/question.persistence.contracts.constants";
+import type {
+  QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS as DOMAIN_QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS,
+  QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS as DOMAIN_QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS,
+} from "@question/domain/constants/question.constants";
 import type { QuestionAuthorRole, QuestionCategory, QuestionCognitiveDifficulty, QuestionRejectionType, QuestionStatus } from "@question/domain/types/question.value-objects";
 import type { QUESTION_THEME_MONGOOSE_COLLECTION_NAME } from "@question-theme/contracts/persistence/question-theme.persistence.contracts.constants";
 import type { QuestionThemeStatus } from "@question-theme/domain/types/question-theme.value-objects";
@@ -31,9 +35,9 @@ const QUESTION_COLLECTION_NAME = "questions" satisfies typeof QUESTION_MONGOOSE_
 
 const QUESTION_THEME_COLLECTION_NAME = "question_themes" satisfies typeof QUESTION_THEME_MONGOOSE_COLLECTION_NAME;
 
-const QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS = 1;
+const QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS: typeof DOMAIN_QUESTION_THEME_ASSIGNMENTS_MIN_ITEMS = 1;
 
-const QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS = 3;
+const QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS: typeof DOMAIN_QUESTION_THEME_ASSIGNMENTS_MAX_ITEMS = 3;
 
 const QUESTION_SOURCE_URLS_COUNT = 2;
 

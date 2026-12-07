@@ -318,6 +318,8 @@ Internal reliability targets for the production deployment. They define what "he
 
 `GET /health` answers `200` for `ok` and `degraded`, and `503` for `error` and `shutting_down`, so SLI-3 measures dependency readiness — MongoDB and the Swagger probe when enabled — not process liveness. 250 ms is a default OpenTelemetry and Prometheus histogram bucket boundary, so the latency ratio is exact rather than interpolated.
 
+An attempt that produces no response can only be counted by a source outside the request handler: an in-process metrics endpoint and the API request logs see only attempts that reach the process, so the no-response component needs an independent client-side or upstream measurement — an upstream proxy or load-balancer access log, or a synthetic probe. The measurement-status table records this gap.
+
 ### Targets and error budgets
 
 These are internal targets, calibrated by the first 30-day window. A target the measured baseline cannot support is adjusted through the revisit trigger below; that is not treated as a regression.
@@ -325,7 +327,7 @@ These are internal targets, calibrated by the first 30-day window. A target the 
 | SLO | SLI | Target | Budget over 30 days |
 |---|---|---|---|
 | SLO-1 | SLI-1 | ≥ 99.5 % of in-scope attempts succeed | 0.5 % — 216 minutes of full unavailability under uniform traffic |
-| SLO-2 | SLI-2 | ≥ 95 % of in-scope attempts ≤ 250 ms | 5 % of in-scope attempts may exceed 250 ms |
+| SLO-2 | SLI-2 | ≥ 95 % of in-scope attempts ≤ 250 ms | 5 % of in-scope attempts may exceed 250 ms or produce no response |
 | SLO-3 | SLI-3 | ≥ 99.5 % of probe attempts succeed | 0.5 % — 216 minutes, about 43 failed probes |
 
 A request-based budget varies with traffic during an outage: 216 minutes is full unavailability at a uniform request rate, so the same budget covers a different wall-clock outage when the traffic shifts.
@@ -349,7 +351,7 @@ The error budget is the release brake. Budget is consumed by production failures
 
 ### Burn-rate alerts
 
-Alert on the rate at which the budget is consumed, not on the raw error rate. Over a 30-day window, a burn rate `B` sustained for a window `W` consumes `B × W / 720` of the budget. With a 99.5 % SLO the budget ratio is 0.5 %, so `B = observed error ratio / 0.005`. For SLO-2 the budget ratio is 5 %, so its burn rate is `B = slow-attempt ratio / 0.05`; for SLO-3 it is `B = failed-probe ratio / 0.005`.
+Alert on the rate at which the budget is consumed, not on the raw error rate. Over a 30-day window, a burn rate `B` sustained for a window `W` consumes `B × W / 720` of the budget. With a 99.5 % SLO the budget ratio is 0.5 %, so `B = observed error ratio / 0.005`. For SLO-2 the budget ratio is 5 %, so its burn rate is `B = SLI-2 error ratio / 0.05`, where the SLI-2 error ratio is the fraction of in-scope attempts that are not ≤ 250 ms, including attempts that produce no response; for SLO-3 it is `B = failed-probe ratio / 0.005`.
 
 | Alert | Burn rate | Long window | Short window | Budget consumed | Severity | Action |
 |---|---|---|---|---|---|---|
@@ -357,7 +359,7 @@ Alert on the rate at which the budget is consumed, not on the raw error rate. Ov
 | `<slo>-slow-burn` | 6× | 6 h | 30 min | 5 % | Page | Investigate within the hour; open an incident issue. |
 | `<slo>-budget-burn` | 1× | 3 days | 6 h | 10 % | Ticket | Triage the next working day; plan the fix or roll back. |
 
-- One rule set per SLO, with `<slo>` replaced by `slo-1-availability`, `slo-2-latency` and `slo-3-readiness`. For SLO-2 the error ratio is the fraction of attempts slower than 250 ms; for SLO-3 it is the fraction of failed probe attempts.
+- One rule set per SLO, with `<slo>` replaced by `slo-1-availability`, `slo-2-latency` and `slo-3-readiness`. For SLO-2 the error ratio is the fraction of in-scope attempts that are not ≤ 250 ms, including attempts that produce no response; for SLO-3 it is the fraction of failed probe attempts.
 - Both windows must exceed the multiplier before the alert fires: a spike that stays below both window thresholds does not page, and the short window makes the alert resolve once the burn stops. At the 5-minute readiness cadence one failed probe is 100 % of the short window, so the SLO-3 fast-burn rule would page on a single failed probe once the rule is wired.
 - The short window is the flap protection. Any `for:` delay must stay below the short window (0 s, or 2 min only to absorb scrape lag).
 - Alert contract: SLO id, long and short windows, current burn rate, budget consumed, affected flow and a link to this section.
@@ -378,7 +380,7 @@ The Sentry 5xx rule is a proxy for SLI-1: the SDK reports only the generic 500 p
 
 | SLI | Source available today | Gap |
 |---|---|---|
-| SLI-1, SLI-2 | None owned by the repository. Request logs are JSON on stdout and are not shipped or aggregated; there is no metrics endpoint. Sentry counts generic 500 events but has no request denominator. The measured capacity in [performance.md](performance.md#measured-capacity) is a one-off baseline, not continuous traffic. | A request-level metrics source is required: an in-process metrics endpoint or a host-level log aggregation. Follow-up tracked separately; do not extend request-log retention to reach a 30-day window. |
+| SLI-1, SLI-2 | None owned by the repository. Request logs are JSON on stdout and are not shipped or aggregated; there is no metrics endpoint. Sentry counts generic 500 events but has no request denominator. The measured capacity in [performance.md](performance.md#measured-capacity) is a one-off baseline, not continuous traffic. | A request-level metrics source is required: an in-process metrics endpoint or a host-level log aggregation for attempts that reach the API, plus an independent client-side or upstream source — an upstream proxy or load-balancer access log, or a synthetic probe — for attempts that produce no response. Follow-up tracked separately; do not extend request-log retention to reach a 30-day window. |
 | SLI-3 | UptimeRobot at its 5-minute cadence: 8,640 probes per 30-day window, so one failed probe is 0.012 % of the window. | The monitor is configured outside the repository (see [External uptime monitoring](#external-uptime-monitoring)) and is not provisioned by this repository; a new environment must add the same monitor. |
 
 ### Revisit triggers

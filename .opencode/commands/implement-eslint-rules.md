@@ -40,7 +40,7 @@ Use WebFetch on the rule's doc URL (e.g. `https://typescript-eslint.io/rules/no-
 Find the rule in its target file (see the mapping in §4) and read its current value. Examples:
 
 - `@typescript-eslint/no-loop-func` → currently `"error"`
-- `@typescript-eslint/no-restricted-imports` → currently `["error", { patterns: [...] }]`
+- `import-x/order` → currently `["error", { groups: [...] }]`
 - `unicorn/better-regex` → currently configured in `eslint-unicorn.flat-config.ts`
 
 #### c. Present findings to user
