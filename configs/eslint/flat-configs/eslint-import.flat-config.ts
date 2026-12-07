@@ -88,6 +88,7 @@ const ESLINT_IMPORT_FLAT_CONFIG: Linter.Config = {
     "import-x/no-relative-parent-imports": "off",
     "import-x/no-restricted-paths": "error",
     "import-x/no-self-import": "error",
+    "import-x/no-self-package-import": "error",
     "import-x/no-unresolved": "error",
     "import-x/no-useless-path-segments": "error",
     "import-x/no-webpack-loader-syntax": "error",
