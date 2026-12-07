@@ -119,7 +119,7 @@ The cap bounds **bytes only**. The random-search body's `themeIds` array still h
 
 ## Measured capacity
 
-Last measured: 2026-12-07 from `ac78d739` plus the list read-path change in this branch, on an Apple M1 Pro host (8 vCPU, 16 GiB) with Docker Desktop 29.10.1 (8 vCPU and 7.7 GiB for the Docker VM). Re-run after any change to an index, an aggregation pipeline, a pagination bound, the Node/Mongoose major version or the deployment topology.
+Last measured: 2026-12-07 from `51beb8ac` (API code) with the harness change in this branch, on an Apple M1 Pro host (8 vCPU, 16 GiB) with Docker Desktop 29.10.1 (8 vCPU and 7.7 GiB for the Docker VM). The list and random ceilings were measured in separate single-endpoint invocations on a settled host (1-minute load average about 3 before each run), with a cooldown before the random run. Re-run after any change to an index, an aggregation pipeline, a pagination bound, the Node/Mongoose major version, the deployment topology or the harness reset/seed flow.
 
 ### Topology under test
 
@@ -133,65 +133,59 @@ This approximates the production topology; the production host profile is not re
 
 ### Method
 
-One endpoint per k6 run, `constant-arrival-rate`, 60 seconds per rate. The stack is started and seeded once per `pnpm run perf:capacity` invocation, so every endpoint sweep in that invocation shares the same containers and dataset and a later endpoint runs on a warm stack; endpoint isolation is tracked in #1588. Sustainable rate = the highest tested arrival rate where actual RPS ≥ 95 % of the target, error rate < 0.1 %, dropped iterations = 0 and p95 ≤ 250 ms; the breaking point is the first rate above it where any criterion fails. Rates are adaptive: start at 5 req/s and double until a failure; when doubling would exceed `CAPACITY_MAX_RATE`, the maximum itself is tested once, and the search then refines with midpoints. The raw result lines are written under the git-ignored `docs/audits/capacity-tests/<timestamp>/`.
+One endpoint per k6 run, `constant-arrival-rate`, 60 seconds per rate. Before every endpoint sweep the harness removes the stack (`docker compose down --volumes --remove-orphans`), recreates it (`up -d --build --wait mongo api`) and reseeds the dataset, then records `CAPACITY_RESET endpoint=<name> elapsed=<seconds>s` in `capacity-results.txt` before that endpoint's `CAPACITY_RESULT` lines; the rate sweep itself runs on that stack, so the rates within one endpoint deliberately share a warm stack. The first reset also removes any stack left by a previous run, including one kept with `CAPACITY_KEEP_STACK=1`. A warm-cache reset measured 13–15 s on the reference host with the full 20,000-question reseed; a first reset with a cold image build measured 60 s. The reset removes containers and the dataset, not the host: page cache, CPU thermal state and other host load persist, so the baseline below uses one endpoint per invocation on a settled host, with a cooldown between the list and random runs. Sustainable rate = the highest tested arrival rate where actual RPS ≥ 95 % of the target, error rate < 0.1 %, dropped iterations = 0 and p95 ≤ 250 ms; the breaking point is the first rate above it where any criterion fails. Rates are adaptive: start at 5 req/s and double until a failure; when doubling would exceed `CAPACITY_MAX_RATE`, the maximum itself is tested once, and the search then refines with midpoints. The raw result lines are written under the git-ignored `docs/audits/capacity-tests/<timestamp>/`.
 
 ### Results — `GET /questions?limit=20` (bounded page path)
 
 | Target rate (req/s) | Actual RPS | p50 (ms) | p95 (ms) | p99 (ms) | Error rate | Dropped |
 |---|---|---|---|---|---|---|
-| 5 | 5.02 | 10.24 | 29.65 | 48.33 | 0 % | 0 |
-| 10 | 10.01 | 8.72 | 17.21 | 29.27 | 0 % | 0 |
-| 20 | 20.00 | 7.41 | 18.49 | 37.42 | 0 % | 0 |
-| 40 | 40.01 | 5.65 | 22.09 | 84.04 | 0 % | 0 |
-| 80 | 80.01 | 3.70 | 11.92 | 32.31 | 0 % | 0 |
-| 120 | 120.01 | 3.53 | 35.26 | 343.25 | 0 % | 0 |
-| 140 | 140.01 | 3.21 | 6.99 | 18.44 | 0 % | 0 |
-| 150 | 150.00 | 2.93 | 10.33 | 101.46 | 0 % | 0 |
-| 160 | 158.72 | 3.05 | 117.60 | 1,538.49 | 0 % | 76 |
+| 5 | 5.00 | 12.54 | 16.15 | 17.40 | 0 % | 0 |
+| 10 | 10.01 | 9.11 | 14.91 | 17.80 | 0 % | 0 |
+| 20 | 20.01 | 9.05 | 12.24 | 13.65 | 0 % | 0 |
+| 40 | 40.00 | 4.97 | 8.04 | 8.49 | 0 % | 0 |
+| 80 | 80.01 | 3.54 | 5.31 | 6.37 | 0 % | 0 |
+| 160 | 160.01 | 2.48 | 3.41 | 3.82 | 0 % | 0 |
+| 320 | 320.00 | 2.23 | 3.09 | 5.25 | 0 % | 0 |
+| 640 | 639.97 | 3.53 | 23.31 | 49.70 | 0 % | 0 |
+| 680 | 671.41 | 338.41 | 459.03 | 584.78 | 0 % | 330 |
+| 720 | 713.01 | 353.84 | 432.21 | 458.19 | 0 % | 197 |
+| 800 | 510.86 | 555.75 | 885.63 | 37,659.22 | 1.73 % | 3,713 |
 
-**Sustainable:** 150 req/s at the 250 ms criterion. **Breaking point:** 160 req/s, where the driver still delivers 158.72 req/s but 76 iterations are dropped because the API is saturated; the p95 stays under 250 ms, so dropped delivery, not latency, is the failing criterion. The list path moved from no sustainable rate at 1 req/s (p95 836 ms) to 150 req/s at p95 10.3 ms.
+**Sustainable:** 640 req/s at the 250 ms criterion. **Breaking point:** 680 req/s, where the driver still delivers 671.41 req/s but 330 iterations are dropped and p95 rises to 459.03 ms; dropped iterations and latency fail at this rate.
 
-The bounded pipeline selects the page with the `createdAt` page index, then resolves themes for those 20 rows only (`file:src/contexts/question/infrastructure/persistence/mongoose/repository/question.mongoose.repository.ts`). The previous shape joined every matching question (~40,000 `$lookup` operations at the assumed 20k scale) before `$limit`; the reorder removes that scaling. The p95 values at 120 and 140 are noisy (35.26 ms at 120 versus 6.99 ms at 140) because the host was loaded during the sweep; every tested rate up to 150 still passes the 250 ms criterion and the delivery criterion.
+The bounded pipeline selects the page with the `createdAt` page index, then resolves themes for those 20 rows only (`file:src/contexts/question/infrastructure/persistence/mongoose/repository/question.mongoose.repository.ts`). The page index keeps p95 at 23.31 ms at 640 req/s; the theme `$lookup` runs after the limit on that page only.
 
-`pnpm run perf:capacity` exits non-zero when an endpoint does not bracket its breaking point; this run completed with a bracket. The raw result lines are under the git-ignored `docs/audits/capacity-tests/<timestamp>/`.
+`pnpm run perf:capacity` exits non-zero when an endpoint does not bracket its breaking point; the list run completed with a bracket. The raw result lines are under the git-ignored `docs/audits/capacity-tests/<timestamp>/`.
 
 ### Results — `POST /questions/search/random` (`$sample` path)
 
-The random implementation is unchanged by this work. Its 2026-12-07 run was taken after the long list sweep on a host with a load average of 7–9.6 (WebStorm, Chrome, WindowServer and the Docker VM), so the latency tail is not comparable to the 2026-12-06 baseline. The combined sweep measured:
-
 | Target rate (req/s) | Actual RPS | p50 (ms) | p95 (ms) | p99 (ms) | Error rate | Dropped |
 |---|---|---|---|---|---|---|
-| 5 | 5.01 | 53.75 | 79.16 | 231.15 | 0 % | 0 |
-| 10 | 10.01 | 47.21 | 109.59 | 177.88 | 0 % | 0 |
-| 20 | 20.00 | 41.41 | 66.38 | 105.57 | 0 % | 0 |
-| 25 | 24.32 | 51.91 | 1,956.92 | 2,800.37 | 0 % | 41 |
-| 30 | 29.94 | 47.93 | 369.02 | 581.64 | 0 % | 0 |
-| 40 | 37.24 | 2,014.94 | 3,113.76 | 3,393.56 | 0 % | 81 |
+| 5 | 5.01 | 56.08 | 58.71 | 60.37 | 0 % | 0 |
+| 10 | 10.01 | 42.49 | 44.20 | 45.33 | 0 % | 0 |
+| 20 | 20.00 | 37.86 | 40.30 | 41.25 | 0 % | 0 |
+| 40 | 39.99 | 44.20 | 53.92 | 63.32 | 0 % | 0 |
+| 45 | 37.97 | 3,716.26 | 6,346.81 | 6,611.87 | 0 % | 212 |
+| 50 | 37.29 | 6,328.61 | 10,529.35 | 10,819.00 | 0 % | 408 |
+| 60 | 37.50 | 9,244.81 | 10,927.40 | 11,083.24 | 0 % | 994 |
+| 80 | 37.63 | 10,485.84 | 10,913.15 | 11,066.74 | 0 % | 2,187 |
 
-The adaptive search tested 40 req/s before refining at 30 and 25; the rows are shown in ascending rate order.
+The adaptive search tested 80 req/s before refining at 60, 50 and 45; the rows are shown in ascending rate order. **Sustainable:** 40 req/s at the 250 ms criterion. **Breaking point:** 45 req/s, where the driver delivers 37.97 req/s, below the 95 % delivery threshold, 212 iterations are dropped and p95 rises to 6,346.81 ms.
 
-A second random-only run on a fresh stack, taken while the host was still loaded, measured 5 req/s at p95 180.67 ms (0 dropped) and 10 req/s at p95 273.48 ms (2 dropped). A targeted 35 req/s check also failed (p50 100.83 ms, p95 775.26 ms, 1 dropped) while the host load average was 7.6.
-
-The random code path did not change. A direct probe on the seeded 20,000-question collection shows the same `COLLSCAN` plan with and without the three new page indexes, with a DB-side p50 of 41–44 ms and p95 of 55–102 ms — the same per-request cost as the 2026-12-06 baseline. The p50 stays near 50 ms at 5–20 req/s in every run; the p95-based sustainable rate collapses only when the host is saturated. The 2026-12-06 baseline measured 35 req/s sustainable, but that run did not record host load; the difference is consistent with host contention rather than a read-path change. The harness-isolation follow-up (#1588) and a quiet-host re-run are needed before publishing a new random ceiling. The 1,100-question production snapshot (below) measures 6–9 ms p50 / 11–25 ms p95, which is the game's actual scale.
+The random path is dominated by the `$sample` scan: the p50 stays near 38–56 ms up to 40 req/s, then rises to seconds once the matched set is read faster than the host can serve it. The production snapshot at 1,100 questions measures 6–9 ms p50 / 11–25 ms p95, which is the game's actual scale.
 
 ### What these numbers mean
 
-- The bounded list path is now the healthy one: `GET /questions?limit=20` sustains 150 req/s at p95 10.3 ms and breaks at 160 req/s through dropped iterations, not latency. Moving the theme join behind `$limit` removed the per-matching-question cost that made the 2026-12-06 list path fail at 1 req/s.
-- The random path is unchanged and its per-request cost is stable (DB p50 41–44 ms on the 20k harness); its measured p95 ceiling on 2026-12-07 is host-bound and does not reproduce the 2026-12-06 35 req/s baseline, which did not record host load. The production snapshot at the game's real scale is 6–9 ms p50 / 11–25 ms p95, well inside the 250 ms criterion.
-- The production per-client throttle (20 req/s burst, 300 req/min sustained, about 5 req/s average) still requires multiple client IPs for a single client to drive the `limit=20` list path at 150 req/s. The measured numbers are server-side capacity: reaching the list path's 150 req/s needs multiple client IPs, while the random path's real-scale figures are within a single client's limits.
+- The bounded list path sustains 640 req/s at p95 23.31 ms and breaks at 680 req/s through dropped iterations (330) and a p95 of 459.03 ms. The page is selected with the `createdAt` index and themes are resolved for that page only.
+- The random path sustains 40 req/s at p95 53.92 ms and breaks at 45 req/s where actual delivery falls to 37.97 req/s, with 212 dropped iterations and a p95 of 6,346.81 ms; `$sample` reads every matched document, and the production snapshot at 1,100 questions measures 6–9 ms p50 / 11–25 ms p95.
+- The production per-client throttle (20 req/s burst, 300 req/min sustained, about 5 req/s average) caps a single client well below both measured ceilings; reaching 640 req/s on the list path or 40 req/s on the random path needs multiple client IPs.
 - These are measurements, not SLOs: they describe what this build can serve, not a promise to API consumers. The latency target they constrain is recorded in the operations guide.
 
 ### Production data snapshot (1,100 questions)
 
 The production data snapshot imported into the sandbox (`goat-it-sandbox`) on 2026-12-07 holds 1,100 questions across 17 themes: all `active`, 62 adult-content and 1,038 non-adult, 867 without an `applicableLocales` restriction (all locales), 229 `fr`-only and 4 with mixed locale lists; assignments average 1.31 per question. This is the real game data snapshot, not the capacity harness dataset; it changes when a new production export is imported.
 
-Repeated `aggregate()` runs directly against the sandbox MongoDB (no k6, so the figures exclude the HTTP and serialization layers) measured:
-
-| Shape | Current list pipeline | Reordered list pipeline (the snapshot MongoDB has no page index yet) |
-|---|---:|---:|
-| `GET /questions?limit=20`, `en` locale | p50 26 ms, p95 65 ms, max 200 ms | p50 11 ms, p95 25 ms, max 66 ms |
-
-The snapshot MongoDB predates this branch, so it does not carry the three page-sort indexes yet; those are measured on the 20,000-question harness above and are built by `autoIndex` on the next deploy.
+Repeated `aggregate()` runs directly against the sandbox MongoDB (no k6, so the figures exclude the HTTP and serialization layers) measured the current list pipeline on the snapshot — which does not carry the three page-sort indexes yet — at p50 11 ms, p95 25 ms, max 66 ms for `GET /questions?limit=20` with the `en` locale. The three page-sort indexes are measured on the 20,000-question harness above and are built by `autoIndex` on the next deploy.
 
 | Random shape (`limit=20`) | Eligible | p50 | p95 |
 |---|---:|---:|---:|
@@ -200,13 +194,13 @@ The snapshot MongoDB predates this branch, so it does not carry the three page-s
 | `en`, adult=false, 50/100/200 excluded | — | ~5 ms | — |
 | `en`, adult=true | 45 | ~12.5 ms | — |
 
-The random query is already well inside the 250 ms criterion at the real dataset scale, which is why this change does not alter `findRandom`. A sample-first fast path was prototyped: it measured ~5–7 ms p50 but needs a second query, uses MongoDB's non-uniform pseudo-random cursor and was not a win at 1,100 questions, so it was not adopted.
+The random query is well inside the 250 ms criterion at the real dataset scale; the 20,000-question harness ceiling above is a stress number, not the game's expected load.
 
 ### Re-run triggers
 
 - An index, aggregation-pipeline, pagination-bound, Node/Mongoose major or deployment-topology change.
 - A change to the seed shape or count, or to the production snapshot imported into the sandbox.
-- A change to the throttler defaults or the capacity compose.
+- A change to the throttler defaults, the capacity compose or the harness reset/seed flow.
 
 ## Performance decisions in docs/architecture.md
 
@@ -230,7 +224,7 @@ Enabling any real caching later needs a per-route policy, validators, a reviewed
 - **Correlated `$expr` lookups cannot use multikey indexes.** The theme-stats pipeline therefore uses the indexed `localField`/`foreignField` form for `themes.themeId` and applies the `status` match in the sub-pipeline; a `$expr`/`$in` correlated form would scan `questions` per theme.
 - **Concurrency is proven at the repository layer, not end-to-end.** The acceptance harness has no parallel-request helper, so the conditional filters and update pipelines are pinned by repository specs and the use-case interleaving tests; no acceptance scenario fires two simultaneous writes.
 - **The unbounded admin list still joins themes for every matching question.** Bounded lists resolve themes for the returned page only and re-apply the sort because `$group` does not preserve document order. `GET /admin/questions?limit=0` keeps the unbounded behaviour tracked by #1543; positive admin limits use the bounded page path.
-- **`$sample` random questions** cannot use indexes; the endpoint is bounded to 50 results but the pre-sample `$match` still scans unindexed filter fields, and `$sample` after `$match` reads every matched document and random-sorts it. On the 2026-12-07 production data snapshot (1,100 questions) direct `aggregate()` calls measure 6–9 ms p50 and 11–25 ms p95. Those database timings exclude HTTP and serialization, so they do not establish endpoint capacity at 35 req/s; the same-day targeted 35 req/s run failed. A sample-first fast path (~5–7 ms p50) was evaluated and not adopted: it adds a second query, uses the non-uniform pseudo-random cursor, and does not improve the current scale.
+- **`$sample` random questions** cannot use indexes; the endpoint is bounded to 50 results but the pre-sample `$match` still scans unindexed filter fields, and `$sample` after `$match` reads every matched document and random-sorts it. On the production snapshot (1,100 questions) direct `aggregate()` calls measure 6–9 ms p50 and 11–25 ms p95; those database timings exclude HTTP and serialization, and the endpoint's measured 20,000-question ceiling is in [Measured capacity](#measured-capacity).
 - **Admin list endpoints remain unbounded at `limit=0`.** `GET /questions` and `GET /question-themes` resolve `0` and values above `LIMIT_MAXIMUM = 200` to `200`; `GET /admin/questions` and `GET /admin/question-themes` keep `0` as unbounded so the admin app can keep its current no-pagination behavior, while positive values above `200` are clamped (`file:src/shared/application/dto/zod/validators/limit/limit.zod.validators.ts` and its `constants/`). The admin cap or cursor pagination is tracked in #1543; `[PERF-20]` remains a GAP for those two routes until it lands.
 - **Read-after-write double round trips** on every question write add latency by design (verified in the repository implementation).
 

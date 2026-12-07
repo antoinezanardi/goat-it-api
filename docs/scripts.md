@@ -115,7 +115,7 @@ A multi-file script lives in a unit folder named after its entry basename, with 
 
 | Script | Purpose |
 |--------|---------|
-| `perf:capacity` | Build the production image, seed the capacity dataset, sweep the question list and random-search paths, and record the raw k6 results under `docs/audits/capacity-tests/`. Manual, not a quality gate. The command exits non-zero when an endpoint does not bracket its breaking point; the raw result lines are still written. It also fails before setup when `CAPACITY_START_RATE`/`CAPACITY_MAX_RATE` are not positive integers or the start rate exceeds the maximum, and fails the rate when a k6 run exits non-zero. |
+| `perf:capacity` | Recreate and seed the capacity stack before every endpoint sweep, sweep the question list and random-search paths, and record the raw k6 results plus a `CAPACITY_RESET endpoint=<name> elapsed=<seconds>s` line for each reset under `docs/audits/capacity-tests/`. Manual, not a quality gate. A warm-cache reset costs about 13–15 s on the reference host (container recreation plus the full 20,000-question reseed); a first reset with a cold image build measured 60 s, so a two-endpoint run spends roughly 30 s on resets with a warm cache. The command exits non-zero when an endpoint does not bracket its breaking point; the raw result lines are still written. It also fails before setup when `CAPACITY_START_RATE`/`CAPACITY_MAX_RATE` are not positive integers or the start rate exceeds the maximum, and fails the rate when a k6 run exits non-zero. |
 
 ## Migrations
 
