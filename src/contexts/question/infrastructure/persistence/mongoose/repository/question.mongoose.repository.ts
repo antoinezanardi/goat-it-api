@@ -62,19 +62,21 @@ export class QuestionMongooseRepository implements QuestionRepository {
   }
 
   /**
-   * Applies the filters, joins the theme assignments, then sorts and limits in one aggregation, so theme data is read in the same round trip.
+   * Applies the filters, selects the page, then joins the theme assignments for that page only, so the theme `$lookup` cost scales
+   * with the returned rows instead of the whole matching collection.
    *
-   * `limit` is applied last: a missing or `0` limit returns the full filtered set.
+   * The sort is re-applied after the theme `$group` because `$group` does not preserve document order. A missing or `0` limit keeps
+   * the full filtered set and joins every matching question, as the unbounded admin list expects.
    */
   public async findAll(options: FindAllOptions<QuestionSortableField, QuestionFilterOptions>): Promise<Question[]> {
     const filterStages = buildQuestionAggregationFilterStages(options.filters);
     const sortStages = buildMongooseAggregationSortStages(options.sort, QUESTION_SEMANTIC_SORT_ORDERS);
-    const limitStage = hasLimit(options.limit) ? [{ $limit: options.limit }] : [];
+    const paginationStages = hasLimit(options.limit) ? [...sortStages, { $limit: options.limit }] : [];
     const questionWithThemes = await this.questionModel.aggregate<QuestionAggregate>([
       ...filterStages,
+      ...paginationStages,
       ...QUESTION_MONGOOSE_REPOSITORY_PIPELINE,
       ...sortStages,
-      ...limitStage,
     ]);
 
     return questionWithThemes.map(createQuestionFromAggregate);

@@ -170,11 +170,20 @@ describe(QuestionMongooseRepository, () => {
       expect(mocks.models.question.aggregate).toHaveBeenCalledExactlyOnceWith(expectedPipeline);
     });
 
-    it("should include $limit stage at end of pipeline when limit is set.", async() => {
+    it("should paginate before the theme pipeline and re-apply the sort when limit is set.", async() => {
       findAllOptions = createFakeFindAllOptions(QUESTION_SORTABLE_FIELDS, { sort: { sortOrder: "asc", sortBy: "createdAt" }, limit: 5 });
       await repositories.question.findAll(findAllOptions);
       const expectedSortStages = buildMongooseAggregationSortStages(findAllOptions.sort, QUESTION_SEMANTIC_SORT_ORDERS);
-      const expectedPipeline = [...QUESTION_MONGOOSE_REPOSITORY_PIPELINE, ...expectedSortStages, { $limit: 5 }];
+      const expectedPipeline = [...expectedSortStages, { $limit: 5 }, ...QUESTION_MONGOOSE_REPOSITORY_PIPELINE, ...expectedSortStages];
+
+      expect(mocks.models.question.aggregate).toHaveBeenCalledExactlyOnceWith(expectedPipeline);
+    });
+
+    it("should paginate before the theme pipeline and re-apply the semantic sort when limit is set and the sort field is semantic.", async() => {
+      findAllOptions = createFakeFindAllOptions(QUESTION_SORTABLE_FIELDS, { sort: { sortOrder: "desc", sortBy: "cognitiveDifficulty" }, limit: 5 });
+      await repositories.question.findAll(findAllOptions);
+      const expectedSortStages = buildMongooseAggregationSortStages(findAllOptions.sort, QUESTION_SEMANTIC_SORT_ORDERS);
+      const expectedPipeline = [...expectedSortStages, { $limit: 5 }, ...QUESTION_MONGOOSE_REPOSITORY_PIPELINE, ...expectedSortStages];
 
       expect(mocks.models.question.aggregate).toHaveBeenCalledExactlyOnceWith(expectedPipeline);
     });

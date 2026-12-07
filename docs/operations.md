@@ -332,7 +332,7 @@ These are internal targets, calibrated by the first 30-day window. A target the 
 
 A request-based budget varies with traffic during an outage: 216 minutes is full unavailability at a uniform request rate, so the same budget covers a different wall-clock outage when the traffic shifts.
 
-The measured capacity baseline in [performance.md](performance.md#measured-capacity) records where the 250 ms criterion holds. The question-list path does not meet it, which is the capacity finding and the trigger for a query optimization. The first 30-day window calibrates the target; a target the measured baseline cannot support is adjusted through the revisit trigger, not treated as a regression. Planned maintenance consumes budget: on a single-node deployment a host restart is real unavailability, not an exempt window.
+The measured capacity baseline in [performance.md](performance.md#measured-capacity) records where the 250 ms criterion holds: the bounded question-list path (`GET /questions?limit=20`) meets it at its documented sustainable rate, and the random path is the lower ceiling. The first 30-day window calibrates the target; a target the measured baseline cannot support is adjusted through the revisit trigger, not treated as a regression. Planned maintenance consumes budget: on a single-node deployment a host restart is real unavailability, not an exempt window.
 
 ### Error-budget policy
 

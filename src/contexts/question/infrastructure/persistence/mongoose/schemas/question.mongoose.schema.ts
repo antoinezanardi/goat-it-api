@@ -102,6 +102,12 @@ QUESTION_MONGOOSE_SCHEMA.index({
   [QUESTION_THEME_USAGE_PERSISTENCE_FIELDS.status]: 1,
 });
 
+QUESTION_MONGOOSE_SCHEMA.index({ createdAt: -1, _id: -1 });
+
+QUESTION_MONGOOSE_SCHEMA.index({ updatedAt: -1, _id: -1 });
+
+QUESTION_MONGOOSE_SCHEMA.index({ category: 1, _id: 1 });
+
 export {
   QuestionMongooseSchema,
   QUESTION_MONGOOSE_SCHEMA,
