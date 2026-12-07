@@ -1,5 +1,89 @@
 # 🐐 Goat It API Versioning Changelog
 
+## [1.27.0](https://github.com/antoinezanardi/goat-it-api/compare/v1.26.0...v1.27.0) (2026-12-07)
+
+### 🚀 Features
+
+* **api:** declare the API-key scheme and pin the OpenAPI contract ([#1538](https://github.com/antoinezanardi/goat-it-api/issues/1538)) ([9f57059](https://github.com/antoinezanardi/goat-it-api/commit/9f570595a50c49e610eb8039626658cc4249d6f0)), closes [#1353](https://github.com/antoinezanardi/goat-it-api/issues/1353) [#1354](https://github.com/antoinezanardi/goat-it-api/issues/1354) [#1389](https://github.com/antoinezanardi/goat-it-api/issues/1389) [#1413](https://github.com/antoinezanardi/goat-it-api/issues/1413)
+* **migrations:** add versioned MongoDB migration pipeline ([#1571](https://github.com/antoinezanardi/goat-it-api/issues/1571)) ([a790c60](https://github.com/antoinezanardi/goat-it-api/commit/a790c60de45496c07ff177396b384fe7408d80e8)), closes [#1412](https://github.com/antoinezanardi/goat-it-api/issues/1412)
+* **observability:** measure capacity and define numeric SLOs ([#1585](https://github.com/antoinezanardi/goat-it-api/issues/1585)) ([5fad416](https://github.com/antoinezanardi/goat-it-api/commit/5fad416b08e82b8bdcb81e88b7609b5925c15911))
+* **release:** derive upgraded dependencies from manifest diffs ([#1542](https://github.com/antoinezanardi/goat-it-api/issues/1542)) ([21cfe44](https://github.com/antoinezanardi/goat-it-api/commit/21cfe44e2dae399451acc176a43c4ff526f5b459))
+* **schemas:** add runtime string-union type guards ([#1565](https://github.com/antoinezanardi/goat-it-api/issues/1565)) ([5ccebae](https://github.com/antoinezanardi/goat-it-api/commit/5ccebaeb8e1d7718413101fc55205cedc940cbe7))
+* **schemas:** automate release and enforce size budgets ([#1558](https://github.com/antoinezanardi/goat-it-api/issues/1558)) ([119016d](https://github.com/antoinezanardi/goat-it-api/commit/119016df3902d1d8566c43054a5ff54e3a9ae9d9)), closes [#1491](https://github.com/antoinezanardi/goat-it-api/issues/1491) [#1494](https://github.com/antoinezanardi/goat-it-api/issues/1494), references [#1491](https://github.com/antoinezanardi/goat-it-api/issues/1491)
+
+### 🐛 Bug Fixes
+
+* **api:** bound public list limits and cover transport-level failures ([#1544](https://github.com/antoinezanardi/goat-it-api/issues/1544)) ([16d982c](https://github.com/antoinezanardi/goat-it-api/commit/16d982cfa541914c9958b95b1473000ae2437121)), closes [#1525](https://github.com/antoinezanardi/goat-it-api/issues/1525) [#1428](https://github.com/antoinezanardi/goat-it-api/issues/1428) [#1526](https://github.com/antoinezanardi/goat-it-api/issues/1526), references [#1543](https://github.com/antoinezanardi/goat-it-api/issues/1543)
+* **api:** ignore empty PATCH content, enforce array bounds, gate Swagger and drop plaintext keys ([#1541](https://github.com/antoinezanardi/goat-it-api/issues/1541)) ([3057787](https://github.com/antoinezanardi/goat-it-api/commit/30577874ddbeda180f1ca36e9487e5e1d14f0bd1)), closes [#1513](https://github.com/antoinezanardi/goat-it-api/issues/1513) [#1512](https://github.com/antoinezanardi/goat-it-api/issues/1512) [#1509](https://github.com/antoinezanardi/goat-it-api/issues/1509) [#1508](https://github.com/antoinezanardi/goat-it-api/issues/1508)
+* **ci:** skip coderabbit reviews on release automation pull requests ([#1537](https://github.com/antoinezanardi/goat-it-api/issues/1537)) ([0b80e28](https://github.com/antoinezanardi/goat-it-api/commit/0b80e2843f1202f4a72dd435d135df0ce2a0d402))
+* **schemas:** enforce the tarball changeset from the pull request base ([#1563](https://github.com/antoinezanardi/goat-it-api/issues/1563)) ([442bafd](https://github.com/antoinezanardi/goat-it-api/commit/442bafd21ca61aebfba3213dfb5cea0bdd809835)), closes [#1562](https://github.com/antoinezanardi/goat-it-api/issues/1562)
+
+### 📖 Docs
+
+* align operations, security and dependency guides with the infra repository ([#1546](https://github.com/antoinezanardi/goat-it-api/issues/1546)) ([3c7eb4d](https://github.com/antoinezanardi/goat-it-api/commit/3c7eb4d9dfb27946eb9f19267e6074bea4cd9dd2)), closes [#1396](https://github.com/antoinezanardi/goat-it-api/issues/1396) [#1345](https://github.com/antoinezanardi/goat-it-api/issues/1345) [#1405](https://github.com/antoinezanardi/goat-it-api/issues/1405) [#1511](https://github.com/antoinezanardi/goat-it-api/issues/1511) [#1342](https://github.com/antoinezanardi/goat-it-api/issues/1342) [#1323](https://github.com/antoinezanardi/goat-it-api/issues/1323) [#1324](https://github.com/antoinezanardi/goat-it-api/issues/1324) [#1504](https://github.com/antoinezanardi/goat-it-api/issues/1504) [#1376](https://github.com/antoinezanardi/goat-it-api/issues/1376)
+
+### 🔩 Refactor
+
+* **architecture:** enforce one spec-bearing unit per folder ([#1545](https://github.com/antoinezanardi/goat-it-api/issues/1545)) ([8f50d4f](https://github.com/antoinezanardi/goat-it-api/commit/8f50d4f0cdc2bfca1ccf90d8d0bfc9235807306d))
+* **tests:** move question-theme acceptance assets to their own context folder ([#1579](https://github.com/antoinezanardi/goat-it-api/issues/1579)) ([3cd70fd](https://github.com/antoinezanardi/goat-it-api/commit/3cd70fdbf3591871c1218fe6abebac19a9929044))
+
+### ⚡️ Performance
+
+* **capacity:** isolate every endpoint sweep in the capacity harness ([#1597](https://github.com/antoinezanardi/goat-it-api/issues/1597)) ([6eeb60f](https://github.com/antoinezanardi/goat-it-api/commit/6eeb60f8bddfa4c0ca36bd79a56b2d4f965cb3f4))
+* **question:** paginate before resolving question themes ([#1594](https://github.com/antoinezanardi/goat-it-api/issues/1594)) ([51beb8a](https://github.com/antoinezanardi/goat-it-api/commit/51beb8acfba12517741b8ecda14dc2c42b5a554c))
+
+### ✅ Tests
+
+* **acceptance:** cover health 503 and assignment races  ([#1577](https://github.com/antoinezanardi/goat-it-api/issues/1577)) ([83ef46e](https://github.com/antoinezanardi/goat-it-api/commit/83ef46ebdb08f66aa7fd32c2bd032d5656ea1021)), closes [#1346](https://github.com/antoinezanardi/goat-it-api/issues/1346)
+* **acceptance:** send oversized bodies over raw http to avoid EPIPE flake ([#1564](https://github.com/antoinezanardi/goat-it-api/issues/1564)) ([83cede2](https://github.com/antoinezanardi/goat-it-api/commit/83cede2bbb874943506070d12f9e406f29a7b6fc)), closes [#1561](https://github.com/antoinezanardi/goat-it-api/issues/1561)
+* **unit:** align spec files with unit test conventions ([#1582](https://github.com/antoinezanardi/goat-it-api/issues/1582)) ([5bd08c6](https://github.com/antoinezanardi/goat-it-api/commit/5bd08c661386e75af8e3d4c52123a1ddefa115c5))
+
+### 🧹 Chore
+
+* **agents:** tighten agent permissions and document privacy data-subject requests ([#1540](https://github.com/antoinezanardi/goat-it-api/issues/1540)) ([a3c002c](https://github.com/antoinezanardi/goat-it-api/commit/a3c002ccc50e8db90504a0cb83969d3a2a60ba5c)), closes [#1536](https://github.com/antoinezanardi/goat-it-api/issues/1536) [#1520](https://github.com/antoinezanardi/goat-it-api/issues/1520) [#1367](https://github.com/antoinezanardi/goat-it-api/issues/1367) [#1395](https://github.com/antoinezanardi/goat-it-api/issues/1395)
+* **eslint:** cover all import-x/unicorn rules and upgrade [@stylistic](https://github.com/stylistic) to v6 ([#1553](https://github.com/antoinezanardi/goat-it-api/issues/1553)) ([bcad196](https://github.com/antoinezanardi/goat-it-api/commit/bcad1969f434ba84000b1943cfd86c02c99a4eff))
+* **goat-audit:** apply low-risk audit findings ([#1529](https://github.com/antoinezanardi/goat-it-api/issues/1529)) ([554eef1](https://github.com/antoinezanardi/goat-it-api/commit/554eef188f15fb5ce57dbbbde5d81485831854dc)), closes [#1492](https://github.com/antoinezanardi/goat-it-api/issues/1492) [#1505](https://github.com/antoinezanardi/goat-it-api/issues/1505) [#1506](https://github.com/antoinezanardi/goat-it-api/issues/1506) [#1507](https://github.com/antoinezanardi/goat-it-api/issues/1507) [#1510](https://github.com/antoinezanardi/goat-it-api/issues/1510) [#1514](https://github.com/antoinezanardi/goat-it-api/issues/1514) [#1516](https://github.com/antoinezanardi/goat-it-api/issues/1516) [#1517](https://github.com/antoinezanardi/goat-it-api/issues/1517) [#1518](https://github.com/antoinezanardi/goat-it-api/issues/1518) [#1519](https://github.com/antoinezanardi/goat-it-api/issues/1519) [#1521](https://github.com/antoinezanardi/goat-it-api/issues/1521) [#1522](https://github.com/antoinezanardi/goat-it-api/issues/1522) [#1524](https://github.com/antoinezanardi/goat-it-api/issues/1524)
+* **goat-audit:** refine the audit command protocol ([#1528](https://github.com/antoinezanardi/goat-it-api/issues/1528)) ([f20eb7c](https://github.com/antoinezanardi/goat-it-api/commit/f20eb7c2cce5500d63b8b0d9d90b4772d2776b11))
+* harden agent memory, pnpm supply chain and release dispatch ([#1555](https://github.com/antoinezanardi/goat-it-api/issues/1555)) ([50d839a](https://github.com/antoinezanardi/goat-it-api/commit/50d839ab0f5264e7ec1c99eb5f99f13f48a9111f)), closes [#1481](https://github.com/antoinezanardi/goat-it-api/issues/1481) [#1493](https://github.com/antoinezanardi/goat-it-api/issues/1493) [#1496](https://github.com/antoinezanardi/goat-it-api/issues/1496)
+* merge main into develop ([a8d20ed](https://github.com/antoinezanardi/goat-it-api/commit/a8d20edd8c74c41c1dc930605d7401bb7cbb5589))
+* merge main into develop after v1.26.0 ([ada6169](https://github.com/antoinezanardi/goat-it-api/commit/ada6169374aeb14709008e72dc690bfc16983af9))
+* merge main into develop after v1.26.0 ([#1502](https://github.com/antoinezanardi/goat-it-api/issues/1502)) ([f12d279](https://github.com/antoinezanardi/goat-it-api/commit/f12d2790613f734652b79f9bf86c0619b98865c9))
+* **repo:** hide the Stryker incremental state in pull request diffs ([#1578](https://github.com/antoinezanardi/goat-it-api/issues/1578)) ([31fcea9](https://github.com/antoinezanardi/goat-it-api/commit/31fcea934d45689b610fa739c9732b9103235f4b))
+* **scripts:** reorganize and guard repository scripts ([#1583](https://github.com/antoinezanardi/goat-it-api/issues/1583)) ([f47e2e9](https://github.com/antoinezanardi/goat-it-api/commit/f47e2e94a05165aa3fa78d99f0ed4c85f998379e))
+* sync release v1.26.0 from main ([#1500](https://github.com/antoinezanardi/goat-it-api/issues/1500)) ([4bef57b](https://github.com/antoinezanardi/goat-it-api/commit/4bef57b735fdc12cc9799ce26738a66d21581eeb))
+
+### 📦 Upgraded Dependencies
+
+**25 upgrades since v1.26.0:** 1 major, 16 minor, 7 patch, 1 digest.
+
+| Package | Change | Category | Type |
+| :--- | :---: | :---: | :---: |
+| `@sentry/nestjs` | `^11.19.0` → `^11.23.0` | runtime | minor |
+| `axios` | `^1.21.1` → `^1.22.0` | runtime | minor |
+| `mongoose` | `^9.13.1` → `^9.13.2` | runtime | patch |
+| `radashi` | `^13.1.1` → `^13.1.2` | runtime | patch |
+| `@commitlint/config-conventional` | `^21.2.4` → `21.3.0` | dev | minor |
+| `@stylistic/eslint-plugin` | `^5.10.0` → `6.0.1` | dev | major |
+| `commitlint` | `^21.2.4` → `21.3.0` | dev | minor |
+| `eslint` | `^10.15.0` → `10.16.0` | dev | minor |
+| `eslint-import-resolver-typescript` | `^4.4.5` → `4.4.6` | dev | patch |
+| `eslint-plugin-import-x` | `^4.18.1` → `4.19.0` | dev | minor |
+| `eslint-plugin-oxlint` | `1.95.0` → `1.96.0` | dev | minor |
+| `lint-staged` | `^17.6.2` → `17.6.3` | dev | patch |
+| `oxlint` | `^1.95.0` → `1.96.0` | dev | minor |
+| `oxlint-tsgolint` | `^7.0.2008` → `7.0.2009` | dev | patch |
+| `tsdown` | `^0.23.7` → `0.23.8` | dev | patch |
+| `@actions/http-client>undici` | `^8.13.1` → `^8.14.1` | override | minor |
+| `@eslint/css-tree>source-map-js` | `^1.2.4` → `^1.3.0` | override | minor |
+| `@semantic-release/github>undici` | `^8.13.1` → `^8.14.1` | override | minor |
+| `@swc/cli>piscina` | `^5.3.2` → `^5.4.0` | override | minor |
+| `magicast>source-map-js` | `^1.2.4` → `^1.3.0` | override | minor |
+| `vitest>vite` | `^8.4.0` → `^8.4.1` | override | patch |
+| `node.js` | `26.13.1` → `26.14.0` | toolchain | minor |
+| `pnpm` | `12.23.0` → `12.26.0` | toolchain | minor |
+| `actions/setup-node` | `949feb2` → `8fccf15` | action | digest |
+| `raven-actions/actionlint` | `v2.2.0` → `v2.3.0` | action | minor |
+
 ## [1.26.0](https://github.com/antoinezanardi/goat-it-api/compare/v1.25.0...v1.26.0) (2026-11-27)
 
 ### 🚀 Features
