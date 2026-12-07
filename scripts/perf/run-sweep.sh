@@ -2,9 +2,12 @@
 # -----------------------------------------------------------------------------
 # run-sweep.sh
 #
-# Description: Builds the production image, seeds the capacity dataset, sweeps the
-#   question list and random-search read paths, and records the raw k6 results
-#   under docs/audits/capacity-tests/.
+# Description: Recreates and seeds the capacity stack before every endpoint sweep,
+#   builds the production image, sweeps the question list and random-search read
+#   paths, and records the raw k6 results plus one CAPACITY_RESET line per reset
+#   under docs/audits/capacity-tests/. A warm-cache reset measured 13-15 s on the
+#   reference host with the full dataset reseed; a first reset with a cold image
+#   build measured 60 s.
 #
 # Usage: pnpm run perf:capacity
 #
@@ -17,7 +20,8 @@
 #   CAPACITY_DURATION             k6 duration per rate (default 60s)
 #   CAPACITY_QUESTION_COUNT       seeded questions (default 20000)
 #   CAPACITY_QUESTION_THEME_COUNT seeded themes (default 500)
-#   CAPACITY_KEEP_STACK           set to 1 to keep the containers after the run
+#   CAPACITY_KEEP_STACK           set to 1 to keep the final endpoint stack after the run
+#                                 (the first reset removes any stack from a previous run)
 # -----------------------------------------------------------------------------
 set -euo pipefail
 
@@ -112,6 +116,20 @@ seed_dataset() {
     CAPACITY_QUESTION_COUNT="$CAPACITY_QUESTION_COUNT" \
     CAPACITY_QUESTION_THEME_COUNT="$CAPACITY_QUESTION_THEME_COUNT" \
     pnpm exec tsx "${REPOSITORY_ROOT}/scripts/perf/seed-dataset/seed-dataset.ts"
+}
+
+reset_stack() {
+  local endpoint="$1"
+  local started_at
+  local elapsed_seconds
+
+  started_at="$(date +%s)"
+  log "Recreating the capacity stack for the ${endpoint} sweep..."
+  docker compose -f "$COMPOSE_FILE" down --volumes --remove-orphans
+  wait_for_stack
+  seed_dataset
+  elapsed_seconds="$(( $(date +%s) - started_at ))"
+  printf 'CAPACITY_RESET endpoint=%s elapsed=%ss\n' "$endpoint" "$elapsed_seconds" | tee -a "$RESULTS_FILE"
 }
 
 run_rate() {
@@ -275,9 +293,7 @@ main() {
   trap cleanup EXIT
 
   log "Capacity sweep results: ${RESULTS_DIRECTORY}"
-
-  wait_for_stack
-  seed_dataset
+  log "Each endpoint sweep recreates and reseeds the capacity stack."
 
   local failures=0
   local endpoint
@@ -286,6 +302,8 @@ main() {
   read -r -a endpoints <<< "$CAPACITY_ENDPOINTS"
 
   for endpoint in "${endpoints[@]}"; do
+    reset_stack "$endpoint"
+
     log "Sweeping ${endpoint}..."
 
     if ! sweep_endpoint "$endpoint"; then
