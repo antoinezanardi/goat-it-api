@@ -311,13 +311,13 @@ This script removes numbered diffhunk links (e.g., `[[1]](diffhunk://...)`) from
 - **[Data model](docs/data-model.md)** — MongoDB collections, fields, indexes, references, topology and migrations.
 - **[Migrations](docs/migrations.md)** — versioned MongoDB migrations, the release path and backup/rollback.
 - **[Domain logic](docs/domain-logic.md)** — question and question-theme domain rules, invariants and error contracts.
-- **[Performance](docs/performance.md)** — indexing, query patterns, pagination and payload bounds.
+- **[Performance](docs/performance.md)** — indexing, query patterns, measured capacity, pagination and payload bounds.
 - **[Internationalization](docs/i18n.md)** — `Accept-Language` pipeline, locales, fallback and translation completeness.
 - **[Security](docs/security.md)** — authentication, validation, CORS, secrets, disclosure policy and known limitations.
 - **[Security policy](SECURITY.md)** — supported versions, private vulnerability reporting and the response target.
 - **[Dependencies](docs/dependencies.md)** — scoped overrides, duplicate-major inventory and dependency-audit policy.
 - **[Privacy](docs/privacy.md)** — data inventory, logging and telemetry PII policy, external processors, retention and legal posture.
-- **[Operations](docs/operations.md)** — health/readiness contract, deployment runtime, rollback, failure modes and uptime monitoring.
+- **[Operations](docs/operations.md)** — health/readiness contract, SLOs and error budget, deployment runtime, rollback, failure modes and uptime monitoring.
 - **[CI/CD, branching and release workflow](docs/ci-cd.md)** — branches, commits, hooks, pull requests, CI, environments and deployment.
 - **[Release procedure](docs/release.md)** — step-by-step maintainer checklist for publishing a version.
 - **[Package scripts](docs/scripts.md)** — every `pnpm run` script, grouped by purpose, with internal hook/CI-only entries marked.

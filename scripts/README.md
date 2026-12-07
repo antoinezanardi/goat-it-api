@@ -29,9 +29,12 @@ Contributors and agents adding, moving or invoking repository scripts.
 | `git/` | Local Git and GitHub pull-request helpers. |
 | `release/` | Release preparation, changelog generation and changeset application. |
 | `tests/` | The acceptance-suite runner. |
+| `perf/` | Capacity measurement harness; not a quality gate. |
 | `deploy/` | Post-deploy health checks. |
 | `setup/` | Post-install setup. |
 | `shared/` | TypeScript helpers, constants and types shared by two or more scripts. |
+
+Scripts run standalone and are not part of the application. A script MAY use **type-only** imports from `src/` through the path aliases or relative paths: they are erased at runtime and create no runtime dependency, while value imports from `src/` remain forbidden. A script-local mirror of a domain value is type-guarded against the source type, so a domain change fails the script typecheck instead of drifting silently.
 
 No script file lives directly under `scripts/`. A script that owns supporting files lives in a unit folder named after its entry basename:
 

@@ -1,11 +1,12 @@
 import oxlint from "eslint-plugin-oxlint";
 
-import { ESLINT_BOUNDARIES_APPLICATION_PACKAGE_BANS_FLAT_CONFIG, ESLINT_BOUNDARIES_CONTRACTS_PACKAGE_BANS_FLAT_CONFIG, ESLINT_BOUNDARIES_FLAT_CONFIG, ESLINT_BOUNDARIES_PACKAGE_BANS_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-boundaries.flat-config";
+import { ESLINT_BOUNDARIES_APPLICATION_PACKAGE_BANS_FLAT_CONFIG, ESLINT_BOUNDARIES_CONTRACTS_PACKAGE_BANS_FLAT_CONFIG, ESLINT_BOUNDARIES_FLAT_CONFIG, ESLINT_BOUNDARIES_PACKAGE_BANS_FLAT_CONFIG, ESLINT_BOUNDARIES_SCRIPTS_IMPORTS_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-boundaries.flat-config";
 import { ESLINT_FIXTURES_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-fixtures.flat-config";
 import { ESLINT_UNIT_TESTS_MOCKS_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-unit-tests-mocks.flat-config";
 import { ESLINT_DECORATORS_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-decorators.flat-config";
 import { ESLINT_IGNORES } from "./configs/eslint/eslint.constants";
 import { ESLINT_CONFIG_FILES_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-config-files.flat-config";
+import { ESLINT_K6_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-k6.flat-config";
 import { ESLINT_MIGRATIONS_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-migrations.flat-config";
 import { ESLINT_CONTROLLERS_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-controllers.flat-config";
 import { ESLINT_GLOBAL_FLAT_CONFIG } from "./configs/eslint/flat-configs/eslint-global.flat-config";
@@ -35,6 +36,7 @@ const ESLINT_FLAT_CONFIGS: Linter.Config[] = [
   ESLINT_TYPESCRIPT_FLAT_CONFIG,
   ESLINT_STYLISTIC_FLAT_CONFIG,
   ESLINT_CONFIG_FILES_FLAT_CONFIG,
+  ESLINT_K6_FLAT_CONFIG,
   ESLINT_MIGRATIONS_FLAT_CONFIG,
   ESLINT_UNIT_TESTS_FLAT_CONFIG,
   ESLINT_MODULES_FLAT_CONFIG,
@@ -51,6 +53,7 @@ const ESLINT_FLAT_CONFIGS: Linter.Config[] = [
   ESLINT_BOUNDARIES_PACKAGE_BANS_FLAT_CONFIG,
   ESLINT_BOUNDARIES_APPLICATION_PACKAGE_BANS_FLAT_CONFIG,
   ESLINT_BOUNDARIES_CONTRACTS_PACKAGE_BANS_FLAT_CONFIG,
+  ESLINT_BOUNDARIES_SCRIPTS_IMPORTS_FLAT_CONFIG,
 ];
 
 export default ESLINT_FLAT_CONFIGS;
