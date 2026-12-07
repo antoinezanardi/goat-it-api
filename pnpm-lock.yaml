@@ -183,11 +183,11 @@ settings:
 
 overrides:
   conventional-changelog-writer: ^9.3.0
-  '@actions/http-client>undici': ^8.14.0
+  '@actions/http-client>undici': ^8.14.1
   '@devframes/agentic>@modelcontextprotocol/client': ^2.4.0
   '@devframes/agentic>@modelcontextprotocol/server': ^2.4.0
   '@eslint/css-tree>source-map-js': ^1.3.0
-  '@semantic-release/github>undici': ^8.14.0
+  '@semantic-release/github>undici': ^8.14.1
   '@swc/cli>piscina': ^5.4.0
   '@xhmikosr/downloader>@xhmikosr/decompress': ^11.1.4
   cosmiconfig@8>js-yaml: ^5.5.0
@@ -6015,8 +6015,8 @@ packages:
   undici-types@8.9.0:
     resolution: {integrity: sha512-KTDyRTYX8sWmKXAikPHHSyc63CRPETMctyjKFupcC6OBLXT3xsN0e9aF7m+mIXutFWpUXuedtowG7iLOzp0kQg==}
 
-  undici@8.14.0:
-    resolution: {integrity: sha512-MqM6wqORYo0jb1WFUwFKZTFWFz6VeBMPj9op5Hq+RvlrQjISQCyLEfx5+/iqOLWC/LL1HliJ5t0NP1BgYpXeVQ==}
+  undici@8.14.1:
+    resolution: {integrity: sha512-mZ8eZekRw1Cv94xAigmXNwZJqvLz8VSt4w61TYkf61twqjTMog818vNzOIbnnuUeyWE5VrKQHG3607WVwRHEGQ==}
     engines: {node: '>=22.19.0'}
 
   unicode-emoji-modifier-base@1.0.0:
@@ -6334,7 +6334,7 @@ snapshots:
   '@actions/http-client@4.0.1':
     dependencies:
       tunnel: 0.0.6
-      undici: 8.14.0
+      undici: 8.14.1
 
   '@actions/io@3.0.2': {}
 
@@ -8082,7 +8082,7 @@ snapshots:
       p-filter: 4.1.0
       semantic-release: 26.0.1(supports-color@11.0.0)
       tinyglobby: 0.2.17
-      undici: 8.14.0
+      undici: 8.14.1
       url-join: 5.2.0
     transitivePeerDependencies:
       - kerberos
@@ -11607,7 +11607,7 @@ snapshots:
 
   undici-types@8.9.0: {}
 
-  undici@8.14.0: {}
+  undici@8.14.1: {}
 
   unicode-emoji-modifier-base@1.0.0: {}
 
