@@ -42,11 +42,20 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Mint the Shepherd token 🐑
+        id: shepherd
+        uses: ./.github/actions/create-shepherd-token
+        with:
+          app-id: ${{ secrets.GOAT_IT_SHEPHERD_APP_ID }}
+          private-key: ${{ secrets.GOAT_IT_SHEPHERD_PRIVATE_KEY }}
+          repositories: goat-it-api
+          contents: write
+
       - name: Compute release changelog 🏷️
         id: release
         uses: ./.github/actions/compute-release-changelog
         with:
-          semantic-release-token: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          semantic-release-token: ${{ steps.shepherd.outputs.token }}
 
     outputs:
       new-release-version: ${{ steps.release.outputs.new-release-version }}
@@ -65,6 +74,17 @@ jobs:
         with:
           ref: develop
 
+      - name: Mint the Shepherd token 🐑
+        id: shepherd
+        uses: ./.github/actions/create-shepherd-token
+        with:
+          app-id: ${{ secrets.GOAT_IT_SHEPHERD_APP_ID }}
+          private-key: ${{ secrets.GOAT_IT_SHEPHERD_PRIVATE_KEY }}
+          repositories: goat-it-api
+          contents: write
+          pull-requests: write
+          issues: write
+
       - name: Restore release changelog from cache 🥡
         uses: actions/cache/restore@55cc8345863c7cc4c66a329aec7e433d2d1c52a9 # v6
         id: cache-release-changelog
@@ -76,7 +96,7 @@ jobs:
 
       - name: List open PR into main 📋
         env:
-          GH_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ steps.shepherd.outputs.token }}
         run: |
           OPEN_PR_INTO_MAIN=$(gh pr list --state open -B main --search "Release in:title" --json number,title)
           echo "OPEN_PR_INTO_MAIN=$OPEN_PR_INTO_MAIN" >> "$GITHUB_ENV"
@@ -105,13 +125,13 @@ jobs:
       - name: Create Release PR if it doesn't exist 🔃
         if: env.PR_ACTION == 'create' && needs.get-next-release-version.outputs.new-release-version != ''
         env:
-          GH_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ steps.shepherd.outputs.token }}
           REPOSITORY: ${{ github.repository }}
         run: gh pr create --repo "$REPOSITORY" --title "$PR_TITLE" --body "$(cat RELEASE.md)" --assignee "antoinezanardi" --label "🏷️ release" --base main --head develop
 
       - name: Update Release PR if it exists 🔃
         if: env.PR_ACTION == 'update' && needs.get-next-release-version.outputs.new-release-version != ''
         env:
-          GH_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ steps.shepherd.outputs.token }}
           REPOSITORY: ${{ github.repository }}
         run: gh pr edit "$PR_NUMBER" --repo "$REPOSITORY" --title "$PR_TITLE" --body "$(cat RELEASE.md)"

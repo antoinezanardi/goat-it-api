@@ -25,11 +25,20 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Mint the Shepherd token 🐑
+        id: shepherd
+        uses: ./.github/actions/create-shepherd-token
+        with:
+          app-id: ${{ secrets.GOAT_IT_SHEPHERD_APP_ID }}
+          private-key: ${{ secrets.GOAT_IT_SHEPHERD_PRIVATE_KEY }}
+          repositories: goat-it-api
+          contents: write
+
       - name: Compute release changelog 🏷️
         id: release
         uses: ./.github/actions/compute-release-changelog
         with:
-          semantic-release-token: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          semantic-release-token: ${{ steps.shepherd.outputs.token }}
 
     outputs:
       new-release-version: ${{ steps.release.outputs.new-release-version }}
@@ -47,10 +56,20 @@ jobs:
       - name: Checkout GitHub repository 📡
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
         with:
-          token: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
           ref: develop
           persist-credentials: false
           fetch-depth: 0
+
+      - name: Mint the Shepherd token 🐑
+        id: shepherd
+        uses: ./.github/actions/create-shepherd-token
+        with:
+          app-id: ${{ secrets.GOAT_IT_SHEPHERD_APP_ID }}
+          private-key: ${{ secrets.GOAT_IT_SHEPHERD_PRIVATE_KEY }}
+          repositories: goat-it-api
+          contents: write
+          pull-requests: write
+          issues: write
 
       - name: Install project 📦
         uses: ./.github/actions/install-project
@@ -87,7 +106,7 @@ jobs:
         if: steps.release-manifest.outputs.prepare == 'true'
         env:
           RELEASE_VERSION: ${{ needs.resolve-release-version.outputs.new-release-version }}
-          GITHUB_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.shepherd.outputs.token }}
         run: |
           branch="chore/release"
           git config user.email "actions@github.com"
@@ -104,7 +123,7 @@ jobs:
       - name: Push release commit 🚀
         if: steps.prepare-release-commit.outputs.prepared == 'true'
         env:
-          GH_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ steps.shepherd.outputs.token }}
           REPOSITORY: ${{ github.repository }}
         run: |
           branch="chore/release"
@@ -113,7 +132,7 @@ jobs:
       - name: Open or update release commit pull request and arm auto-merge 🔃
         if: steps.prepare-release-commit.outputs.prepared == 'true'
         env:
-          GH_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ steps.shepherd.outputs.token }}
           REPOSITORY: ${{ github.repository }}
           RELEASE_VERSION: ${{ needs.resolve-release-version.outputs.new-release-version }}
         run: |

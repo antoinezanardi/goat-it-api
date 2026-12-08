@@ -1,5 +1,21 @@
 # 🐐 Goat It API Versioning Changelog
 
+## [1.27.2](https://github.com/antoinezanardi/goat-it-api/compare/v1.27.1...v1.27.2) (2026-12-08)
+
+### 📖 Docs
+
+* **operations:** document automatic rollback ([#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408)) ([#1608](https://github.com/antoinezanardi/goat-it-api/issues/1608)) ([c31562c](https://github.com/antoinezanardi/goat-it-api/commit/c31562cfd54cf133eb78adcef791da968d9b4eda))
+
+### 🔁 CI
+
+* **shepherd:** mint the broker token with the GitHub App ([#1610](https://github.com/antoinezanardi/goat-it-api/issues/1610)) ([26e718a](https://github.com/antoinezanardi/goat-it-api/commit/26e718a03fe5d9be3ff2da3da8dac118d10817ba))
+* **shepherd:** use the client-id input for the app token ([#1613](https://github.com/antoinezanardi/goat-it-api/issues/1613)) ([0916dd8](https://github.com/antoinezanardi/goat-it-api/commit/0916dd8d56902ba56a26948b138fd6fc1984cef4))
+* **shepherd:** use the GitHub App for the release token ([#1612](https://github.com/antoinezanardi/goat-it-api/issues/1612)) ([8a12e8e](https://github.com/antoinezanardi/goat-it-api/commit/8a12e8e8bd006970e62ccbf1751ca2861d904647)), references [#1607](https://github.com/antoinezanardi/goat-it-api/issues/1607)
+
+### 🧹 Chore
+
+* sync release v1.27.1 from main ([#1606](https://github.com/antoinezanardi/goat-it-api/issues/1606)) ([8ca65c1](https://github.com/antoinezanardi/goat-it-api/commit/8ca65c1d6164bd309cef1625179db03e18f682a1))
+
 ## [1.27.1](https://github.com/antoinezanardi/goat-it-api/compare/v1.27.0...v1.27.1) (2026-12-08)
 
 ### 🐛 Bug Fixes

@@ -139,7 +139,7 @@ The one-shot step runs `scripts/backup-mongodb.sh <environment>` **before every 
 - **The migration fails.** The one-shot step exits non-zero; the API is not recreated; the old API keeps serving. A file that failed in one environment but is already recorded in another must not be edited: the recorded environment will never re-run it. Repair the failed environment to the intended end state (or restore the backup), record the file as applied as a documented manual operation if the repair completes it, and ship any further correction as a new forward migration. If no environment has recorded the file yet, fix it (idempotent/resumable), release a new image and re-run.
 - **The migration succeeds but the new API is unhealthy.** The deploy fails and the previous tag remains recorded. Rolling the image back does not undo the data; the previous image must tolerate the migrated data (expand/contract). Otherwise restore the verified backup.
 - **The migration is destructive.** Redesign it as expand/contract; take and verify the backup; record the compatibility window and the restore trigger. `down` is only for the last recorded migration when its reverse is tested; it restores the values the migration changed. A migration that normalizes a value in place cannot distinguish a value it changed from one corrected before it ran, so production rollback is the verified restore and `down` is for the migration under review.
-- **No automatic rollback.** The deployment job fails; `#1408` remains the automatic-rollback follow-up. The manual procedure is in [operations.md](operations.md#release-and-rollback).
+- **Automatic rollback is skipped when a migration was applied.** The deployment job fails and the new image stays in place, because the old image may not tolerate the migrated data (expand/contract). The infra audit records `rollback skipped reason=migrations-applied applied=N`; fix forward or restore the verified backup. When no migration was pending, the infra pipeline redeploys the previous digest-pinned image automatically.
 
 ## Index strategy
 
@@ -169,7 +169,7 @@ Ordering is always data → compatibility → consumer.
 ## Known gaps and out of scope
 
 - **`$jsonSchema` validators** are tracked separately in [#1566](https://github.com/antoinezanardi/goat-it-api/issues/1566).
-- **Automatic rollback** remains [#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408); the deploy step is manual-forward/restore.
+- **Automatic rollback after a migration** is intentionally not attempted: the old image may not understand the new schema, so the deploy step is manual-forward/restore. The infra audit records the skip; without pending migrations, the pipeline rolls back automatically.
 
 ## GOAT audit decisions
 

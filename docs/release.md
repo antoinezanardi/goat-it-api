@@ -149,9 +149,10 @@ current tip, then merge the release pull request.
 - **The guard is red.** The committed changelog does not match the generated notes. Run step 2.
 - **The version workflow fails with `EGITNOPERMISSION` right after a release.** The sync pull request has not
   merged yet. Wait for `chore: sync release v<version> from main` to land, then re-run the workflow.
-- **The deployment job fails before a broker run exists.** Check that `INFRA_DEPLOY_TOKEN` is set and still has
-  Actions read/write on `antoinezanardi/goat-it-infra`; the job fails with an explicit error when the secret is
-  empty, and when the broker run never appears it names the correlation ID after about three minutes.
+- **The deployment job fails before a broker run exists.** Check that `GOAT_IT_SHEPHERD_APP_ID` and
+  `GOAT_IT_SHEPHERD_PRIVATE_KEY` are set and that the app is installed on `antoinezanardi/goat-it-infra` with
+  Actions read/write; the job fails at the token step when the mint fails, and when the broker run never
+  appears it names the correlation ID after about three minutes.
 - **The deployment job fails with the broker run.** Open the linked `Deploy api to <environment> (<tag>)` run in
   `goat-it-infra`; the application job mirrors its result and the failure belongs to the infra runbook. Do not
   retry the application workflow with a mutable tag.

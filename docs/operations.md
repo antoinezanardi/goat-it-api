@@ -184,7 +184,7 @@ The API image contains `migrate-mongo`, `configs/migrations/migrate-mongo.config
 - It runs `migrate-mongo status` (the read-only preview) then `migrate-mongo up` in a one-off container built from the target API image, on the same Compose network, with the `api` service environment.
 - The API container is recreated only after the migration exits 0. A failed migration leaves the previous API running.
 - Staging runs the same image and step against the preproduction database first; a broken migration fails preproduction before production.
-- There is no automatic rollback. Forward-fix or restore the verified backup; the procedure is in [migrations.md](migrations.md#failure-and-rollback).
+- When a migration was applied, the automatic rollback is skipped on purpose: the old image may not understand the new schema. Forward-fix or restore the verified backup; the procedure is in [migrations.md](migrations.md#failure-and-rollback). Without pending migrations, the infra pipeline redeploys the previously running image automatically.
 
 ## Deployment runtime
 
@@ -218,14 +218,20 @@ The release workflow publishes the API image; the host deployment and rollback a
 
 1. Merge the release pull request; semantic-release creates the Git tag and GitHub release.
 2. The production workflow publishes `antoinezanardi/goat-it-api:<release-tag>` and `:latest`; the staging workflow publishes `:develop`.
-3. The workflow dispatches the infra deployment broker for the API with that tag. The broker runs the verified backup and one-shot migration, recreates the API, waits for the service health check, records the deployed tag in the infra deploy history, and the application job mirrors the broker result before probing liveness `GET /`.
+3. The workflow dispatches the infra deployment broker for the API with that tag. The broker runs the verified backup and one-shot migration, recreates the API, waits for the service health check, records the deployed tag in the infra deploy history, and the application job mirrors the broker result before probing liveness `GET /`. If the post-deploy gate fails, the broker redeploys the previously running image pinned to its registry digest, re-asserts `/health`, and still reports the run as failed.
 4. Verify `GET /` (liveness), `GET /health` (readiness and MongoDB), the root metadata version and the deploy-history entry recorded by the private runbook (maintainer-visible).
 
 If the broker run cannot be found after the retry window, the dispatch was still accepted and the deployment outcome is unknown, so inspect the broker run before retrying or rolling back.
 
+### Automatic rollback
+
+The private pipeline captures the running API image before the pull and, when the post-deploy gate fails, redeploys that image for the API only, pinned to `<tag>@sha256:<manifest>`. It then asserts `/health` again and records the failed and recovered tag/digest in the infra deploy history; the broker run stays red even when the recovery succeeds.
+
+When the deploy applied a migration (`migrate-mongo status` reported `PENDING` files), the automatic rollback is skipped on purpose: the old image may not understand the new schema. The infra audit records `rollback skipped reason=migrations-applied applied=N`; fix forward or decide manually. The manual procedure below remains the fallback when the rollback is skipped or fails.
+
 ### Manual rollback
 
-Redeploy the previous release tag through the private `goat-it-infra` runbook or by dispatching its deployment broker with `environment: production`, `service: api` and the previous tag as `tag`. Find the previous tag in the GitHub releases, the Docker Hub tags or the infra deploy history, which records the tag of the last healthy deploy for the environment. Do not run the workflow that deploys `latest` until a fixed release exists.
+Use this procedure when the automatic rollback is skipped (a migration was applied) or fails. Redeploy the previous release tag through the private `goat-it-infra` runbook or by dispatching its deployment broker with `environment: production`, `service: api` and the previous tag as `tag`. Find the previous tag in the GitHub releases, the Docker Hub tags or the infra deploy history, which records the tag of the last healthy deploy for the environment and the exact digest of the automatic rollback attempt. Do not run the workflow that deploys `latest` until a fixed release exists.
 
 ### Verification after rollback
 
@@ -233,8 +239,6 @@ Redeploy the previous release tag through the private `goat-it-infra` runbook or
 - `GET /health` answers `200` with `"status":"ok"` and `mongoose` up; a `503` means readiness is still failing.
 - The container is healthy and the deployed image ID matches the intended tag in `docker inspect`.
 - Record the recovered tag and the reason in the incident or release notes.
-
-Automatic rollback on a failed post-deploy gate is not implemented ([#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408)); the post-deploy probe itself does not roll back.
 
 ## External uptime monitoring
 
@@ -287,7 +291,7 @@ The matrix covers the dependency and runtime failures that change the API's obse
 | Swagger documentation probe stalled (only when `SWAGGER_ENABLED=true`) | `/health` answers `503` after the 1-second documentation timeout; production leaves the flag unset | Healthy | UptimeRobot email alert on `/health`; the probe is absent when Swagger is disabled |
 | Process crash or kill | The in-flight request fails; Docker restarts the API because the restart policy is `unless-stopped` | Briefly unhealthy, then healthy | An uncaught exception produces a Sentry event. A `SIGKILL` produces none, and a restart between two UptimeRobot checks can go unnoticed; the `docker inspect` restart count is available for manual inspection only, not as an alert. |
 | Host failure or reboot | Every endpoint is unreachable until Docker and the stacks restart; `unless-stopped` brings the containers back after boot | None while the host is down | UptimeRobot email alert; no API-side signal |
-| Bad release passes the post-deploy gate | The version stays live; the deployment job's gate passes | Healthy | No automatic detector today: deploy history and release tag, plus user reports; manual rollback per this guide; automatic rollback out of scope ([#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408)) |
+| Bad release passes the post-deploy gate | The version stays live; the deployment job's gate passes | Healthy | Deploy history and release tag, plus user reports. Automatic rollback only reacts to a **failed** gate, so a bad release that passes `/health` is not detected automatically; manual rollback per this guide. |
 | Error tracker unreachable | Responses are unaffected; tracker events are dropped | Healthy | A missing event for a known incident; the production 5xx alert stays silent (see [Sentry failure modes](#sentry-failure-modes)) |
 | Configuration deploy | Owned by the private infra repository; only changed containers are recreated; the stack health check gates the run | Healthy after the check | Deploy history and health-check output |
 | Full-stack update | Owned by the private infra repository and never triggered by this repository; the whole stack is recreated, including MongoDB, so a short full outage occurs | Recreated | Deploy history; the post-deploy probe; the legacy update path is retired |
@@ -395,7 +399,7 @@ The Sentry 5xx rule is a proxy for SLI-1: the SDK reports only the generic 500 p
 
 ## Out of scope
 
-Automatic rollback on a failed gate ([#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408)), remote log shipping and Kubernetes probes are intentionally not configured here. The numeric SLOs, error budget and burn-rate alert specification are in [Service level objectives](#service-level-objectives); manual rollback is documented above; UptimeRobot monitors readiness externally; error tracking is configured as described in [Error tracking](#error-tracking). The private infrastructure repository's hardening plan tracks the remaining host-level runtime gaps.
+Remote log shipping and Kubernetes probes are intentionally not configured here. Automatic rollback on a failed gate is implemented in the private infrastructure pipeline; see [Release and rollback](#release-and-rollback). The numeric SLOs, error budget and burn-rate alert specification are in [Service level objectives](#service-level-objectives); manual rollback is documented above; UptimeRobot monitors readiness externally; error tracking is configured as described in [Error tracking](#error-tracking). The private infrastructure repository's hardening plan tracks the remaining host-level runtime gaps.
 
 ## GOAT audit decisions
 
