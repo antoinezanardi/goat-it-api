@@ -95,12 +95,15 @@ Merge it with **Create a merge commit**, the only merge method allowed on `main`
 ### 4. Confirm the release
 
 The push to `main` runs `release-creation.yml`; semantic-release creates the tag and the GitHub release, and
-`deploy-to-production.yml` builds and deploys the images. Check that:
+`deploy-to-production.yml` builds the images and asks the central broker in `goat-it-infra` to deploy them. Check that:
 
 - the GitHub release exists with the expected notes;
 - the production image is published with the release tag and `latest`, and the staging image with `develop`;
-- the production deployment and its liveness health check are green;
+- the production deployment job dispatched the broker run named
+  `Deploy api to production (<release-tag>) [<correlation-id>]`, watched it to completion and passed its
+  liveness health check;
 - the preproduction and production deploy logs show the one-shot migration step before the API was recreated; `migration_changelog` contains one row per applied migration ([migrations.md](migrations.md#tool-and-layout));
+- the infra deploy history records the release tag as the running production image;
 - the root endpoint reports the released version in its metadata;
 - when the release commit contains a `@goat-it/schemas` version bump, that stable version is published under the `latest` dist-tag; the `beta` channel carries the develop snapshot;
 - the `chore: sync release v<version> from main` pull request into `develop` was created and merged
@@ -110,7 +113,10 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
 
 ### 5. Keep the release tag as the rollback target
 
-The release tag is the rollback reference. Until the infra cutover, the release pipeline deploys through the legacy SSH update path; the target `goat-it-infra` runtime deploys the tag from its private runbook and verifies `/health`. After either path, verify `GET /` and `GET /health`. The previous-tag lookup and the rollback contract are in [operations.md § Release and rollback](operations.md#release-and-rollback). Do not use a mutable `latest` or `develop` tag as the rollback target.
+The release tag is the rollback reference: the production workflow asks the infra broker to deploy that tag, and
+the broker records it in the infra deploy history. To roll back, dispatch the same broker with the previous
+release tag (see [operations.md § Release and rollback](operations.md#release-and-rollback)), then verify
+`GET /` and `GET /health`. Do not use a mutable `latest` or `develop` tag as the rollback target.
 
 Rolling the image back does not revert migrations. The previous image must tolerate the migrated data (expand/contract); destructive migrations require the verified backup/restore path in [migrations.md § Failure and rollback](migrations.md#failure-and-rollback).
 
@@ -143,6 +149,12 @@ current tip, then merge the release pull request.
 - **The guard is red.** The committed changelog does not match the generated notes. Run step 2.
 - **The version workflow fails with `EGITNOPERMISSION` right after a release.** The sync pull request has not
   merged yet. Wait for `chore: sync release v<version> from main` to land, then re-run the workflow.
+- **The deployment job fails before a broker run exists.** Check that `INFRA_DEPLOY_TOKEN` is set and still has
+  Actions read/write on `antoinezanardi/goat-it-infra`; the job fails with an explicit error when the secret is
+  empty, and when the broker run never appears it names the correlation ID after about three minutes.
+- **The deployment job fails with the broker run.** Open the linked `Deploy api to <environment> (<tag>)` run in
+  `goat-it-infra`; the application job mirrors its result and the failure belongs to the infra runbook. Do not
+  retry the application workflow with a mutable tag.
 - **The sync pull request is blocked.** Check its required checks and its title and branch name, and choose
   **Update branch** when it is behind `develop`; a stale branch is not a break-glass case. Merge it with
   **Create a merge commit**, never squash — a squash leaves `main` outside `develop`'s history. Do not

@@ -1,6 +1,6 @@
 {
   "name": "goat-it-api",
-  "version": "1.27.0",
+  "version": "1.27.1",
   "description": "🐐 Headless backend that stores and serves the Goat It quiz content (questions and question themes).",
   "private": true,
   "keywords": [
@@ -138,7 +138,7 @@
     "@stryker-mutator/vitest-runner": "10.1.1",
     "@stylistic/eslint-plugin": "6.0.1",
     "@swc/cli": "0.8.2",
-    "@swc/core": "1.16.22",
+    "@swc/core": "1.16.30",
     "@types/k6": "2.4.1",
     "@types/node": "26.6.11",
     "@typescript-eslint/eslint-plugin": "8.74.0",
