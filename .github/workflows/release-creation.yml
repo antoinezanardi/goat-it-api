@@ -48,13 +48,24 @@ jobs:
         with:
           persist-credentials: false
 
+      - name: Mint the Shepherd token 🐑
+        id: shepherd
+        uses: ./.github/actions/create-shepherd-token
+        with:
+          app-id: ${{ secrets.GOAT_IT_SHEPHERD_APP_ID }}
+          private-key: ${{ secrets.GOAT_IT_SHEPHERD_PRIVATE_KEY }}
+          repositories: goat-it-api
+          contents: write
+          pull-requests: write
+          issues: write
+
       - name: Install project 📦
         uses: ./.github/actions/install-project
 
       - name: Release 🏷️
         id: release
         env:
-          GITHUB_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          GITHUB_TOKEN: ${{ steps.shepherd.outputs.token }}
         run: npx semantic-release
 
     outputs:
@@ -77,9 +88,20 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Mint the Shepherd token 🐑
+        id: shepherd
+        uses: ./.github/actions/create-shepherd-token
+        with:
+          app-id: ${{ secrets.GOAT_IT_SHEPHERD_APP_ID }}
+          private-key: ${{ secrets.GOAT_IT_SHEPHERD_PRIVATE_KEY }}
+          repositories: goat-it-api
+          contents: write
+          pull-requests: write
+          issues: write
+
       - name: Merge main into develop through a pull request 🔄
         env:
-          GH_TOKEN: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          GH_TOKEN: ${{ steps.shepherd.outputs.token }}
           REPOSITORY: ${{ github.repository }}
           RELEASE_VERSION: ${{ needs.release.outputs.new-release-version }}
         run: |
