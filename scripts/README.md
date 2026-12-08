@@ -25,7 +25,7 @@ Contributors and agents adding, moving or invoking repository scripts.
 | Folder | Purpose |
 |---|---|
 | `checks/` | Pass/fail repository validators, including the script convention guard. |
-| `ci/` | CI-only orchestration: dependency fixes, the migration harness, reports and schema publication. |
+| `ci/` | CI-only orchestration: dependency fixes, the migration harness, reports, schema publication and the central service deploy dispatch. |
 | `git/` | Local Git and GitHub pull-request helpers. |
 | `release/` | Release preparation, changelog generation and changeset application. |
 | `tests/` | The acceptance-suite runner. |
