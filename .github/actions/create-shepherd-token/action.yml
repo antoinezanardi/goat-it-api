@@ -1,0 +1,56 @@
+name: Create Shepherd Token 🐑
+description: Mints a short-lived goat-it-shepherd installation token scoped to one repository.
+author: Antoine ZANARDI
+
+inputs:
+  app-id:
+    description: goat-it-shepherd App ID.
+    required: true
+  private-key:
+    description: goat-it-shepherd private key.
+    required: true
+  repositories:
+    description: Comma-separated repositories to scope the token to.
+    required: true
+  actions:
+    description: Actions permission (read or write). Empty omits it.
+    required: false
+    default: ""
+  contents:
+    description: Contents permission (read or write). Empty omits it.
+    required: false
+    default: ""
+  pull-requests:
+    description: Pull requests permission (read or write). Empty omits it.
+    required: false
+    default: ""
+  issues:
+    description: Issues permission (read or write). Empty omits it.
+    required: false
+    default: ""
+  deployments:
+    description: Deployments permission (read or write). Empty omits it.
+    required: false
+    default: ""
+
+outputs:
+  token:
+    description: The installation access token.
+    value: ${{ steps.token.outputs.token }}
+
+runs:
+  using: composite
+  steps:
+    - name: Create installation token 🐑
+      id: token
+      uses: actions/create-github-app-token@f418cff399f7aef4c2f0ad47e25ca7a6abbdd6fc # v3.4.0
+      with:
+        app-id: ${{ inputs.app-id }}
+        private-key: ${{ inputs.private-key }}
+        owner: antoinezanardi
+        repositories: ${{ inputs.repositories }}
+        permission-actions: ${{ inputs.actions }}
+        permission-contents: ${{ inputs.contents }}
+        permission-pull-requests: ${{ inputs.pull-requests }}
+        permission-issues: ${{ inputs.issues }}
+        permission-deployments: ${{ inputs.deployments }}

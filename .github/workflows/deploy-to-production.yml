@@ -39,10 +39,19 @@ jobs:
       - name: Checkout repository 📡
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7
 
+      - name: Mint the Shepherd token 🐑
+        id: shepherd
+        uses: ./.github/actions/create-shepherd-token
+        with:
+          app-id: ${{ secrets.GOAT_IT_SHEPHERD_APP_ID }}
+          private-key: ${{ secrets.GOAT_IT_SHEPHERD_PRIVATE_KEY }}
+          repositories: goat-it-infra
+          actions: write
+
       - name: Deploy to production through the infra broker 🚀
         shell: bash
         env:
-          GH_TOKEN: ${{ secrets.INFRA_DEPLOY_TOKEN }}
+          GH_TOKEN: ${{ steps.shepherd.outputs.token }}
           ENVIRONMENT: production
           SERVICE: api
           TAG: ${{ github.event.release.tag_name }}

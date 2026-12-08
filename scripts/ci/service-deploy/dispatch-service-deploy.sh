@@ -24,7 +24,7 @@ readonly INFRA_REPOSITORY="antoinezanardi/goat-it-infra"
 readonly INFRA_WORKFLOW="deploy-service.yml"
 
 if [[ -z "${GH_TOKEN:-}" ]]; then
-  echo "::error::GH_TOKEN is empty. Configure the INFRA_DEPLOY_TOKEN secret with Actions read and write access to antoinezanardi/goat-it-infra." >&2
+  echo "::error::GH_TOKEN is empty. Mint a goat-it-shepherd token with Actions read and write access to antoinezanardi/goat-it-infra." >&2
   exit 1
 fi
 
