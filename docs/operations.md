@@ -196,18 +196,19 @@ The host runtime is owned by the private `goat-it-infra` repository (maintainer 
 - Secrets are injected at deploy time from host environment files and are never baked into the image or stored in this repository.
 - MongoDB is a single node with no published port, reachable only on the Compose network; [data-model.md § Connection and bootstrap](data-model.md#connection-and-bootstrap) records the failover posture.
 - The private repository also owns MongoDB backups and restores and the deploy history.
+- The application workflows reach this runtime only through the private repository's deployment broker ([ci-cd.md § Central deployment broker](ci-cd.md#central-deployment-broker)); this repository holds no VPS SSH key, and every deploy records its image tag in the infra deploy history.
 
 The legacy hand-managed stack is being retired. Do not add new secrets or configuration to it; the private repository is the target runtime.
 
 ## Post-deploy smoke verification
 
-The staging and production workflows run the `health-check` composite action as a separate step after the SSH deploy step. The action executes `scripts/deploy/post-deploy-health-check.sh` against the `PREPRODUCTION_API_URL` or `PRODUCTION_API_URL` variable, read from the matching `Docker Image Staging` / `Docker Image Production` GitHub environment when it is defined there:
+The staging and production workflows run the `health-check` composite action as a separate step after waiting for the infra deployment broker to report success. The action executes `scripts/deploy/post-deploy-health-check.sh` against the `PREPRODUCTION_API_URL` or `PRODUCTION_API_URL` variable, read from the matching `Docker Image Staging` / `Docker Image Production` GitHub environment when it is defined there:
 
 - 5 attempts, 5 seconds apart, with a 3-second request timeout each;
 - only HTTP `200` passes; every other status, timeout or connection error keeps retrying;
 - after the last failed attempt the step exits non-zero and fails the deployment job.
 
-The probe targets the root liveness URL (`GET /`). It proves that the deployed process answers. It does **not** prove MongoDB readiness (use `/health` for that), does not verify a build SHA and does not roll back automatically; the manual procedure is in [Release and rollback](#release-and-rollback). The API URL variables must be set to the public base URL of each environment. When `SWAGGER_ENABLED` is unset (the deployment default), verify manually or externally that `GET /docs` and `GET /docs-json` answer `404` and that `GET /health` answers `200` with only the `mongoose` detail. A deployment that deliberately enables Swagger logs the public-exposure warning at boot (`src/infrastructure/api/server/server.ts`); keep the flag unset unless that exposure is intended. The SSH update step above is the legacy transitional path; the host deployment and rollback are owned by the private `goat-it-infra` repository.
+The probe targets the root liveness URL (`GET /`). It proves that the deployed process answers. It does **not** prove MongoDB readiness (use `/health` for that), does not verify a build SHA and does not roll back automatically; the manual procedure is in [Release and rollback](#release-and-rollback). The API URL variables must be set to the public base URL of each environment. When `SWAGGER_ENABLED` is unset (the deployment default), verify manually or externally that `GET /docs` and `GET /docs-json` answer `404` and that `GET /health` answers `200` with only the `mongoose` detail. A deployment that deliberately enables Swagger logs the public-exposure warning at boot (`src/infrastructure/api/server/server.ts`); keep the flag unset unless that exposure is intended. If the broker run fails, the watching application job fails before this probe, and the previous API keeps running unless the broker already recreated it; the host deployment and rollback are owned by the private `goat-it-infra` repository.
 
 ## Release and rollback
 
@@ -217,12 +218,12 @@ The release workflow publishes the API image; the host deployment and rollback a
 
 1. Merge the release pull request; semantic-release creates the Git tag and GitHub release.
 2. The production workflow publishes `antoinezanardi/goat-it-api:<release-tag>` and `:latest`; the staging workflow publishes `:develop`.
-3. The target infrastructure runtime deploys the chosen tag and probes `/health`. Until the cutover, the legacy workflow deploys the mutable `develop`/`latest` tags and its post-deploy gate probes only liveness `GET /`.
+3. The workflow dispatches the infra deployment broker for the API with that tag. The broker runs the verified backup and one-shot migration, recreates the API, waits for the service health check, records the deployed tag in the infra deploy history, and the application job mirrors the broker result before probing liveness `GET /`.
 4. Verify `GET /` (liveness), `GET /health` (readiness and MongoDB), the root metadata version and the deploy-history entry recorded by the private runbook (maintainer-visible).
 
 ### Manual rollback
 
-Use the private `goat-it-infra` runbook to redeploy the previous release tag. Find the previous tag in the GitHub releases or the Docker Hub tags; the legacy update path does not record the deployed tag. Do not run the workflow that deploys `latest` until a fixed release exists.
+Redeploy the previous release tag through the private `goat-it-infra` runbook or by dispatching its deployment broker with `environment: production`, `service: api` and the previous tag as `tag`. Find the previous tag in the GitHub releases, the Docker Hub tags or the infra deploy history, which records the tag of the last healthy deploy for the environment. Do not run the workflow that deploys `latest` until a fixed release exists.
 
 ### Verification after rollback
 
@@ -280,14 +281,14 @@ The matrix covers the dependency and runtime failures that change the API's obse
 |---|---|---|---|
 | MongoDB unavailable | `/health` answers `503` (mongoose down). When no server is selectable, a data route answers the sanitized `500` within the 5-second server-selection window; when the driver still holds an established socket, the operation waits up to the 10-second socket timeout and may answer the 15-second response deadline `503` first. | Healthy: the container probe targets liveness `GET /` | UptimeRobot email alert on `/health`; the `503` is not sent to Sentry, while data-route `500`s feed the Sentry 5xx spike alert. |
 | MongoDB slow or degraded | `/health` may stay `200` while the ping succeeds; data routes can fail on `socketTimeoutMS` or the 15-second response deadline | Healthy | Sentry 500 events and the Sentry 5xx spike alert; the SLO-2 burn-rate rule is specified but not wired ([Service level objectives](#service-level-objectives)) |
-| Migration fails during deploy | The one-shot migration step exits non-zero; the API is not recreated and the old API keeps serving | Healthy: the previous container keeps running | The deploy job fails; `deploy-history.log` and `migration_changelog` show the last applied file; fix the migration, release, re-run, or restore the verified backup for destructive changes |
+| Migration fails during deploy | The one-shot migration step exits non-zero; the API is not recreated and the old API keeps serving | Healthy: the previous container keeps running | The broker run fails and the watching deploy job fails; `deploy-history.log` and `migration_changelog` show the last applied file; fix the migration, release, re-run, or restore the verified backup for destructive changes |
 | Swagger documentation probe stalled (only when `SWAGGER_ENABLED=true`) | `/health` answers `503` after the 1-second documentation timeout; production leaves the flag unset | Healthy | UptimeRobot email alert on `/health`; the probe is absent when Swagger is disabled |
 | Process crash or kill | The in-flight request fails; Docker restarts the API because the restart policy is `unless-stopped` | Briefly unhealthy, then healthy | An uncaught exception produces a Sentry event. A `SIGKILL` produces none, and a restart between two UptimeRobot checks can go unnoticed; the `docker inspect` restart count is available for manual inspection only, not as an alert. |
 | Host failure or reboot | Every endpoint is unreachable until Docker and the stacks restart; `unless-stopped` brings the containers back after boot | None while the host is down | UptimeRobot email alert; no API-side signal |
 | Bad release passes the post-deploy gate | The version stays live; the deployment job's gate passes | Healthy | No automatic detector today: deploy history and release tag, plus user reports; manual rollback per this guide; automatic rollback out of scope ([#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408)) |
 | Error tracker unreachable | Responses are unaffected; tracker events are dropped | Healthy | A missing event for a known incident; the production 5xx alert stays silent (see [Sentry failure modes](#sentry-failure-modes)) |
-| Configuration deploy | Only changed containers are recreated; the stack health check gates the run | Healthy after the check | Deploy history and health-check output |
-| Full-stack update | The whole stack is recreated, including MongoDB; a short full outage occurs | Recreated | Deploy history; the post-deploy probe; the legacy path is being retired |
+| Configuration deploy | Owned by the private infra repository; only changed containers are recreated; the stack health check gates the run | Healthy after the check | Deploy history and health-check output |
+| Full-stack update | Owned by the private infra repository and never triggered by this repository; the whole stack is recreated, including MongoDB, so a short full outage occurs | Recreated | Deploy history; the post-deploy probe; the legacy update path is retired |
 
 ## Service level objectives
 
