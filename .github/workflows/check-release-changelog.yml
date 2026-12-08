@@ -26,11 +26,20 @@ jobs:
           persist-credentials: false
           fetch-depth: 0
 
+      - name: Mint the Shepherd token 🐑
+        id: shepherd
+        uses: ./.github/actions/create-shepherd-token
+        with:
+          app-id: ${{ secrets.GOAT_IT_SHEPHERD_APP_ID }}
+          private-key: ${{ secrets.GOAT_IT_SHEPHERD_PRIVATE_KEY }}
+          repositories: goat-it-api
+          contents: write
+
       - name: Compute release changelog 🏷️
         id: release
         uses: ./.github/actions/compute-release-changelog
         with:
-          semantic-release-token: ${{ secrets.SEMANTIC_RELEASE_TOKEN }}
+          semantic-release-token: ${{ steps.shepherd.outputs.token }}
 
     outputs:
       new-release-version: ${{ steps.release.outputs.new-release-version }}
