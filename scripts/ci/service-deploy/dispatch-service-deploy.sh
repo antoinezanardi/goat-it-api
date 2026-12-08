@@ -44,14 +44,17 @@ gh workflow run "${INFRA_WORKFLOW}" \
   -f correlation_id="${CORRELATION_ID}"
 
 run_id=""
-for attempt in $(seq 1 "${MAX_ATTEMPTS}"); do
-  run_id="$(gh run list \
+for (( attempt = 1; attempt <= MAX_ATTEMPTS; attempt++ )); do
+  if ! run_id="$(gh run list \
     --repo "${INFRA_REPOSITORY}" \
     --workflow "${INFRA_WORKFLOW}" \
     --event workflow_dispatch \
     --limit 30 \
     --json databaseId,displayTitle \
-    --jq ".[] | select(.displayTitle | contains(\"${CORRELATION_ID}\")) | .databaseId")"
+    --jq ".[] | select(.displayTitle | contains(\"${CORRELATION_ID}\")) | .databaseId")"; then
+    run_id=""
+    echo "::warning::Could not list the infra broker runs (attempt ${attempt}/${MAX_ATTEMPTS})."
+  fi
 
   if [[ -n "${run_id}" ]]; then
     break
@@ -64,7 +67,7 @@ for attempt in $(seq 1 "${MAX_ATTEMPTS}"); do
 done
 
 if [[ -z "${run_id}" ]]; then
-  echo "::error::Could not find the infra broker run for correlation ID ${CORRELATION_ID}." >&2
+  echo "::error::Could not find the infra broker run for correlation ID ${CORRELATION_ID} after ${MAX_ATTEMPTS} attempts. The dispatch was accepted; inspect the broker run before retrying or rolling back." >&2
   exit 1
 fi
 

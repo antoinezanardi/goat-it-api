@@ -221,6 +221,8 @@ The release workflow publishes the API image; the host deployment and rollback a
 3. The workflow dispatches the infra deployment broker for the API with that tag. The broker runs the verified backup and one-shot migration, recreates the API, waits for the service health check, records the deployed tag in the infra deploy history, and the application job mirrors the broker result before probing liveness `GET /`.
 4. Verify `GET /` (liveness), `GET /health` (readiness and MongoDB), the root metadata version and the deploy-history entry recorded by the private runbook (maintainer-visible).
 
+If the broker run cannot be found after the retry window, the dispatch was still accepted and the deployment outcome is unknown, so inspect the broker run before retrying or rolling back.
+
 ### Manual rollback
 
 Redeploy the previous release tag through the private `goat-it-infra` runbook or by dispatching its deployment broker with `environment: production`, `service: api` and the previous tag as `tag`. Find the previous tag in the GitHub releases, the Docker Hub tags or the infra deploy history, which records the tag of the last healthy deploy for the environment. Do not run the workflow that deploys `latest` until a fixed release exists.
