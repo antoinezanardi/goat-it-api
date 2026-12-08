@@ -1,5 +1,28 @@
 # 🐐 Goat It API Versioning Changelog
 
+## [1.27.1](https://github.com/antoinezanardi/goat-it-api/compare/v1.27.0...v1.27.1) (2026-12-08)
+
+### 🐛 Bug Fixes
+
+* **deploy:** retry transient broker run lookup failures ([#1604](https://github.com/antoinezanardi/goat-it-api/issues/1604)) ([343cd13](https://github.com/antoinezanardi/goat-it-api/commit/343cd13ead093ff8e2387c58d0bb60675836faa3))
+
+### 🔁 CI
+
+* **deploy:** dispatch the central service deploy broker ([#1603](https://github.com/antoinezanardi/goat-it-api/issues/1603)) ([19497d9](https://github.com/antoinezanardi/goat-it-api/commit/19497d9b2732d082344ecbdaf863af5edf1e29aa))
+
+### 🧹 Chore
+
+* sync release v1.27.0 from main ([#1599](https://github.com/antoinezanardi/goat-it-api/issues/1599)) ([10921ad](https://github.com/antoinezanardi/goat-it-api/commit/10921addbb93fca2e2a60170a50edb510c2aeaee))
+
+### 📦 Upgraded Dependencies
+
+**2 upgrades since v1.27.0:** 1 patch, 1 digest.
+
+| Package | Change | Category | Type |
+| :--- | :---: | :---: | :---: |
+| `@swc/core` | `1.16.22` → `1.16.30` | dev | patch |
+| `node.js` | `0b8e30c` → `454d0b0` | toolchain | digest |
+
 ## [1.27.0](https://github.com/antoinezanardi/goat-it-api/compare/v1.26.0...v1.27.0) (2026-12-07)
 
 ### 🚀 Features
