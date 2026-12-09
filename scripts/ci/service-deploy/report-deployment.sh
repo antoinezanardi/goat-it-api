@@ -53,6 +53,7 @@ CORRELATION_ID=""
 DEPLOYMENT_ENVIRONMENT_NAME=""
 SUMMARY_FILE=""
 HAS_SUMMARY="false"
+SUMMARY_INVALID="false"
 BROKER_RUN_URL=""
 RESULT_STATE=""
 DEPLOYED_TAG="${UNKNOWN}"
@@ -117,14 +118,20 @@ function create_deployment {
   local ref="$1"
   local description="$2"
   local payload="$3"
+  local production_environment="false"
   local body
+
+  if [[ "${DEPLOYMENT_ENVIRONMENT}" == "production" ]]; then
+    production_environment="true"
+  fi
 
   body="$(jq -n \
     --arg ref "${ref}" \
     --arg environment "${DEPLOYMENT_ENVIRONMENT_NAME}" \
     --arg description "${description}" \
     --argjson payload "${payload}" \
-    '{ref: $ref, environment: $environment, description: $description, auto_merge: false, required_contexts: [], payload: $payload}')"
+    --argjson production_environment "${production_environment}" \
+    '{ref: $ref, environment: $environment, description: $description, auto_merge: false, required_contexts: [], payload: $payload, production_environment: $production_environment}')"
 
   printf '%s' "${body}" | gh api --method POST "repos/${GITHUB_REPOSITORY}/deployments" --input - --jq '.id'
 }
@@ -169,9 +176,18 @@ function load_summary {
 
   SUMMARY_FILE="${SUMMARY_PATH}/${SUMMARY_FILE_NAME}"
 
-  if [[ -f "${SUMMARY_FILE}" ]]; then
-    HAS_SUMMARY="true"
+  if [[ ! -f "${SUMMARY_FILE}" ]]; then
+    return 0
   fi
+
+  if jq -e . "${SUMMARY_FILE}" > /dev/null 2>&1; then
+    HAS_SUMMARY="true"
+
+    return 0
+  fi
+
+  SUMMARY_INVALID="true"
+  warn "The deploy summary artifact is not valid JSON; the deployment record falls back to the broker and app health-step outcomes."
 }
 
 function read_audit_line {
@@ -211,7 +227,9 @@ function report_start {
   fi
 
   if [[ -n "${GITHUB_ENV:-}" ]]; then
-    printf '%s=%s\n' "${DEPLOYMENT_ID_VARIABLE}" "${deployment_id}" >> "${GITHUB_ENV}"
+    if ! printf '%s=%s\n' "${DEPLOYMENT_ID_VARIABLE}" "${deployment_id}" >> "${GITHUB_ENV}"; then
+      warn "Could not write the deployment ID to GITHUB_ENV; the finish step creates its own deployment record."
+    fi
   else
     warn "GITHUB_ENV is empty; the deployment ID is not shared with the finish step."
   fi
@@ -486,7 +504,7 @@ function report_finish {
 
   load_summary
 
-  if [[ "${HAS_SUMMARY}" != "true" ]]; then
+  if [[ "${HAS_SUMMARY}" != "true" && "${SUMMARY_INVALID}" != "true" ]]; then
     warn "No deploy summary artifact was found; the deployment result falls back to the broker and app health-step outcomes."
   fi
 
