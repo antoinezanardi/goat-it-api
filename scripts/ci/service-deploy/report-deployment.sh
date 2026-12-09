@@ -25,6 +25,7 @@
 #   GITHUB_RUN_ATTEMPT        Calling workflow run attempt (required).
 #   GITHUB_SERVER_URL         GitHub server URL (default: https://github.com).
 #   GITHUB_ENV                GitHub Actions environment file receiving the deployment ID (start phase).
+#   GITHUB_STEP_SUMMARY       GitHub Actions step summary file receiving the deploy summary (finish phase).
 #
 # Exit codes: 0 always; a visibility failure is reported as a workflow warning.
 # -----------------------------------------------------------------------------
@@ -423,6 +424,57 @@ function upsert_incident {
   printf '%s' "${GITHUB_SERVER}/${GITHUB_REPOSITORY}/issues/${created_number}"
 }
 
+function write_step_summary {
+  local effective_digest="${DEPLOYED_DIGEST}"
+
+  if [[ -z "${GITHUB_STEP_SUMMARY:-}" ]]; then
+    return 0
+  fi
+
+  if [[ "${ROLLBACK_ATTEMPTED}" == "true" ]]; then
+    effective_digest="${FAILED_DIGEST}"
+  fi
+
+  if ! {
+    echo "## Deploy summary — ${DEPLOYMENT_ENVIRONMENT_NAME}/${SERVICE}"
+    echo
+    echo "| Field | Value |"
+    echo "|---|---|"
+    echo "| Environment | \`${DEPLOYMENT_ENVIRONMENT_NAME}\` |"
+    echo "| Service | \`${SERVICE}\` |"
+    echo "| Requested tag | \`${TAG}\` |"
+    echo "| Deployed tag | \`${DEPLOYED_TAG}\` |"
+    echo "| Digest | \`${effective_digest}\` |"
+    echo "| Health | \`${HEALTH_STATE}\` |"
+    echo "| Migrations | \`${MIGRATIONS_APPLIED}\` |"
+    echo "| Result | \`${RESULT_STATE}\` |"
+
+    if [[ "${ROLLBACK_ATTEMPTED}" == "true" ]]; then
+      echo "| Rollback | attempted, result=\`${ROLLBACK_RESULT:-${UNKNOWN}}\` |"
+      echo "| Failed ref | \`${ROLLBACK_FAILED_REF}\` |"
+      echo "| Failed digest | \`${FAILED_DIGEST}\` |"
+      echo "| Recovered tag | \`${ROLLBACK_RECOVERED_TAG:-${UNKNOWN}}\` |"
+      echo "| Recovered digest | \`${ROLLBACK_RECOVERED_DIGEST:-${UNKNOWN}}\` |"
+    fi
+
+    echo "| Broker run | ${BROKER_RUN_URL} |"
+    echo "| Audit | \`${AUDIT_LINE}\` |"
+    echo "| Deployments | ${GITHUB_SERVER}/${GITHUB_REPOSITORY}/deployments |"
+
+    if [[ "${DEPLOYMENT_ENVIRONMENT}" == "production" ]]; then
+      if [[ -n "${RELEASE_PR_URL}" ]]; then
+        echo "| Release pull request | ${RELEASE_PR_URL} |"
+      fi
+
+      if [[ -n "${INCIDENT_URL}" ]]; then
+        echo "| Incident | ${INCIDENT_URL} |"
+      fi
+    fi
+  } >> "${GITHUB_STEP_SUMMARY}"; then
+    warn "Could not write the deploy summary to the step summary."
+  fi
+}
+
 function report_finish {
   local broker_outcome="${BROKER_RESULT:-${UNKNOWN}}"
   local summary_result
@@ -504,23 +556,23 @@ function report_finish {
     fi
   fi
 
-  if [[ "${DEPLOYMENT_ENVIRONMENT}" != "production" ]]; then
-    return 0
+  if [[ "${DEPLOYMENT_ENVIRONMENT}" == "production" ]]; then
+    RELEASE_PR_NUMBER="$(find_release_pull_request)"
+
+    if [[ -n "${RELEASE_PR_NUMBER}" ]]; then
+      RELEASE_PR_URL="${GITHUB_SERVER}/${GITHUB_REPOSITORY}/pull/${RELEASE_PR_NUMBER}"
+    else
+      warn "No merged release pull request titled 'Release ${RELEASE_TAG:-${TAG}}' was found; the release comment is skipped."
+    fi
+
+    if [[ "${deployment_state}" == "failure" || "${ROLLBACK_ATTEMPTED}" == "true" ]]; then
+      INCIDENT_URL="$(upsert_incident)"
+    fi
+
+    upsert_release_comment
   fi
 
-  RELEASE_PR_NUMBER="$(find_release_pull_request)"
-
-  if [[ -n "${RELEASE_PR_NUMBER}" ]]; then
-    RELEASE_PR_URL="${GITHUB_SERVER}/${GITHUB_REPOSITORY}/pull/${RELEASE_PR_NUMBER}"
-  else
-    warn "No merged release pull request titled 'Release ${RELEASE_TAG:-${TAG}}' was found; the release comment is skipped."
-  fi
-
-  if [[ "${deployment_state}" == "failure" || "${ROLLBACK_ATTEMPTED}" == "true" ]]; then
-    INCIDENT_URL="$(upsert_incident)"
-  fi
-
-  upsert_release_comment
+  write_step_summary
 }
 
 function main {
