@@ -33,7 +33,7 @@ jobs:
     timeout-minutes: 20
     environment:
       name: Docker Image Staging
-      url: ${{ vars.PREPRODUCTION_API_URL }}
+      url: ${{ vars.DOCKER_HUB_STAGING_IMAGE_URL }}
     permissions:
       contents: read
     steps:
@@ -49,7 +49,34 @@ jobs:
           repositories: goat-it-infra
           actions: write
 
+      - name: Mint the visibility token 🐑
+        id: visibility
+        continue-on-error: true
+        uses: ./.github/actions/create-shepherd-token
+        with:
+          app-id: ${{ secrets.GOAT_IT_SHEPHERD_APP_ID }}
+          private-key: ${{ secrets.GOAT_IT_SHEPHERD_PRIVATE_KEY }}
+          repositories: goat-it-api
+          contents: read
+          deployments: write
+          pull-requests: write
+          issues: write
+
+      - name: Start the deployment record 🐑
+        if: steps.visibility.outputs.token != ''
+        continue-on-error: true
+        uses: ./.github/actions/report-deployment
+        with:
+          token: ${{ steps.visibility.outputs.token }}
+          phase: start
+          environment: preproduction
+          ref: develop
+          service: api
+          tag: develop
+          environment-url: ${{ vars.PREPRODUCTION_API_URL }}
+
       - name: Deploy to preproduction through the infra broker 🚀
+        id: broker
         shell: bash
         env:
           GH_TOKEN: ${{ steps.shepherd.outputs.token }}
@@ -60,6 +87,39 @@ jobs:
         run: scripts/ci/service-deploy/dispatch-service-deploy.sh
 
       - name: Health check deployed API 🩺
+        id: health
         uses: ./.github/actions/health-check
         with:
           health-check-url: ${{ vars.PREPRODUCTION_API_URL }}
+
+      - name: Download the deploy summary 📥
+        if: always()
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.shepherd.outputs.token }}
+          BROKER_RUN_ID: ${{ steps.broker.outputs.broker_run_id }}
+          SUMMARY_DIRECTORY: ${{ runner.temp }}/deploy-summary
+        run: |
+          if [[ -z "${BROKER_RUN_ID}" ]]; then
+            echo "::warning::The broker run ID is missing; the deploy summary was not downloaded."
+            exit 0
+          fi
+          gh run download "${BROKER_RUN_ID}" --repo antoinezanardi/goat-it-infra --name deploy-summary --dir "${SUMMARY_DIRECTORY}"
+
+      - name: Finish the deployment record 🐑
+        if: always()
+        continue-on-error: true
+        uses: ./.github/actions/report-deployment
+        with:
+          token: ${{ steps.visibility.outputs.token }}
+          phase: finish
+          environment: preproduction
+          ref: develop
+          service: api
+          tag: develop
+          environment-url: ${{ vars.PREPRODUCTION_API_URL }}
+          broker-run-id: ${{ steps.broker.outputs.broker_run_id }}
+          broker-result: ${{ steps.broker.outcome }}
+          health-result: ${{ steps.health.outcome }}
+          summary-path: ${{ runner.temp }}/deploy-summary

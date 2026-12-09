@@ -1,0 +1,71 @@
+name: Report Deployment 🐑
+description: Records a GitHub Deployment, its final status, the release pull request comment and the production incident of an API deploy.
+author: Antoine ZANARDI
+
+inputs:
+  token:
+    description: goat-it-shepherd installation token scoped to this repository.
+    required: true
+  phase:
+    description: Report phase, start or finish.
+    required: true
+  environment:
+    description: Target environment, preproduction or production.
+    required: true
+  ref:
+    description: Git ref recorded on the deployment.
+    required: true
+  service:
+    description: Deployed service name.
+    required: true
+  tag:
+    description: Requested image tag.
+    required: true
+  environment-url:
+    description: Public URL of the deployed environment.
+    required: true
+  broker-run-id:
+    description: Infra broker run ID, finish phase only.
+    required: false
+    default: ""
+  broker-result:
+    description: Broker step outcome, finish phase only.
+    required: false
+    default: ""
+  health-result:
+    description: Health check step outcome, finish phase only.
+    required: false
+    default: ""
+  summary-path:
+    description: Directory holding the downloaded deploy-summary.json, finish phase only.
+    required: false
+    default: ""
+  release-tag:
+    description: Release tag used to find the merged release pull request, production finish phase only.
+    required: false
+    default: ""
+  incident-label:
+    description: Label applied to a production incident when it exists.
+    required: false
+    default: incident
+
+runs:
+  using: composite
+  steps:
+    - name: Report the deployment 🐑
+      shell: bash
+      env:
+        GH_TOKEN: ${{ inputs.token }}
+        PHASE: ${{ inputs.phase }}
+        DEPLOYMENT_ENVIRONMENT: ${{ inputs.environment }}
+        DEPLOYMENT_REF: ${{ inputs.ref }}
+        SERVICE: ${{ inputs.service }}
+        TAG: ${{ inputs.tag }}
+        ENVIRONMENT_URL: ${{ inputs.environment-url }}
+        BROKER_RUN_ID: ${{ inputs.broker-run-id }}
+        BROKER_RESULT: ${{ inputs.broker-result }}
+        HEALTH_RESULT: ${{ inputs.health-result }}
+        SUMMARY_PATH: ${{ inputs.summary-path }}
+        RELEASE_TAG: ${{ inputs.release-tag }}
+        INCIDENT_LABEL: ${{ inputs.incident-label }}
+      run: bash "$GITHUB_WORKSPACE/scripts/ci/service-deploy/report-deployment.sh"

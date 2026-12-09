@@ -229,6 +229,12 @@ The private pipeline captures the running API image before the pull and, when th
 
 When the deploy applied a migration (`migrate-mongo status` reported `PENDING` files), the automatic rollback is skipped on purpose: the old image may not understand the new schema. The infra audit records `rollback skipped reason=migrations-applied applied=N`; fix forward or decide manually. The manual procedure below remains the fallback when the rollback is skipped or fails.
 
+### Deployment records and production incidents
+
+The application workflow mirrors every deploy into GitHub Deployment records on `Live Staging` (preproduction) and `Live Production` (production), pointing at the public API URL. The finish step marks the deploy `success` only when the broker summary reports success and the post-deploy health step passed, and `failure` otherwise. A successful automatic rollback closes the attempted deployment as `failure` and records the recovered tag as a new `success` deployment with the recovered digest. Visibility is best effort and never changes the deploy outcome; when the broker summary artifact is missing, the digest and the audit line are recorded as unknown.
+
+On production, the release pull request keeps one deployment comment (marker `<!-- goat-it-shepherd:deployment -->`) with the requested and deployed tag, digest, `/health`, migrations, result, broker run link, last audit line and incident link. A failure or a rollback also opens or updates one issue titled `Production deploy incident — api` (marker `<!-- goat-it-shepherd:incident service=api environment=production -->`) carrying the failed and recovered tag and digest, health, broker run, audit line and release pull request link. The issue receives the `incident` label when that label exists and is created without a label otherwise. It is never closed automatically: close it manually after the incident is resolved and the recovered deployment is verified. Staging never comments on a pull request or opens an incident.
+
 ### Manual rollback
 
 Use this procedure when the automatic rollback is skipped (a migration was applied) or fails. Redeploy the previous release tag through the private `goat-it-infra` runbook or by dispatching its deployment broker with `environment: production`, `service: api` and the previous tag as `tag`. Find the previous tag in the GitHub releases, the Docker Hub tags or the infra deploy history, which records the tag of the last healthy deploy for the environment and the exact digest of the automatic rollback attempt. Do not run the workflow that deploys `latest` until a fixed release exists.
@@ -239,6 +245,7 @@ Use this procedure when the automatic rollback is skipped (a migration was appli
 - `GET /health` answers `200` with `"status":"ok"` and `mongoose` up; a `503` means readiness is still failing.
 - The container is healthy and the deployed image ID matches the intended tag in `docker inspect`.
 - Record the recovered tag and the reason in the incident or release notes.
+- Close the production incident issue opened by the deployment workflow once the recovered deployment is verified.
 
 ## External uptime monitoring
 
@@ -287,7 +294,7 @@ The matrix covers the dependency and runtime failures that change the API's obse
 |---|---|---|---|
 | MongoDB unavailable | `/health` answers `503` (mongoose down). When no server is selectable, a data route answers the sanitized `500` within the 5-second server-selection window; when the driver still holds an established socket, the operation waits up to the 10-second socket timeout and may answer the 15-second response deadline `503` first. | Healthy: the container probe targets liveness `GET /` | UptimeRobot email alert on `/health`; the `503` is not sent to Sentry, while data-route `500`s feed the Sentry 5xx spike alert. |
 | MongoDB slow or degraded | `/health` may stay `200` while the ping succeeds; data routes can fail on `socketTimeoutMS` or the 15-second response deadline | Healthy | Sentry 500 events and the Sentry 5xx spike alert; the SLO-2 burn-rate rule is specified but not wired ([Service level objectives](#service-level-objectives)) |
-| Migration fails during deploy | The one-shot migration step exits non-zero; the API is not recreated and the old API keeps serving | Healthy: the previous container keeps running | The broker run fails and the watching deploy job fails; `deploy-history.log` and `migration_changelog` show the last applied file; fix the migration, release, re-run, or restore the verified backup for destructive changes |
+| Migration fails during deploy | The one-shot migration step exits non-zero; the API is not recreated and the old API keeps serving | Healthy: the previous container keeps running | The broker run fails and the watching deploy job fails; a production incident issue is opened or updated and the `Live Production` record is marked failed; `deploy-history.log` and `migration_changelog` show the last applied file; fix the migration, release, re-run, or restore the verified backup for destructive changes |
 | Swagger documentation probe stalled (only when `SWAGGER_ENABLED=true`) | `/health` answers `503` after the 1-second documentation timeout; production leaves the flag unset | Healthy | UptimeRobot email alert on `/health`; the probe is absent when Swagger is disabled |
 | Process crash or kill | The in-flight request fails; Docker restarts the API because the restart policy is `unless-stopped` | Briefly unhealthy, then healthy | An uncaught exception produces a Sentry event. A `SIGKILL` produces none, and a restart between two UptimeRobot checks can go unnoticed; the `docker inspect` restart count is available for manual inspection only, not as an alert. |
 | Host failure or reboot | Every endpoint is unreachable until Docker and the stacks restart; `unless-stopped` brings the containers back after boot | None while the host is down | UptimeRobot email alert; no API-side signal |
