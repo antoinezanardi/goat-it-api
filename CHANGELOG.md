@@ -1,5 +1,35 @@
 # 🐐 Goat It API Versioning Changelog
 
+## [1.28.0](https://github.com/antoinezanardi/goat-it-api/compare/v1.27.2...v1.28.0) (2026-12-09)
+
+### 🚀 Features
+
+* **deploy:** publish the deploy summary in the app run ([#1618](https://github.com/antoinezanardi/goat-it-api/issues/1618)) ([1a2eb36](https://github.com/antoinezanardi/goat-it-api/commit/1a2eb3698c862b3c2e7cf569cef55daacf1325ee)), references [#1617](https://github.com/antoinezanardi/goat-it-api/issues/1617)
+* **deploy:** record deployments and production incidents ([#1617](https://github.com/antoinezanardi/goat-it-api/issues/1617)) ([731cf12](https://github.com/antoinezanardi/goat-it-api/commit/731cf122c5b3d57fd6d489e0ec94f965d7d5b93b)), references [#44](https://github.com/antoinezanardi/goat-it-api/issues/44) [#1610](https://github.com/antoinezanardi/goat-it-api/issues/1610) [#1612](https://github.com/antoinezanardi/goat-it-api/issues/1612) [#1613](https://github.com/antoinezanardi/goat-it-api/issues/1613)
+
+### 🐛 Bug Fixes
+
+* **deploy:** harden deployment reporting ([#1620](https://github.com/antoinezanardi/goat-it-api/issues/1620)) ([e2b0dbb](https://github.com/antoinezanardi/goat-it-api/commit/e2b0dbbd1830bce4d9f80564153a9774af3987e2)), references [#1617](https://github.com/antoinezanardi/goat-it-api/issues/1617)
+* **deploy:** harden deployment reporting edge cases ([ba0ae41](https://github.com/antoinezanardi/goat-it-api/commit/ba0ae411dfa9cdd20ac3df9bcbb007e2ee5528de))
+* **deploy:** show the failed digest on rollback records ([26dc352](https://github.com/antoinezanardi/goat-it-api/commit/26dc3524667928576a8e0538f33d1ed74459376d))
+* **release:** deduplicate merge-commit changelog entries ([#1621](https://github.com/antoinezanardi/goat-it-api/issues/1621)) ([4c4104b](https://github.com/antoinezanardi/goat-it-api/commit/4c4104bb87d3eed2963970040f148baba3ffd401))
+
+### 🔁 CI
+
+* **deploy:** raise the deploy job timeout to 30 minutes ([977cd0c](https://github.com/antoinezanardi/goat-it-api/commit/977cd0c2d421194056bcd424f5cca195af18fdf8))
+
+### 🧹 Chore
+
+* sync release v1.27.2 from main ([#1615](https://github.com/antoinezanardi/goat-it-api/issues/1615)) ([04500e7](https://github.com/antoinezanardi/goat-it-api/commit/04500e70141d9b779e51e985cd8881a1c24c45eb))
+
+### 📦 Upgraded Dependencies
+
+**1 upgrade since v1.27.2:** 1 minor.
+
+| Package | Change | Category | Type |
+| :--- | :---: | :---: | :---: |
+| `pnpm` | `12.26.0` → `12.27.0` | toolchain | minor |
+
 ## [1.27.2](https://github.com/antoinezanardi/goat-it-api/compare/v1.27.1...v1.27.2) (2026-12-08)
 
 ### 📖 Docs

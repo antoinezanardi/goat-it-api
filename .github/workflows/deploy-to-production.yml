@@ -5,8 +5,8 @@ on:
     types: [created]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
-  cancel-in-progress: true
+  group: deploy-to-production
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -20,7 +20,7 @@ jobs:
       platforms: '["linux/amd64","linux/arm64"]'
       tags: '["${{ github.event.release.tag_name }}","latest"]'
       environment-name: 'Docker Image Production'
-      environment-url: ${{ vars.DOCKER_HUB_PRODUCTION_IMAGE_URL }}
+      environment-url: https://hub.docker.com/repository/docker/${{ vars.DOCKER_REGISTRY_IMAGE }}/tags/${{ github.event.release.tag_name }}/
     secrets:
       DOCKER_HUB_USERNAME: ${{ secrets.DOCKER_HUB_USERNAME }}
       DOCKER_HUB_PASSWORD: ${{ secrets.DOCKER_HUB_PASSWORD }}
@@ -29,10 +29,10 @@ jobs:
     name: Deploy to production server 🚀
     runs-on: ubuntu-latest
     needs: upload-and-merge-images
-    timeout-minutes: 20
+    timeout-minutes: 30
     environment:
       name: Docker Image Production
-      url: ${{ vars.PRODUCTION_API_URL }}
+      url: https://hub.docker.com/repository/docker/${{ vars.DOCKER_REGISTRY_IMAGE }}/tags/${{ github.event.release.tag_name }}/
     permissions:
       contents: read
     steps:
@@ -48,7 +48,35 @@ jobs:
           repositories: goat-it-infra
           actions: write
 
+      - name: Mint the visibility token 🐑
+        id: visibility
+        continue-on-error: true
+        uses: ./.github/actions/create-shepherd-token
+        with:
+          app-id: ${{ secrets.GOAT_IT_SHEPHERD_APP_ID }}
+          private-key: ${{ secrets.GOAT_IT_SHEPHERD_PRIVATE_KEY }}
+          repositories: goat-it-api
+          contents: read
+          deployments: write
+          pull-requests: write
+          issues: write
+
+      - name: Start the deployment record 🐑
+        id: deployment_start
+        if: steps.visibility.outputs.token != ''
+        continue-on-error: true
+        uses: ./.github/actions/report-deployment
+        with:
+          token: ${{ steps.visibility.outputs.token }}
+          phase: start
+          environment: production
+          ref: ${{ github.event.release.tag_name }}
+          service: api
+          tag: ${{ github.event.release.tag_name }}
+          environment-url: ${{ vars.PRODUCTION_API_URL }}
+
       - name: Deploy to production through the infra broker 🚀
+        id: broker
         shell: bash
         env:
           GH_TOKEN: ${{ steps.shepherd.outputs.token }}
@@ -59,6 +87,44 @@ jobs:
         run: scripts/ci/service-deploy/dispatch-service-deploy.sh
 
       - name: Health check deployed API 🩺
+        id: health
         uses: ./.github/actions/health-check
         with:
           health-check-url: ${{ vars.PRODUCTION_API_URL }}
+
+      - name: Download the deploy summary 📥
+        if: always()
+        continue-on-error: true
+        shell: bash
+        env:
+          GH_TOKEN: ${{ steps.shepherd.outputs.token }}
+          BROKER_RUN_ID: ${{ steps.broker.outputs.broker_run_id }}
+          SUMMARY_DIRECTORY: ${{ runner.temp }}/deploy-summary
+        run: |
+          if [[ -z "${BROKER_RUN_ID}" ]]; then
+            echo "::warning::The broker run ID is missing; the deploy summary was not downloaded."
+            exit 0
+          fi
+          if ! gh run download "${BROKER_RUN_ID}" --repo antoinezanardi/goat-it-infra --name deploy-summary --dir "${SUMMARY_DIRECTORY}"; then
+            echo "::warning::Could not download the broker deploy summary; the deployment record falls back to the broker and health outcomes."
+            exit 0
+          fi
+
+      - name: Finish the deployment record 🐑
+        if: always()
+        continue-on-error: true
+        uses: ./.github/actions/report-deployment
+        with:
+          token: ${{ steps.visibility.outputs.token }}
+          phase: finish
+          deployment-id: ${{ steps.deployment_start.outputs.deployment_id }}
+          environment: production
+          ref: ${{ github.event.release.tag_name }}
+          service: api
+          tag: ${{ github.event.release.tag_name }}
+          environment-url: ${{ vars.PRODUCTION_API_URL }}
+          broker-run-id: ${{ steps.broker.outputs.broker_run_id }}
+          broker-result: ${{ steps.broker.outcome }}
+          health-result: ${{ steps.health.outcome }}
+          summary-path: ${{ runner.temp }}/deploy-summary
+          release-tag: ${{ github.event.release.tag_name }}

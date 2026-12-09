@@ -1,6 +1,6 @@
 {
   "name": "goat-it-api",
-  "version": "1.27.2",
+  "version": "1.28.0",
   "description": "🐐 Headless backend that stores and serves the Goat It quiz content (questions and question themes).",
   "private": true,
   "keywords": [
@@ -174,7 +174,7 @@
     "vitest": "5.1.2",
     "yaml": "2.9.1"
   },
-  "packageManager": "pnpm@12.26.0",
+  "packageManager": "pnpm@12.27.0",
   "dependencies": {
     "@fastify/static": "^11.0.0",
     "@nestjs/axios": "^12.0.2",
