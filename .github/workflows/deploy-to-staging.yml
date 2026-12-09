@@ -59,10 +59,9 @@ jobs:
           repositories: goat-it-api
           contents: read
           deployments: write
-          pull-requests: write
-          issues: write
 
       - name: Start the deployment record 🐑
+        id: deployment_start
         if: steps.visibility.outputs.token != ''
         continue-on-error: true
         uses: ./.github/actions/report-deployment
@@ -70,7 +69,7 @@ jobs:
           token: ${{ steps.visibility.outputs.token }}
           phase: start
           environment: preproduction
-          ref: develop
+          ref: ${{ github.sha }}
           service: api
           tag: develop
           environment-url: ${{ vars.PREPRODUCTION_API_URL }}
@@ -105,7 +104,10 @@ jobs:
             echo "::warning::The broker run ID is missing; the deploy summary was not downloaded."
             exit 0
           fi
-          gh run download "${BROKER_RUN_ID}" --repo antoinezanardi/goat-it-infra --name deploy-summary --dir "${SUMMARY_DIRECTORY}"
+          if ! gh run download "${BROKER_RUN_ID}" --repo antoinezanardi/goat-it-infra --name deploy-summary --dir "${SUMMARY_DIRECTORY}"; then
+            echo "::warning::Could not download the broker deploy summary; the deployment record falls back to the broker and health outcomes."
+            exit 0
+          fi
 
       - name: Finish the deployment record 🐑
         if: always()
@@ -114,8 +116,9 @@ jobs:
         with:
           token: ${{ steps.visibility.outputs.token }}
           phase: finish
+          deployment-id: ${{ steps.deployment_start.outputs.deployment_id }}
           environment: preproduction
-          ref: develop
+          ref: ${{ github.sha }}
           service: api
           tag: develop
           environment-url: ${{ vars.PREPRODUCTION_API_URL }}

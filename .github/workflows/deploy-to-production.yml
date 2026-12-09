@@ -5,8 +5,8 @@ on:
     types: [created]
 
 concurrency:
-  group: ${{ github.workflow }}-${{ github.head_ref || github.run_id }}
-  cancel-in-progress: true
+  group: deploy-to-production
+  cancel-in-progress: false
 
 permissions:
   contents: read
@@ -62,6 +62,7 @@ jobs:
           issues: write
 
       - name: Start the deployment record 🐑
+        id: deployment_start
         if: steps.visibility.outputs.token != ''
         continue-on-error: true
         uses: ./.github/actions/report-deployment
@@ -104,7 +105,10 @@ jobs:
             echo "::warning::The broker run ID is missing; the deploy summary was not downloaded."
             exit 0
           fi
-          gh run download "${BROKER_RUN_ID}" --repo antoinezanardi/goat-it-infra --name deploy-summary --dir "${SUMMARY_DIRECTORY}"
+          if ! gh run download "${BROKER_RUN_ID}" --repo antoinezanardi/goat-it-infra --name deploy-summary --dir "${SUMMARY_DIRECTORY}"; then
+            echo "::warning::Could not download the broker deploy summary; the deployment record falls back to the broker and health outcomes."
+            exit 0
+          fi
 
       - name: Finish the deployment record 🐑
         if: always()
@@ -113,6 +117,7 @@ jobs:
         with:
           token: ${{ steps.visibility.outputs.token }}
           phase: finish
+          deployment-id: ${{ steps.deployment_start.outputs.deployment_id }}
           environment: production
           ref: ${{ github.event.release.tag_name }}
           service: api

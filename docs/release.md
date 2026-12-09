@@ -106,7 +106,9 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
   digest and `/health` (both `unknown` when the broker summary was unavailable) and the migration count, and
   updated the `<!-- goat-it-shepherd:deployment -->` comment on this release pull request;
 - no open `Production deploy incident — api` issue was opened; when one exists, read it and the recorded
-  rollback outcome before deciding on a manual rollback;
+  rollback outcome before deciding on a manual rollback. The `incident` label is applied only when the issue is
+  created; later updates leave its labels unchanged, and production reporting is serialized by the fixed
+  `deploy-to-production` concurrency group (`cancel-in-progress: false`);
 - the preproduction and production deploy logs show the one-shot migration step before the API was recreated; `migration_changelog` contains one row per applied migration ([migrations.md](migrations.md#tool-and-layout));
 - the infra deploy history records the release tag as the running production image;
 - the root endpoint reports the released version in its metadata;
@@ -121,7 +123,9 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
 The release tag is the rollback reference: the production workflow asks the infra broker to deploy that tag, and
 the broker records it in the infra deploy history. To roll back, dispatch the same broker with the previous
 release tag (see [operations.md § Release and rollback](operations.md#release-and-rollback)), then verify
-`GET /` and `GET /health`. Do not use a mutable `latest` or `develop` tag as the rollback target.
+`GET /` and `GET /health`. Do not use a mutable `latest` or `develop` tag as the rollback target. The attempted deployment record keeps a
+compact rollback status; the full failed ref and digest and the recovered tag and digest are on the release
+pull request comment and the incident.
 
 Rolling the image back does not revert migrations. The previous image must tolerate the migrated data (expand/contract); destructive migrations require the verified backup/restore path in [migrations.md § Failure and rollback](migrations.md#failure-and-rollback).
 

@@ -24,6 +24,10 @@ inputs:
   environment-url:
     description: Public URL of the deployed environment.
     required: true
+  deployment-id:
+    description: Deployment ID returned by the start phase, finish phase only.
+    required: false
+    default: ""
   broker-run-id:
     description: Infra broker run ID, finish phase only.
     required: false
@@ -49,10 +53,16 @@ inputs:
     required: false
     default: incident
 
+outputs:
+  deployment_id:
+    description: Deployment ID created or recovered by the start phase.
+    value: ${{ steps.report.outputs.deployment_id }}
+
 runs:
   using: composite
   steps:
     - name: Report the deployment 🐑
+      id: report
       shell: bash
       env:
         GH_TOKEN: ${{ inputs.token }}
@@ -62,6 +72,7 @@ runs:
         SERVICE: ${{ inputs.service }}
         TAG: ${{ inputs.tag }}
         ENVIRONMENT_URL: ${{ inputs.environment-url }}
+        DEPLOYMENT_ID: ${{ inputs.deployment-id }}
         BROKER_RUN_ID: ${{ inputs.broker-run-id }}
         BROKER_RESULT: ${{ inputs.broker-result }}
         HEALTH_RESULT: ${{ inputs.health-result }}
