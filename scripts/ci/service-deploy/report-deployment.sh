@@ -56,6 +56,7 @@ BROKER_RUN_URL=""
 RESULT_STATE=""
 DEPLOYED_TAG="${UNKNOWN}"
 DEPLOYED_DIGEST="${UNKNOWN}"
+FAILED_DIGEST="${UNKNOWN}"
 HEALTH_STATE="${UNKNOWN}"
 MIGRATIONS_APPLIED="${UNKNOWN}"
 AUDIT_LINE="${UNKNOWN}"
@@ -294,7 +295,7 @@ function upsert_release_comment {
 
 - **Requested tag:** \`${TAG}\`
 - **Deployed tag:** \`${DEPLOYED_TAG}\`
-- **Digest:** \`${DEPLOYED_DIGEST}\`
+- **Digest:** \`${FAILED_DIGEST}\`
 - **/health:** \`${HEALTH_STATE}\`
 - **Migrations applied:** \`${MIGRATIONS_APPLIED}\`
 - **Result:** \`${RESULT_STATE}\`
@@ -303,7 +304,7 @@ function upsert_release_comment {
 
   if [[ "${ROLLBACK_ATTEMPTED}" == "true" ]]; then
     body="${body}
-- **Rollback:** result=\`${ROLLBACK_RESULT:-${UNKNOWN}}\`, recovered tag=\`${ROLLBACK_RECOVERED_TAG:-${UNKNOWN}}\`"
+- **Rollback:** result=\`${ROLLBACK_RESULT:-${UNKNOWN}}\`, failed ref=\`${ROLLBACK_FAILED_REF}\`, failed digest=\`${FAILED_DIGEST}\`, recovered tag=\`${ROLLBACK_RECOVERED_TAG:-${UNKNOWN}}\`, recovered digest=\`${ROLLBACK_RECOVERED_DIGEST:-${UNKNOWN}}\`"
   fi
 
   if [[ -n "${INCIDENT_URL}" ]]; then
@@ -365,7 +366,8 @@ function upsert_incident {
 ## Production deploy incident — api
 
 - **Failed tag:** \`${TAG}\`
-- **Failed digest:** \`${DEPLOYED_DIGEST}\`
+- **Failed ref:** \`${ROLLBACK_FAILED_REF}\`
+- **Failed digest:** \`${FAILED_DIGEST}\`
 - **Recovered tag:** \`${ROLLBACK_RECOVERED_TAG:-none}\`
 - **Recovered digest:** \`${ROLLBACK_RECOVERED_DIGEST:-none}\`
 - **/health:** \`${HEALTH_STATE}\`
@@ -461,6 +463,15 @@ function report_finish {
   ROLLBACK_FAILED_REF="$(summary_value '.rollback.failed_ref' "${UNKNOWN}")"
   ROLLBACK_RECOVERED_TAG="$(summary_value '.rollback.recovered_tag' "")"
   ROLLBACK_RECOVERED_DIGEST="$(summary_value '.rollback.recovered_digest' "")"
+  FAILED_DIGEST="${DEPLOYED_DIGEST}"
+
+  if [[ "${FAILED_DIGEST}" == "${UNKNOWN}" && "${ROLLBACK_FAILED_REF}" == *"@"* ]]; then
+    FAILED_DIGEST="${ROLLBACK_FAILED_REF##*@}"
+  fi
+
+  if [[ -z "${FAILED_DIGEST}" ]]; then
+    FAILED_DIGEST="${UNKNOWN}"
+  fi
 
   if [[ -z "${deployment_id}" ]]; then
     payload="$(jq -n \
@@ -483,7 +494,7 @@ function report_finish {
     deployment_state="failure"
   fi
 
-  description="api ${TAG}: ${deployment_state}, deployed=${DEPLOYED_TAG}, digest=${DEPLOYED_DIGEST}, health=${HEALTH_STATE}, migrations=${MIGRATIONS_APPLIED}"
+  description="api ${TAG}: ${deployment_state}, deployed=${DEPLOYED_TAG}, digest=${FAILED_DIGEST}, health=${HEALTH_STATE}, migrations=${MIGRATIONS_APPLIED}"
 
   if [[ "${ROLLBACK_ATTEMPTED}" == "true" ]]; then
     description="${description}, ref=${ROLLBACK_FAILED_REF}, rollback=${ROLLBACK_RESULT:-${UNKNOWN}}"
