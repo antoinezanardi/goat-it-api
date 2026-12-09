@@ -427,7 +427,6 @@ function report_finish {
   local broker_outcome="${BROKER_RESULT:-${UNKNOWN}}"
   local summary_result
   local health_outcome="${HEALTH_RESULT:-${UNKNOWN}}"
-  local health_fallback="${UNKNOWN}"
   local deployment_id="${SHEPHERD_DEPLOYMENT_ID:-}"
   local payload
   local deployment_state
@@ -436,7 +435,7 @@ function report_finish {
   load_summary
 
   if [[ "${HAS_SUMMARY}" != "true" ]]; then
-    warn "No deploy summary artifact was found; the deployment record falls back to the broker and health outcomes."
+    warn "No deploy summary artifact was found; the deployment result falls back to the broker and app health-step outcomes."
   fi
 
   summary_result="$(summary_value '.result' "${broker_outcome}")"
@@ -446,15 +445,9 @@ function report_finish {
     RESULT_STATE="success"
   fi
 
-  if [[ "${health_outcome}" == "success" ]]; then
-    health_fallback="pass"
-  elif [[ "${health_outcome}" != "${UNKNOWN}" ]]; then
-    health_fallback="fail"
-  fi
-
   DEPLOYED_TAG="$(summary_value '.deployed_tag' "${UNKNOWN}")"
   DEPLOYED_DIGEST="$(summary_value '.digest' "${UNKNOWN}")"
-  HEALTH_STATE="$(summary_value '.health' "${health_fallback}")"
+  HEALTH_STATE="$(summary_value '.health' "${UNKNOWN}")"
   MIGRATIONS_APPLIED="$(summary_value '.migrations_applied' "${UNKNOWN}")"
   AUDIT_LINE="$(read_audit_line)"
   BROKER_RUN_URL="$(summary_value '.broker_run_url' "$(broker_run_url_from_id)")"
@@ -482,9 +475,8 @@ function report_finish {
       '{service: $service, tag: $tag, correlation_id: $correlation_id, result: $result}')"
 
     if ! deployment_id="$(create_deployment "${DEPLOYMENT_REF}" "api ${TAG}" "${payload}")"; then
-      warn "Could not create the ${DEPLOYMENT_ENVIRONMENT_NAME} deployment record."
-
-      return 0
+      deployment_id=""
+      warn "Could not create the ${DEPLOYMENT_ENVIRONMENT_NAME} deployment record; the attempted status is skipped."
     fi
   fi
 
@@ -494,13 +486,13 @@ function report_finish {
     deployment_state="failure"
   fi
 
-  description="api ${TAG}: ${deployment_state}, deployed=${DEPLOYED_TAG}, digest=${FAILED_DIGEST}, health=${HEALTH_STATE}, migrations=${MIGRATIONS_APPLIED}"
-
   if [[ "${ROLLBACK_ATTEMPTED}" == "true" ]]; then
-    description="${description}, ref=${ROLLBACK_FAILED_REF}, rollback=${ROLLBACK_RESULT:-${UNKNOWN}}"
+    description="api ${TAG}: ${deployment_state}, rollback=${ROLLBACK_RESULT:-${UNKNOWN}} -> ${ROLLBACK_RECOVERED_TAG:-${UNKNOWN}}"
+  else
+    description="api ${TAG}: ${deployment_state}, digest=${FAILED_DIGEST}, health=${HEALTH_STATE}"
   fi
 
-  if ! create_status "${deployment_id}" "${deployment_state}" "${description}" "${BROKER_RUN_URL}" "${ENVIRONMENT_URL}"; then
+  if [[ -n "${deployment_id}" ]] && ! create_status "${deployment_id}" "${deployment_state}" "${description}" "${BROKER_RUN_URL}" "${ENVIRONMENT_URL}"; then
     warn "Could not create the ${deployment_state} status of the ${DEPLOYMENT_ENVIRONMENT_NAME} deployment record."
   fi
 

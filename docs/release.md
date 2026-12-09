@@ -103,8 +103,8 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
   `Deploy api to production (<release-tag>) [<correlation-id>]`, watched it to completion and passed its
   liveness health check;
 - the production job created a `Live Production` deployment record for the release tag with the deployed
-  digest (`unknown` when the broker summary was unavailable), `/health` and the migration count, and updated
-  the `<!-- goat-it-shepherd:deployment -->` comment on this release pull request;
+  digest and `/health` (both `unknown` when the broker summary was unavailable) and the migration count, and
+  updated the `<!-- goat-it-shepherd:deployment -->` comment on this release pull request;
 - no open `Production deploy incident — api` issue was opened; when one exists, read it and the recorded
   rollback outcome before deciding on a manual rollback;
 - the preproduction and production deploy logs show the one-shot migration step before the API was recreated; `migration_changelog` contains one row per applied migration ([migrations.md](migrations.md#tool-and-layout));
