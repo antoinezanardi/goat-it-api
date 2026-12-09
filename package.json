@@ -1,6 +1,6 @@
 {
   "name": "goat-it-api",
-  "version": "1.27.2",
+  "version": "1.28.0",
   "description": "🐐 Headless backend that stores and serves the Goat It quiz content (questions and question themes).",
   "private": true,
   "keywords": [
