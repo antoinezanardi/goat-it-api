@@ -43,7 +43,9 @@ never chooses the version:
 - `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `ci` and `chore` → patch;
 - `!` after the type or a `BREAKING CHANGE:` footer → major.
 
-The release run on `main` creates the Git tag and the GitHub release. It does not push a release commit.
+The release run on `main` creates the Git tag and the GitHub release. It does not push a release commit. Before
+publishing, it recomputes the version with a dry run and fails if the committed `package.json` version or
+`CHANGELOG.md` section does not match; rerun the preparation and merge the release commit in that case.
 
 `@goat-it/schemas` follows its own Changesets plan. Patch, minor and major changesets merged to `develop` are consumed by `script:apply-schemas-changesets` during release preparation, so the app version and the package version are independent even though they ship in the same release pull request.
 
