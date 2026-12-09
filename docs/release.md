@@ -102,6 +102,11 @@ The push to `main` runs `release-creation.yml`; semantic-release creates the tag
 - the production deployment job dispatched the broker run named
   `Deploy api to production (<release-tag>) [<correlation-id>]`, watched it to completion and passed its
   liveness health check;
+- the production job created a `Live Production` deployment record for the release tag with the deployed
+  digest and `/health` (both `unknown` when the broker summary was unavailable) and the migration count, and
+  updated the `<!-- goat-it-shepherd:deployment -->` comment on this release pull request;
+- no open `Production deploy incident — api` issue was opened; when one exists, read it and the recorded
+  rollback outcome before deciding on a manual rollback;
 - the preproduction and production deploy logs show the one-shot migration step before the API was recreated; `migration_changelog` contains one row per applied migration ([migrations.md](migrations.md#tool-and-layout));
 - the infra deploy history records the release tag as the running production image;
 - the root endpoint reports the released version in its metadata;
@@ -154,8 +159,16 @@ current tip, then merge the release pull request.
   Actions read/write; the job fails at the token step when the mint fails, and when the broker run never
   appears it names the correlation ID after about three minutes.
 - **The deployment job fails with the broker run.** Open the linked `Deploy api to <environment> (<tag>)` run in
-  `goat-it-infra`; the application job mirrors its result and the failure belongs to the infra runbook. Do not
-  retry the application workflow with a mutable tag.
+  `goat-it-infra`; the application job mirrors its result and the failure belongs to the infra runbook. A
+  failed production deploy also opens or updates the `Production deploy incident — api` issue with the failed
+  and recovered tag and digest. Do not retry the application workflow with a mutable tag.
+- **The deployment record or the release comment is missing.** Deployment visibility is best effort: the
+  `visibility` token step or a reporting step logged a warning without failing the deploy. The broker run and
+  the `Docker Image Production` environment, which links to the Docker Hub image tag, stay authoritative; do
+  not retry the deploy only to recreate a comment.
+- **A `Production deploy incident — api` issue is open.** Read the failed and recovered tag and digest, the
+  broker run and the audit line, verify the recovered deployment, then close the issue manually. The workflow
+  never closes it.
 - **The sync pull request is blocked.** Check its required checks and its title and branch name, and choose
   **Update branch** when it is behind `develop`; a stale branch is not a break-glass case. Merge it with
   **Create a merge commit**, never squash — a squash leaves `main` outside `develop`'s history. Do not
