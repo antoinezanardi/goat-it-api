@@ -14,6 +14,7 @@
 #   SERVICE                   Deployed service name (required).
 #   TAG                       Requested image tag (required).
 #   ENVIRONMENT_URL           Public URL of the deployed environment (required).
+#   DEPLOYMENT_ID             Deployment ID from the start phase action output, finish phase only.
 #   BROKER_RUN_ID             Infra broker run ID, finish phase only.
 #   BROKER_RESULT             Broker step outcome, finish phase only.
 #   HEALTH_RESULT             Health check step outcome, finish phase only.
@@ -25,6 +26,7 @@
 #   GITHUB_RUN_ATTEMPT        Calling workflow run attempt (required).
 #   GITHUB_SERVER_URL         GitHub server URL (default: https://github.com).
 #   GITHUB_ENV                GitHub Actions environment file receiving the deployment ID (start phase).
+#   GITHUB_OUTPUT             GitHub Actions output file receiving the deployment ID (start phase).
 #   GITHUB_STEP_SUMMARY       GitHub Actions step summary file receiving the deploy summary (finish phase).
 #
 # Exit codes: 0 always; a visibility failure is reported as a workflow warning.
@@ -35,6 +37,7 @@ set -euo pipefail
 readonly LIVE_STAGING_ENVIRONMENT_NAME="Live Staging"
 readonly LIVE_PRODUCTION_ENVIRONMENT_NAME="Live Production"
 readonly DEPLOYMENT_ID_VARIABLE="SHEPHERD_DEPLOYMENT_ID"
+readonly DEPLOYMENT_ID_OUTPUT="deployment_id"
 readonly RELEASE_COMMENT_MARKER="<!-- goat-it-shepherd:deployment -->"
 readonly INCIDENT_MARKER="<!-- goat-it-shepherd:incident service=api environment=production -->"
 readonly INCIDENT_TITLE="Production deploy incident — api"
@@ -228,10 +231,18 @@ function report_start {
 
   if [[ -n "${GITHUB_ENV:-}" ]]; then
     if ! printf '%s=%s\n' "${DEPLOYMENT_ID_VARIABLE}" "${deployment_id}" >> "${GITHUB_ENV}"; then
-      warn "Could not write the deployment ID to GITHUB_ENV; the finish step creates its own deployment record."
+      warn "Could not write the deployment ID to GITHUB_ENV; the finish step falls back to GITHUB_OUTPUT or the correlation lookup."
     fi
   else
-    warn "GITHUB_ENV is empty; the deployment ID is not shared with the finish step."
+    warn "GITHUB_ENV is empty; the finish step falls back to GITHUB_OUTPUT or the correlation lookup."
+  fi
+
+  if [[ -n "${GITHUB_OUTPUT:-}" ]]; then
+    if ! printf '%s=%s\n' "${DEPLOYMENT_ID_OUTPUT}" "${deployment_id}" >> "${GITHUB_OUTPUT}"; then
+      warn "Could not write the deployment ID to GITHUB_OUTPUT; the finish step falls back to GITHUB_ENV or the correlation lookup."
+    fi
+  else
+    warn "GITHUB_OUTPUT is empty; the finish step falls back to GITHUB_ENV or the correlation lookup."
   fi
 
   if ! create_status "${deployment_id}" "queued" "api ${TAG} is queued" "${APP_RUN_URL}" "${ENVIRONMENT_URL}"; then
@@ -493,11 +504,45 @@ function write_step_summary {
   fi
 }
 
+function recover_deployment_id {
+  local deployments
+  local deployment_id=""
+
+  if ! deployments="$(gh api --paginate --slurp "repos/${GITHUB_REPOSITORY}/deployments?per_page=100")"; then
+    warn "Could not list the deployments to recover the start record; the finish step creates a replacement deployment."
+
+    return 0
+  fi
+
+  if ! deployment_id="$(printf '%s' "${deployments}" | jq -r \
+    --arg environment "${DEPLOYMENT_ENVIRONMENT_NAME}" \
+    --arg correlation_id "${CORRELATION_ID}" \
+    '[
+       (add // [])[]
+       | select(.environment == $environment)
+       | (.payload | if type == "object" then . elif type == "string" then (fromjson? // {}) else {} end) as $payload
+       | select($payload.correlation_id == $correlation_id)
+       | select($payload.recovered_from == null)
+       | .id
+     ]
+     | first // empty')"; then
+    warn "Could not parse the deployments to recover the start record; the finish step creates a replacement deployment."
+
+    return 0
+  fi
+
+  if [[ -z "${deployment_id}" ]]; then
+    warn "Could not recover the start deployment by correlation ID; the finish step creates a replacement deployment."
+  fi
+
+  printf '%s' "${deployment_id}"
+}
+
 function report_finish {
   local broker_outcome="${BROKER_RESULT:-${UNKNOWN}}"
   local summary_result
   local health_outcome="${HEALTH_RESULT:-${UNKNOWN}}"
-  local deployment_id="${SHEPHERD_DEPLOYMENT_ID:-}"
+  local deployment_id="${DEPLOYMENT_ID:-}"
   local payload
   local deployment_state
   local description
@@ -534,6 +579,14 @@ function report_finish {
 
   if [[ -z "${FAILED_DIGEST}" ]]; then
     FAILED_DIGEST="${UNKNOWN}"
+  fi
+
+  if [[ -z "${deployment_id}" ]]; then
+    deployment_id="${SHEPHERD_DEPLOYMENT_ID:-}"
+  fi
+
+  if [[ -z "${deployment_id}" ]]; then
+    deployment_id="$(recover_deployment_id)"
   fi
 
   if [[ -z "${deployment_id}" ]]; then

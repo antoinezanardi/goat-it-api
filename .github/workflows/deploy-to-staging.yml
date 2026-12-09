@@ -61,6 +61,7 @@ jobs:
           deployments: write
 
       - name: Start the deployment record 🐑
+        id: deployment_start
         if: steps.visibility.outputs.token != ''
         continue-on-error: true
         uses: ./.github/actions/report-deployment
@@ -115,6 +116,7 @@ jobs:
         with:
           token: ${{ steps.visibility.outputs.token }}
           phase: finish
+          deployment-id: ${{ steps.deployment_start.outputs.deployment_id }}
           environment: preproduction
           ref: ${{ github.sha }}
           service: api
