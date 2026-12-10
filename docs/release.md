@@ -25,7 +25,7 @@ Maintainers preparing a release.
 - [scripts.md](scripts.md) — release scripts.
 - [schemas-package.md](schemas-package.md) — `@goat-it/schemas` release lifecycle, changeset decisions and publication channels.
 
-The host runtime, deployment and rollback procedure are owned by the private `goat-it-infra` repository (maintainer access only).
+The host runtime, deployment and rollback procedure are owned by the [`goat-it-infra`](https://github.com/antoinezanardi/goat-it-infra) repository.
 
 ## Who can release
 

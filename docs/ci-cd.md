@@ -294,7 +294,7 @@ A commit with `!` after its type, or with a `BREAKING CHANGE:` footer, analyzes 
 
 ## Deployment
 
-The application workflows publish images and then ask the central deployment broker in the private `goat-it-infra` repository to deploy them. The host runtime, Compose stacks, env files, deploy scripts and rollback procedure are owned by that repository (maintainer access only), and only it holds the VPS SSH keys. The former in-repository SSH update path is retired; its composite action stays in the tree unused as the rollback reference.
+The application workflows publish images and then ask the central deployment broker in the [`goat-it-infra`](https://github.com/antoinezanardi/goat-it-infra) repository to deploy them. The host runtime, Compose stacks, env files, deploy scripts and rollback procedure are owned by that repository, and only it holds the VPS SSH keys. No workflow in this repository opens an SSH connection.
 
 ### Central deployment broker
 
@@ -336,10 +336,6 @@ Both deploy workflows mirror the broker outcome into GitHub Deployment records a
 - After the broker run succeeds, it probes `PRODUCTION_API_URL` with the post-deploy health check.
 - The release tag is the rollback target; see [operations.md § Release and rollback](operations.md#release-and-rollback).
 
-### Retired SSH update path
-
-The `deploy` composite action (`.github/actions/deploy/action.yml`) and the `PREPRODUCTION_*` and `PRODUCTION_*` `*_SERVER_SSH_*` and `*_UPDATE_SCRIPT_FULL_PATH` secrets are retired. The action stays in the tree unused so the previous path remains readable for a rollback, and the secrets must not receive new values. Only `goat-it-infra` holds the VPS SSH keys; no workflow in this repository opens an SSH connection.
-
 ### Docker image publication
 
 `docker-build-and-push.yml` is a reusable workflow called by both deployment workflows:
@@ -359,7 +355,7 @@ After the broker run exits successfully, staging and production run `.github/act
 - only HTTP `200` passes; other statuses, timeouts and connection errors retry;
 - the step fails the deployment job after the last failed attempt.
 
-The probe targets the root liveness URL (`GET /`). It proves the deployed process answers; it does not prove MongoDB readiness, verify a build SHA or roll back automatically. A migration failure happens before the API is recreated, and the broker reports it as a failed run that the watching application job mirrors, so the health probe is unchanged. The manual rollback procedure is in [operations.md § Release and rollback](operations.md#release-and-rollback); automatic rollback is [#1408](https://github.com/antoinezanardi/goat-it-api/issues/1408). See [operations.md § Post-deploy smoke verification](operations.md#post-deploy-smoke-verification) for the operational contract.
+The probe targets the root liveness URL (`GET /`). It proves the deployed process answers; it does not prove MongoDB readiness, verify a build SHA or roll back automatically. A migration failure happens before the API is recreated, and the broker reports it as a failed run that the watching application job mirrors, so the health probe is unchanged. The manual rollback procedure is in [operations.md § Release and rollback](operations.md#release-and-rollback); automatic rollback is implemented in the deployment broker. See [operations.md § Post-deploy smoke verification](operations.md#post-deploy-smoke-verification) for the operational contract.
 
 ## Schemas package publication
 
@@ -447,11 +443,8 @@ The staging and production environments scope the `PREPRODUCTION_API_URL`/`PRODU
 | `DOCKER_HUB_USERNAME`, `DOCKER_HUB_PASSWORD`                                                                                                         | secrets   | Docker image publication (repository-level; the upload job does not declare an environment) |
 | `GOAT_IT_SHEPHERD_APP_ID`                                                                                                                           | secret    | `goat-it-shepherd` App ID used by the `create-shepherd-token` composite action for broker dispatch, deployment visibility and release automation |
 | `GOAT_IT_SHEPHERD_PRIVATE_KEY`                                                                                                                      | secret    | `goat-it-shepherd` private key used by the `create-shepherd-token` composite action for broker dispatch, deployment visibility and release automation |
-| `PREPRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PREPRODUCTION_SERVER_SSH_USER`, `PREPRODUCTION_SERVER_SSH_ADDRESS`, `PREPRODUCTION_SERVER_KNOWN_HOSTS`, `PREPRODUCTION_UPDATE_SCRIPT_FULL_PATH` | secrets   | Retired legacy SSH deploy path; unused after the broker cutover, safe to delete |
-| `PRODUCTION_SERVER_SSH_PRIVATE_KEY`, `PRODUCTION_SERVER_SSH_USER`, `PRODUCTION_SERVER_SSH_ADDRESS`, `PRODUCTION_SERVER_KNOWN_HOSTS`, `PRODUCTION_UPDATE_SCRIPT_FULL_PATH`             | secrets   | Retired legacy SSH deploy path; unused after the broker cutover, safe to delete |
 | `DOCKER_REGISTRY_IMAGE`                                                                                                                              | variable  | Docker image name                   |
 | `DOCKER_HUB_STAGING_IMAGE_URL`                                                                                                                       | variable  | Docker Hub `develop` tag URL used as the `Docker Image Staging` environment URL |
-| `DOCKER_HUB_PRODUCTION_IMAGE_URL`                                                                                                                    | variable  | Retired: the `Docker Image Production` URL is computed from `DOCKER_REGISTRY_IMAGE` and the release tag, so the variable is unused and safe to delete |
 | `PREPRODUCTION_API_URL`, `PRODUCTION_API_URL`                                                                                                         | variables | Public API base URLs used by the post-deploy liveness probe and the `Live Staging` / `Live Production` deployment records (environment-scoped) |
 
 The `PREPRODUCTION_API_URL`/`PRODUCTION_API_URL` variables and the `GOAT_IT_SHEPHERD_APP_ID`/`GOAT_IT_SHEPHERD_PRIVATE_KEY` secrets are read from the matching `Docker Image Staging` / `Docker Image Production` environment when they are defined there. Docker Hub credentials remain repository-level because the upload job does not declare an environment. See [GitHub environments](#github-environments) for the active protection rules.
