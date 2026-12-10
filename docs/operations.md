@@ -235,7 +235,19 @@ On production, the release pull request keeps one deployment comment (marker `<!
 
 ### Manual rollback
 
-Use this procedure when the automatic rollback is skipped (a migration was applied) or fails. Redeploy the previous release tag through the `goat-it-infra` runbook or by dispatching its deployment broker with `environment: production`, `service: api` and the previous tag as `tag`. Find the previous tag in the GitHub releases, the Docker Hub tags or the infra deploy history, which records the tag of the last healthy deploy for the environment and the exact digest of the automatic rollback attempt. Do not run the workflow that deploys `latest` until a fixed release exists.
+Use this procedure when the automatic rollback is skipped (a migration was applied) or fails. Find the previous tag in the GitHub releases, the Docker Hub tags or the infra deploy history, which records the tag of the last healthy deploy for the environment and the exact digest of the automatic rollback attempt. Then dispatch the broker from the `goat-it-infra` repository:
+
+```bash
+gh workflow run deploy-service.yml \
+  --repo antoinezanardi/goat-it-infra \
+  --ref main \
+  -f environment=production \
+  -f service=api \
+  -f tag=<previous-tag> \
+  -f correlation_id=<your-correlation-id>
+```
+
+The broker run is the deployment record. Do not run the workflow that deploys `latest` until a fixed release exists.
 
 ### Verification after rollback
 

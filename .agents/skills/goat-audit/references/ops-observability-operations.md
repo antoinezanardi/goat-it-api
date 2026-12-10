@@ -72,7 +72,7 @@ checks that failures are detected, attributed and actionable, not what data may 
 
 ## 4. Runbooks & post-deploy verification
 
-- **[OPS-22] Deploy and rollback runbook** — The operations guide documents how a release reaches staging and production, how to find the previous release tag, the manual rollback contract and the expected verification; when the public repository does not ship the deployment files, the copy-pasteable rollback commands may live in the private infrastructure runbook, and the guide names that owner. The runbook also documents that database migrations are applied by a one-shot step before the API is recreated, after a verified backup, and that a failed migration leaves the previous API running.
+- **[OPS-22] Deploy and rollback runbook** — The operations guide documents how a release reaches staging and production and the manual rollback procedure with copy-pasteable commands and the expected verification. The runbook also documents that database migrations are applied by a one-shot step before the API is recreated, after a verified backup, and that a failed migration leaves the previous API running.
   Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `docs/operations.md`, `docs/migrations.md` · Src: [6], [7], project: docs/operations.md
 - **[OPS-23] Post-deploy gate in every deploy workflow** — Both deploy workflows run a health-check verification step as a separate job step after the SSH deploy, probing their environment's API URL, and a gate failure fails the deployment job.
   Evidence: `static` · Diff: ✓ · Core: ✓ · Severity: high · Look: `.github/workflows/deploy-*.yml`, `.github/actions/health-check/**` · Src: [6], [1], project: docs/ci-cd.md
