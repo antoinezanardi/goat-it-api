@@ -29,7 +29,7 @@ Contributors writing migrations, reviewers approving them, and maintainers runni
 ## Related guides
 
 - [data-model.md](data-model.md) — collections, fields, indexes and the `migration_changelog` collection.
-- [operations.md](operations.md#database-migrations-at-deploy) — the deploy-step contract owned by the private infrastructure repository.
+- [operations.md](operations.md#database-migrations-at-deploy) — the deploy-step contract owned by the [`goat-it-infra`](https://github.com/antoinezanardi/goat-it-infra) repository.
 - [ci-cd.md](ci-cd.md) — the CI jobs and the release workflow.
 - [release.md](release.md) — the release checklist.
 - [architecture.md](architecture.md) — file placement and the approved root `migrations/` directory.
@@ -107,7 +107,7 @@ pnpm run migrate:down
 
 ## Release path
 
-The host runtime is owned by the private `goat-it-infra` repository. Its deploy scripts apply pending migrations as a **one-shot step before the API is recreated**, through issue [#13](https://github.com/antoinezanardi/goat-it-infra/issues/13):
+The host runtime is owned by the [`goat-it-infra`](https://github.com/antoinezanardi/goat-it-infra) repository. Its deploy scripts apply pending migrations as a **one-shot step before the API is recreated**:
 
 1. Take and verify a backup with `scripts/backup-mongodb.sh <environment>`.
 2. Run `migrate-mongo status` then `migrate-mongo up` in a one-off container built from the target API image, on the same Compose network, with the `api` service environment.
@@ -168,7 +168,7 @@ Ordering is always data → compatibility → consumer.
 
 ## Known gaps and out of scope
 
-- **`$jsonSchema` validators** are tracked separately in [#1566](https://github.com/antoinezanardi/goat-it-api/issues/1566).
+- **`$jsonSchema` validators** are not configured today.
 - **Automatic rollback after a migration** is intentionally not attempted: the old image may not understand the new schema, so the deploy step is manual-forward/restore. The infra audit records the skip; without pending migrations, the pipeline rolls back automatically.
 
 ## GOAT audit decisions
