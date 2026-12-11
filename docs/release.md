@@ -70,7 +70,9 @@ The workflow computes the version, runs `script:apply-schemas-changesets` to app
 `@goat-it/schemas` changesets, creates or updates the `chore(release): v<version>` pull request
 (`chore/release` → `develop`) containing the generated `CHANGELOG.md` section and the root `package.json`
 version bump, plus `packages/schemas/package.json` and `packages/schemas/CHANGELOG.md` when the package is
-being released, and arms it for squash auto-merge.
+being released, and arms it for squash auto-merge. The workflow runs the full-tree `pnpm audit deprecations`
+before preparing the commit, so a deprecated package fails the dispatch and must be resolved, or allowed to
+mature past the release-age floor, before the release can proceed.
 
 Preparation requires a new app release version: the Prepare Release job runs only when semantic-release computes
 one. When it runs, it also applies a pending `@goat-it/schemas` changeset even if the generated notes are

@@ -101,6 +101,11 @@ jobs:
             fi
           fi
 
+      - name: Audit deprecated packages 🛡️
+        if: steps.release-manifest.outputs.prepare == 'true'
+        shell: bash
+        run: pnpm audit deprecations
+
       - name: Prepare release commit 🧾
         id: prepare-release-commit
         if: steps.release-manifest.outputs.prepare == 'true'

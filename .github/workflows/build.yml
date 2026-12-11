@@ -148,6 +148,8 @@ jobs:
 
       - name: Audit Dependencies 🛡️
         uses: ./.github/actions/audit-dependencies
+        with:
+          deprecations-scope: prod
 
   unit-tests:
     name: Unit Tests 🧪
