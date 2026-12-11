@@ -1,6 +1,12 @@
 name: Audit Dependencies 🛡️
-description: Checks lockfile deduplication, audits the production dependencies for any advisory and the full dependency tree for high or critical advisories, fails on deprecated packages or incompatible engines, and checks the production licenses against the allowlist.
+description: Checks lockfile deduplication, audits the production dependencies for any advisory and the full dependency tree for high or critical advisories, fails on deprecated packages in the selected closure or on incompatible engines, and checks the production licenses against the allowlist.
 author: Antoine ZANARDI
+
+inputs:
+  deprecations-scope:
+    description: "Dependency closure checked for deprecated packages: 'prod' (default) or 'full'."
+    required: false
+    default: prod
 
 runs:
   using: composite
@@ -22,7 +28,21 @@ runs:
 
     - name: Audit deprecated packages 🛡️
       shell: bash
-      run: pnpm audit deprecations
+      env:
+        DEPRECATIONS_SCOPE: ${{ inputs.deprecations-scope }}
+      run: |
+        case "$DEPRECATIONS_SCOPE" in
+          prod)
+            pnpm audit deprecations --prod
+            ;;
+          full)
+            pnpm audit deprecations
+            ;;
+          *)
+            printf 'Invalid deprecations-scope: %s\n' "$DEPRECATIONS_SCOPE" >&2
+            exit 2
+            ;;
+        esac
 
     - name: Audit engine compatibility 🛡️
       shell: bash
