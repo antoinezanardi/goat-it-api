@@ -70,9 +70,12 @@ The workflow computes the version, runs `script:apply-schemas-changesets` to app
 `@goat-it/schemas` changesets, creates or updates the `chore(release): v<version>` pull request
 (`chore/release` → `develop`) containing the generated `CHANGELOG.md` section and the root `package.json`
 version bump, plus `packages/schemas/package.json` and `packages/schemas/CHANGELOG.md` when the package is
-being released, and arms it for squash auto-merge. The workflow runs the full-tree `pnpm audit deprecations`
-before preparing the commit, so a deprecated package fails the dispatch and must be resolved, or allowed to
-mature past the release-age floor, before the release can proceed.
+being released, and arms it for squash auto-merge. On every dispatch, before preparing the commit, the workflow runs
+`.github/actions/audit-dependencies` with `deprecations-scope: full`, the same blocking audit set as a pull
+request plus the full-tree deprecation scope, so a deprecated package, an advisory, an engine mismatch, a
+dedupe defect or a license failure fails the dispatch. To clear a deprecation, update the owning dependency and
+the lockfile to a non-deprecated version; when that version is younger than the three-day release-age floor,
+wait for it to mature, then update. Waiting alone never clears a version that is already locked and deprecated.
 
 Preparation requires a new app release version: the Prepare Release job runs only when semantic-release computes
 one. When it runs, it also applies a pending `@goat-it/schemas` changeset even if the generated notes are
@@ -91,6 +94,7 @@ also refreshes it whenever the generated notes changed.
 Open the release pull request into `main` and verify:
 
 - `Verify release commit is merged 🛡️` is green;
+- `Audit Dependencies 🛡️` is green; the release pull request runs the full-tree deprecation audit (`pnpm audit deprecations`);
 - `package.json` and the top `CHANGELOG.md` section show the same version;
 - the body reflects the latest `develop`.
 

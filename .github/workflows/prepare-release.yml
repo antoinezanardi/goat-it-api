@@ -101,10 +101,10 @@ jobs:
             fi
           fi
 
-      - name: Audit deprecated packages 🛡️
-        if: steps.release-manifest.outputs.prepare == 'true'
-        shell: bash
-        run: pnpm audit deprecations
+      - name: Audit dependencies 🛡️
+        uses: ./.github/actions/audit-dependencies
+        with:
+          deprecations-scope: full
 
       - name: Prepare release commit 🧾
         id: prepare-release-commit

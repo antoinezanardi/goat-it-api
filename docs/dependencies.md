@@ -32,14 +32,14 @@ Maintainers who update dependencies or triage an advisory.
 |------------------------|-----------------------------------------|---------------------------|
 | Production closure     | `pnpm audit --prod --audit-level=low`   | any advisory              |
 | Full dependency tree   | `pnpm audit --audit-level=high`         | high or critical          |
-| Deprecated packages (production closure) | `pnpm audit deprecations --prod` | any deprecated package on every pull request |
-| Deprecated packages (full tree)          | `pnpm audit deprecations`        | any deprecated package at release preparation and weekly |
+| Deprecated packages (production closure) | `pnpm audit deprecations --prod` | any deprecated package on pull requests to `develop` |
+| Deprecated packages (full tree)          | `pnpm audit deprecations`        | any deprecated package on release pull requests to `main`, at release preparation and weekly |
 | Engine compatibility   | `pnpm audit engines`                    | any incompatible package  |
 | Lockfile dedupe        | `pnpm dedupe --check`                   | any dedupable entry       |
 | Weekly report          | `scripts/ci/reports/report-dependency-audit.sh`    | all severities            |
 | Automated fix          | `pnpm audit --prod --fix=update` / `pnpm audit --fix=update` | in-range patches only; PR or issue |
 
-The per-pull-request deprecation gate covers the production closure; the full tree is audited by `prepare-release.yml` before the release commit is created and by the weekly scheduled workflow, so a development-tooling deprecation does not block every pull request. No deprecation allowlist is used: a deprecated package fails the gate until its owning dependency is updated. `pnpm audit engines` reads the lockfile and makes no registry requests. Neither `pnpm audit` invocation uses `--ignore-registry-errors`, which would turn a registry failure into exit 0 and hide deprecations.
+The per-pull-request deprecation gate covers the production closure on pull requests to `develop`; the full tree is audited on release pull requests to `main`, by `prepare-release.yml` before the release commit is created and by the weekly scheduled workflow, so a development-tooling deprecation does not block every pull request. No deprecation allowlist is used: a deprecated package fails the gate until its owning dependency is updated. `pnpm audit engines` reads the lockfile and makes no registry requests. Neither `pnpm audit` invocation uses `--ignore-registry-errors`, which would turn a registry failure into exit 0 and hide deprecations.
 
 The production closure must stay at zero advisories of any severity. The full tree may carry moderate or low development findings, but no high or critical finding. The stricter production threshold is affordable because the deployed closure is small and its audits are clean; the full tree is larger and its remaining findings are development-only, so blocking on them would keep the pipeline red for tooling that never ships.
 
