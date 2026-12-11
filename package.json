@@ -164,7 +164,7 @@
     "oxlint-tsgolint": "7.0.2009",
     "pino-pretty": "13.2.0",
     "rimraf": "6.1.4",
-    "semantic-release": "26.0.1",
+    "semantic-release": "26.0.2",
     "semantic-release-export-data": "1.2.0",
     "tsc-alias": "1.9.12",
     "tsx": "4.23.15",
