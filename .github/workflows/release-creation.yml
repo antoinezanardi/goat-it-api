@@ -62,6 +62,31 @@ jobs:
       - name: Install project 📦
         uses: ./.github/actions/install-project
 
+      - name: Compute the release version 🏷️
+        id: expected-release
+        env:
+          GITHUB_TOKEN: ${{ steps.shepherd.outputs.token }}
+        run: npx semantic-release --dry-run
+
+      - name: Verify the prepared release commit ✅
+        env:
+          EXPECTED_VERSION: ${{ steps.expected-release.outputs.new-release-version }}
+        run: |
+          if [[ -z "$EXPECTED_VERSION" ]]; then
+            echo "No release version computed; skipping the prepared-commit check."
+            exit 0
+          fi
+          committed_version="$(node -p "require('./package.json').version")"
+          if [[ "$committed_version" != "$EXPECTED_VERSION" ]]; then
+            echo "::error::The prepared release commit has version ${committed_version}, but semantic-release computed ${EXPECTED_VERSION}. Run the prepare-release workflow again, merge the release commit, and re-run the release."
+            exit 1
+          fi
+          escaped_version="${EXPECTED_VERSION//./\\.}"
+          if ! grep -Eq "^## (\[)?${escaped_version}([^0-9]|$)" CHANGELOG.md; then
+            echo "::error::CHANGELOG.md has no section for ${EXPECTED_VERSION}. Run the prepare-release workflow again, merge the release commit, and re-run the release."
+            exit 1
+          fi
+
       - name: Release 🏷️
         id: release
         env:
