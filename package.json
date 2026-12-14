@@ -46,7 +46,7 @@
   "main": "dist/main.js",
   "readme": "README.md",
   "engines": {
-    "node": ">=26.14.0"
+    "node": ">=26.15.0"
   },
   "os": [
     "darwin",
@@ -140,7 +140,7 @@
     "@swc/cli": "0.8.2",
     "@swc/core": "1.16.30",
     "@types/k6": "2.4.1",
-    "@types/node": "26.6.11",
+    "@types/node": "26.6.12",
     "@typescript-eslint/eslint-plugin": "8.75.0",
     "@typescript-eslint/parser": "8.75.0",
     "@typescript/native-preview": "7.0.0-dev.20260707.2",
