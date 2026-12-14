@@ -31,6 +31,8 @@ describe(DatabaseService, () => {
             host: "127.0.0.1",
             port: 27_018,
             database: "goat-it-test",
+            username: "",
+            password: "",
           }),
         }),
       },

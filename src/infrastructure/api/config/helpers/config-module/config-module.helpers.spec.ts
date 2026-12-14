@@ -10,19 +10,19 @@ describe(createAppEnvStore, () => {
   it("should throw when the environment has not been validated yet.", () => {
     const store = createAppEnvStore();
 
-    expect(() => store.getAppEnv()).toThrow("The application environment is not loaded yet");
+    expect(() => store.getAppEnv()).toThrow(new Error("The application environment is not loaded yet"));
   });
 
   it("should throw when the authentication config is requested before the environment has been validated.", () => {
     const store = createAppEnvStore();
 
-    expect(() => store.getAuthenticationConfig()).toThrow("The application environment is not loaded yet");
+    expect(() => store.getAuthenticationConfig()).toThrow(new Error("The application environment is not loaded yet"));
   });
 
   it("should throw when the mongo database config is requested before the environment has been validated.", () => {
     const store = createAppEnvStore();
 
-    expect(() => store.getMongoDatabaseConfig()).toThrow("The application environment is not loaded yet");
+    expect(() => store.getMongoDatabaseConfig()).toThrow(new Error("The application environment is not loaded yet"));
   });
 
   it("should return the validated environment without the API secrets and MongoDB password when it has been validated.", () => {
@@ -176,13 +176,14 @@ describe("APP_CONFIG_MODULE_READY promise", () => {
 
   it("should expose the derived mongo database config when the config module is ready.", async() => {
     await APP_CONFIG_MODULE_READY;
+    const appEnv = getAppEnv();
 
     expect(getMongoDatabaseConfig()).toStrictEqual({
-      host: "0.0.0.0",
-      port: 27_019,
-      database: "goat-it-test",
-      username: "",
-      password: "",
+      host: appEnv.MONGODB_HOST,
+      port: appEnv.MONGODB_PORT,
+      database: appEnv.MONGODB_DATABASE,
+      username: appEnv.MONGODB_USERNAME,
+      password: expect.any(String) as string,
     });
   });
 });

@@ -7,6 +7,11 @@ import { LOCALES } from "@shared/domain/value-objects/locale/locale.constants";
 import type { AppEnv } from "@src/infrastructure/api/config/types/env.types";
 
 function createFakeAppEnv(appEnv: Partial<AppEnv> = {}): AppEnv {
+  const mongodbCredentials = faker.helpers.maybe(() => ({
+    username: faker.internet.username(),
+    password: faker.internet.password(),
+  }));
+
   return {
     SERVER_HOST: faker.internet.ipv4(),
     SERVER_PORT: faker.number.int({ min: 1024, max: 65_535 }),
@@ -16,8 +21,8 @@ function createFakeAppEnv(appEnv: Partial<AppEnv> = {}): AppEnv {
     MONGODB_HOST: faker.internet.ipv4(),
     MONGODB_PORT: faker.number.int({ min: 1024, max: 65_535 }),
     MONGODB_DATABASE: faker.lorem.word(),
-    MONGODB_USERNAME: "",
-    MONGODB_PASSWORD: "",
+    MONGODB_USERNAME: mongodbCredentials?.username ?? "",
+    MONGODB_PASSWORD: mongodbCredentials?.password ?? "",
     FALLBACK_LOCALE: faker.helpers.arrayElement(LOCALES),
     THROTTLER_DEFAULT_TTL_SECONDS: faker.number.int({ min: 1, max: 60 }),
     THROTTLER_DEFAULT_LIMIT: faker.number.int({ min: 1, max: 1000 }),

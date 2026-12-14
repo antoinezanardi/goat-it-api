@@ -24,6 +24,8 @@ describe(validateEnv, () => {
     MONGODB_HOST: "0.0.0.0",
     MONGODB_PORT: 27_017,
     MONGODB_DATABASE: "goat-it",
+    MONGODB_USERNAME: "",
+    MONGODB_PASSWORD: "",
     FALLBACK_LOCALE: "en",
     THROTTLER_DEFAULT_TTL_SECONDS: 1,
     THROTTLER_DEFAULT_LIMIT: 20,
@@ -634,7 +636,12 @@ describe(validateEnv, () => {
       ...config,
     };
 
-    expect(() => validateEnv(fullConfig)).toThrow(errorMessage);
+    expect(() => validateEnv(fullConfig)).toThrow(expect.objectContaining({
+      name: "Error",
+      // Acceptable as expect.stringContaining returns any from Vitest types
+      // oxlint-disable-next-line typescript/no-unsafe-assignment
+      message: expect.stringContaining(errorMessage),
+    }));
   });
 
   it("should accept a complete Sentry DSN when it is an override.", () => {
