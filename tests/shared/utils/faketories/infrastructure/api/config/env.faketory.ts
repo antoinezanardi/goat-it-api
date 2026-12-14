@@ -16,6 +16,8 @@ function createFakeAppEnv(appEnv: Partial<AppEnv> = {}): AppEnv {
     MONGODB_HOST: faker.internet.ipv4(),
     MONGODB_PORT: faker.number.int({ min: 1024, max: 65_535 }),
     MONGODB_DATABASE: faker.lorem.word(),
+    MONGODB_USERNAME: "",
+    MONGODB_PASSWORD: "",
     FALLBACK_LOCALE: faker.helpers.arrayElement(LOCALES),
     THROTTLER_DEFAULT_TTL_SECONDS: faker.number.int({ min: 1, max: 60 }),
     THROTTLER_DEFAULT_LIMIT: faker.number.int({ min: 1, max: 1000 }),

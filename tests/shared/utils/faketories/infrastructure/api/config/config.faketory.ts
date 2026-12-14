@@ -30,6 +30,8 @@ function createFakeMongoDatabaseConfigFromEnv(mongoDatabaseConfig: Partial<Mongo
     host: fakeAppEnv.MONGODB_HOST,
     port: fakeAppEnv.MONGODB_PORT,
     database: fakeAppEnv.MONGODB_DATABASE,
+    username: fakeAppEnv.MONGODB_USERNAME,
+    password: fakeAppEnv.MONGODB_PASSWORD,
     ...mongoDatabaseConfig,
   };
 }

@@ -1,3 +1,4 @@
+import { randomUUID } from "node:crypto";
 import { EventEmitter } from "node:events";
 
 import { Test } from "@nestjs/testing";
@@ -74,6 +75,62 @@ describe(DatabaseService, () => {
       };
 
       expect(options).toStrictEqual(expectedOptions);
+    });
+
+    it("should return an authenticated URI when credentials are configured.", () => {
+      const mongodbUsername = `user-${randomUUID()}`;
+      const mongodbPassword = randomUUID();
+      mocks.services.appConfig.mongoDbConfig = createFakeMongoDatabaseConfigFromEnv({
+        host: "127.0.0.1",
+        port: 27_018,
+        database: "goat-it-test",
+        username: mongodbUsername,
+        password: mongodbPassword,
+      });
+      const options = services.database.createMongooseOptions();
+
+      expect(options.uri).toBe(`mongodb://${mongodbUsername}:${mongodbPassword}@127.0.0.1:27018?authSource=goat-it-test`);
+    });
+
+    it("should percent-encode credentials in the URI when they contain reserved characters.", () => {
+      const mongodbUsername = `${randomUUID()}@:/?#[]`;
+      const mongodbPassword = `${randomUUID()}@:/?#[]`;
+      mocks.services.appConfig.mongoDbConfig = createFakeMongoDatabaseConfigFromEnv({
+        host: "127.0.0.1",
+        port: 27_018,
+        database: "goat-it-test",
+        username: mongodbUsername,
+        password: mongodbPassword,
+      });
+      const options = services.database.createMongooseOptions();
+
+      expect(options.uri).toBe(`mongodb://${encodeURIComponent(mongodbUsername)}:${encodeURIComponent(mongodbPassword)}@127.0.0.1:27018?authSource=goat-it-test`);
+    });
+
+    it("should omit authentication settings when the username is empty.", () => {
+      mocks.services.appConfig.mongoDbConfig = createFakeMongoDatabaseConfigFromEnv({
+        host: "127.0.0.1",
+        port: 27_018,
+        database: "goat-it-test",
+        username: "",
+        password: randomUUID(),
+      });
+      const options = services.database.createMongooseOptions();
+
+      expect(options.uri).toBe("mongodb://127.0.0.1:27018");
+    });
+
+    it("should omit authentication settings when the password is empty.", () => {
+      mocks.services.appConfig.mongoDbConfig = createFakeMongoDatabaseConfigFromEnv({
+        host: "127.0.0.1",
+        port: 27_018,
+        database: "goat-it-test",
+        username: `user-${randomUUID()}`,
+        password: "",
+      });
+      const options = services.database.createMongooseOptions();
+
+      expect(options.uri).toBe("mongodb://127.0.0.1:27018");
     });
 
     it("should disable mongoose command buffering when called.", () => {

@@ -1,3 +1,5 @@
+import { randomUUID } from "node:crypto";
+
 import { API_KEY_HMAC_SECRET_MINIMAL_LENGTH, API_KEY_MINIMAL_LENGTH } from "@src/infrastructure/api/auth/constants/auth.constants";
 import { IS_SWAGGER_ENABLED_DEFAULT_ENV } from "@src/infrastructure/api/config/constants/env.constants";
 import { getEnvFileOptions, validateEnv } from "@src/infrastructure/api/config/helpers/env/env.helpers";
@@ -40,6 +42,8 @@ describe(validateEnv, () => {
   });
 
   it("should return parsed env when config is valid with all fields.", () => {
+    const mongodbUsername = `user-${randomUUID()}`;
+    const mongodbPassword = randomUUID();
     const config: Record<keyof AppEnv, unknown> = {
       SERVER_HOST: "192.168.1.1",
       SERVER_PORT: "4000",
@@ -49,6 +53,8 @@ describe(validateEnv, () => {
       MONGODB_HOST: "0.0.0.0",
       MONGODB_PORT: "27018",
       MONGODB_DATABASE: "goat-it-test",
+      MONGODB_USERNAME: mongodbUsername,
+      MONGODB_PASSWORD: mongodbPassword,
       FALLBACK_LOCALE: "fr",
       THROTTLER_DEFAULT_TTL_SECONDS: "5",
       THROTTLER_DEFAULT_LIMIT: "50",
@@ -70,6 +76,8 @@ describe(validateEnv, () => {
       MONGODB_HOST: "0.0.0.0",
       MONGODB_PORT: 27_018,
       MONGODB_DATABASE: "goat-it-test",
+      MONGODB_USERNAME: mongodbUsername,
+      MONGODB_PASSWORD: mongodbPassword,
       FALLBACK_LOCALE: "fr",
       THROTTLER_DEFAULT_TTL_SECONDS: 5,
       THROTTLER_DEFAULT_LIMIT: 50,
@@ -226,6 +234,23 @@ describe(validateEnv, () => {
     const expectedConfig = createFakeAppEnv({
       ...defaultEnv,
       MONGODB_DATABASE: "my-database-1",
+    });
+
+    expect(validateEnv(config)).toStrictEqual(expectedConfig);
+  });
+
+  it("should accept MongoDB credentials when both are overrides.", () => {
+    const mongodbUsername = `user-${randomUUID()}`;
+    const mongodbPassword = randomUUID();
+    const config: Partial<Record<keyof AppEnv, unknown>> = {
+      ...minimalValidEnv,
+      MONGODB_USERNAME: mongodbUsername,
+      MONGODB_PASSWORD: mongodbPassword,
+    };
+    const expectedConfig = createFakeAppEnv({
+      ...defaultEnv,
+      MONGODB_USERNAME: mongodbUsername,
+      MONGODB_PASSWORD: mongodbPassword,
     });
 
     expect(validateEnv(config)).toStrictEqual(expectedConfig);
@@ -580,6 +605,20 @@ describe(validateEnv, () => {
         GAME_API_KEY: "short-key",
       },
       errorMessage: "Invalid environment variables",
+    },
+    {
+      test: "should throw error when MONGODB_PASSWORD is set without MONGODB_USERNAME.",
+      config: {
+        MONGODB_PASSWORD: randomUUID(),
+      },
+      errorMessage: "MONGODB_USERNAME and MONGODB_PASSWORD must be set together",
+    },
+    {
+      test: "should throw error when MONGODB_USERNAME is set without MONGODB_PASSWORD.",
+      config: {
+        MONGODB_USERNAME: `user-${randomUUID()}`,
+      },
+      errorMessage: "MONGODB_USERNAME and MONGODB_PASSWORD must be set together",
     },
     {
       test: "should throw error when ADMIN_API_KEY equals GAME_API_KEY.",
