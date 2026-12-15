@@ -1,5 +1,13 @@
 # @goat-it/schemas
 
+## 0.1.1
+
+### Patch Changes
+
+- [#1652](https://github.com/antoinezanardi/goat-it-api/pull/1652) [`246b774`](https://github.com/antoinezanardi/goat-it-api/commit/246b774995b6e5a9fc8d16cf79094336016cac65) Thanks [@renovate](https://github.com/apps/renovate)! - Bump the `tsdown` build dependency to `0.23.10`, refreshing the packed `@goat-it/schemas` tarball.
+
+- [#1642](https://github.com/antoinezanardi/goat-it-api/pull/1642) [`2280424`](https://github.com/antoinezanardi/goat-it-api/commit/2280424f3497d407066068748b67648c26619837) Thanks [@renovate](https://github.com/apps/renovate)! - Bump the `tsdown` build dependency to `0.23.9`, refreshing the packed `@goat-it/schemas` tarball.
+
 ## 0.1.0
 
 ### Minor Changes

@@ -9,6 +9,7 @@ import { AppConfigService } from "@src/infrastructure/api/config/providers/servi
 import type { TestingModule } from "@nestjs/testing";
 
 const originalEnvironmentVariables = vi.hoisted(() => {
+  const randomSuffix = globalThis.crypto.randomUUID();
   const testEnvironmentVariables = {
     SERVER_HOST: "0.0.0.0",
     SERVER_PORT: "4242",
@@ -16,6 +17,8 @@ const originalEnvironmentVariables = vi.hoisted(() => {
     MONGODB_HOST: "0.0.0.0",
     MONGODB_PORT: "27017",
     MONGODB_DATABASE: "goat-it-test",
+    MONGODB_USERNAME: `user-${randomSuffix}`,
+    MONGODB_PASSWORD: `secret-${randomSuffix}`,
     FALLBACK_LOCALE: "en",
     API_KEY_HMAC_SECRET: "test_hmac_secret_key_for_api_key_signing_1234",
     ADMIN_API_KEY: "test_admin_api_key_for_testing",
@@ -77,18 +80,27 @@ describe(AppConfigModule, () => {
     expect(reflector.get("__module:global__", AppConfigModule)).toBe(true);
   });
 
-  it.each<string>(["API_KEY_HMAC_SECRET", "ADMIN_API_KEY", "GAME_API_KEY"])("should not expose %s through ConfigService when the app module has booted.", apiSecretKey => {
+  it.each<string>([
+    "API_KEY_HMAC_SECRET",
+    "ADMIN_API_KEY",
+    "GAME_API_KEY",
+    "MONGODB_PASSWORD",
+  ])("should not expose %s through ConfigService when the app module has booted.", apiSecretKey => {
     const configService = module.get(ConfigService);
 
     expect(configService.get(apiSecretKey)).toBeUndefined();
   });
 
-  it.each<string>(["API_KEY_HMAC_SECRET", "ADMIN_API_KEY", "GAME_API_KEY"])(
+  it.each<string>(["API_KEY_HMAC_SECRET", "ADMIN_API_KEY", "GAME_API_KEY", "MONGODB_PASSWORD"])(
     "should not expose %s through the runtime environment when the app module has booted.",
     apiSecretKey => {
       expect(getAppEnv()).not.toHaveProperty(apiSecretKey);
     },
   );
+
+  it("should delete the MongoDB password from the process environment when the app module has booted.", () => {
+    expect(process.env.MONGODB_PASSWORD).toBeUndefined();
+  });
 
   it("should keep the admin API-key validator working with the boot secret when the app module has booted.", () => {
     const appConfig = module.get(AppConfigService);

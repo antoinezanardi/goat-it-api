@@ -291,7 +291,7 @@ verify_command "pnpm install --frozen-lockfile" pnpm install --frozen-lockfile
 verify_command "pnpm dedupe --check" pnpm dedupe --check
 verify_audit "pnpm audit --prod --audit-level=low" "$PROD_AFTER" prod pnpm audit --prod --audit-level=low --json
 verify_audit "pnpm audit --audit-level=high" "$FULL_AFTER" full pnpm audit --audit-level=high --json
-verify_command "pnpm audit deprecations" pnpm audit deprecations
+verify_command "pnpm audit deprecations --prod" pnpm audit deprecations --prod
 verify_command "pnpm audit engines" pnpm audit engines
 verify_command "pnpm run check:licenses" pnpm run check:licenses
 append_summary ""

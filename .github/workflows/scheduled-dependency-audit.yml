@@ -23,8 +23,10 @@ jobs:
         with:
           persist-credentials: false
 
-      - name: Audit production dependencies 🛡️
+      - name: Audit dependencies 🛡️
         uses: ./.github/actions/audit-dependencies
+        with:
+          deprecations-scope: full
 
       - name: Report the full dependency tree advisories 📋
         if: always()

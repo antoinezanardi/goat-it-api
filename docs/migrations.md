@@ -29,7 +29,7 @@ Contributors writing migrations, reviewers approving them, and maintainers runni
 ## Related guides
 
 - [data-model.md](data-model.md) — collections, fields, indexes and the `migration_changelog` collection.
-- [operations.md](operations.md#database-migrations-at-deploy) — the deploy-step contract owned by the private infrastructure repository.
+- [operations.md](operations.md#database-migrations-at-deploy) — the deploy-step contract owned by the [`goat-it-infra`](https://github.com/antoinezanardi/goat-it-infra) repository.
 - [ci-cd.md](ci-cd.md) — the CI jobs and the release workflow.
 - [release.md](release.md) — the release checklist.
 - [architecture.md](architecture.md) — file placement and the approved root `migrations/` directory.
@@ -43,7 +43,7 @@ Without versioned migrations, schema evolution relies on hand-coordinated data s
 
 - **Runner:** [`migrate-mongo`](https://github.com/seppevs/migrate-mongo), the version declared in `package.json` (`dependencies`). It is a production dependency so the same binary runs locally, in CI and inside the deployment image.
 - **Driver:** `mongodb`, the direct dependency declared in `package.json` that satisfies migrate-mongo's peer and deduplicates with the driver mongoose already uses.
-- **Configuration:** `configs/migrations/migrate-mongo.config.mjs` (ESM `.mjs`). The root `package.json` sets `"type": "module"`, so `.js` would already be ESM; `.mjs` makes it explicit. It reads `MONGODB_HOST`, `MONGODB_PORT` and `MONGODB_DATABASE`; it loads `env/.env.test` when `NODE_ENV=test` and `env/.env` otherwise when the file exists, without overriding existing environment variables. The defaults mirror the application (`0.0.0.0:27017`, database `goat-it`). A `.ts` config is not used: migrate-mongo loads the config through Node's `require` (with an `import()` fallback only for ESM errors) and has no TypeScript integration, so a `.ts` config would rely on Node's type stripping for the tool's own bootstrap.
+- **Configuration:** `configs/migrations/migrate-mongo.config.mjs` (ESM `.mjs`). The root `package.json` sets `"type": "module"`, so `.js` would already be ESM; `.mjs` makes it explicit. It reads `MONGODB_HOST`, `MONGODB_PORT`, `MONGODB_DATABASE`, `MONGODB_USERNAME` and `MONGODB_PASSWORD`; it loads `env/.env.test` when `NODE_ENV=test` and `env/.env` otherwise when the file exists, without overriding existing environment variables. The defaults mirror the application (`0.0.0.0:27017`, database `goat-it`, empty credentials); when both credentials are set it percent-encodes them and adds `authSource=<MONGODB_DATABASE>` to the URI, leaves the unauthenticated form when both are empty, and rejects a configuration with only one of them set. A `.ts` config is not used: migrate-mongo loads the config through Node's `require` (with an `import()` fallback only for ESM errors) and has no TypeScript integration, so a `.ts` config would rely on Node's type stripping for the tool's own bootstrap.
 - **Migrations:** `migrations/<yyyyMMddHHmmss>-<slug>.ts`, applied in filename order.
 - **Changelog:** `migration_changelog`, one document per applied file: `{ fileName, appliedAt, migrationBlock }`. It is infrastructure-only and has no Mongoose schema.
 - **Scripts:** `pnpm run migrate:create`, `migrate:status`, `migrate:up`, `migrate:down`.
@@ -103,11 +103,11 @@ pnpm run migrate:down
 
 - Local development uses the defaults or `env/.env`; run `pnpm run migrate:up` explicitly. The application startup does not run migrations.
 - Acceptance uses `env/.env.test` (MongoDB on `27019`, database `goat-it-test`) when `NODE_ENV=test`. The migration test uses its own databases (`goat-it-migrations-test` and `goat-it-migrations-fixture`) and never touches `goat-it-test`.
-- The config's env-file loading is a convenience; an explicitly exported variable always wins. Production injects `MONGODB_*` and does not ship `env/`.
+- The config's env-file loading is a convenience; an explicitly exported variable always wins. Production injects `MONGODB_*`, including `MONGODB_USERNAME` and `MONGODB_PASSWORD` when the database requires authentication, and does not ship `env/`.
 
 ## Release path
 
-The host runtime is owned by the private `goat-it-infra` repository. Its deploy scripts apply pending migrations as a **one-shot step before the API is recreated**, through issue [#13](https://github.com/antoinezanardi/goat-it-infra/issues/13):
+The host runtime is owned by the [`goat-it-infra`](https://github.com/antoinezanardi/goat-it-infra) repository. Its deploy scripts apply pending migrations as a **one-shot step before the API is recreated**:
 
 1. Take and verify a backup with `scripts/backup-mongodb.sh <environment>`.
 2. Run `migrate-mongo status` then `migrate-mongo up` in a one-off container built from the target API image, on the same Compose network, with the `api` service environment.
@@ -168,7 +168,7 @@ Ordering is always data → compatibility → consumer.
 
 ## Known gaps and out of scope
 
-- **`$jsonSchema` validators** are tracked separately in [#1566](https://github.com/antoinezanardi/goat-it-api/issues/1566).
+- **`$jsonSchema` validators** are not configured today.
 - **Automatic rollback after a migration** is intentionally not attempted: the old image may not understand the new schema, so the deploy step is manual-forward/restore. The infra audit records the skip; without pending migrations, the pipeline rolls back automatically.
 
 ## GOAT audit decisions

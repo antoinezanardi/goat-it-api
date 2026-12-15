@@ -1,23 +1,26 @@
 import { Injectable } from "@nestjs/common";
 import { ConfigService } from "@nestjs/config";
 
-import { getAuthenticationConfig } from "@src/infrastructure/api/config/helpers/config-module/config-module.helpers";
+import { getAuthenticationConfig, getMongoDatabaseConfig } from "@src/infrastructure/api/config/helpers/config-module/config-module.helpers";
 
 import type { AuthenticationConfigFromEnv, CorsConfigFromEnv, LocalizationConfigFromEnv, MongoDatabaseConfigFromEnv, ServerConfigFromEnv, ThrottlerConfigFromEnv } from "@src/infrastructure/api/config/types/config.types";
 
 /**
  * Single access point to the validated environment configuration.
  *
- * The validated-environment store derives the admin and game API-key validators at boot; the constructor reads that cache and
- * deletes `API_KEY_HMAC_SECRET`, `ADMIN_API_KEY` and `GAME_API_KEY` from `process.env`. The runtime environment exposed by
- * `getAppEnv()` and the validated object held by `ConfigService` never contain the three secrets.
+ * The validated-environment store derives the admin and game API-key validators and the MongoDB connection settings at boot; the constructor
+ * reads those caches and deletes `API_KEY_HMAC_SECRET`, `ADMIN_API_KEY`, `GAME_API_KEY` and `MONGODB_PASSWORD` from `process.env`. The runtime
+ * environment exposed by `getAppEnv()` and the validated object held by `ConfigService` never contain the API secrets or the MongoDB password.
  */
 @Injectable()
 export class AppConfigService {
   private readonly authenticationConfigCache: AuthenticationConfigFromEnv;
 
+  private readonly mongoDatabaseConfigCache: MongoDatabaseConfigFromEnv;
+
   public constructor(private readonly configService: ConfigService) {
     this.authenticationConfigCache = getAuthenticationConfig();
+    this.mongoDatabaseConfigCache = getMongoDatabaseConfig();
     AppConfigService.removeSensitiveEnvVariables();
   }
 
@@ -54,11 +57,7 @@ export class AppConfigService {
   }
 
   public get mongoDbConfig(): MongoDatabaseConfigFromEnv {
-    return {
-      host: this.configService.getOrThrow<MongoDatabaseConfigFromEnv["host"]>("MONGODB_HOST"),
-      port: this.configService.getOrThrow<MongoDatabaseConfigFromEnv["port"]>("MONGODB_PORT"),
-      database: this.configService.getOrThrow<MongoDatabaseConfigFromEnv["database"]>("MONGODB_DATABASE"),
-    };
+    return this.mongoDatabaseConfigCache;
   }
 
   public get localizationConfig(): LocalizationConfigFromEnv {
@@ -91,5 +90,6 @@ export class AppConfigService {
     delete process.env.API_KEY_HMAC_SECRET;
     delete process.env.ADMIN_API_KEY;
     delete process.env.GAME_API_KEY;
+    delete process.env.MONGODB_PASSWORD;
   }
 }

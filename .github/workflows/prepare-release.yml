@@ -101,6 +101,11 @@ jobs:
             fi
           fi
 
+      - name: Audit dependencies 🛡️
+        uses: ./.github/actions/audit-dependencies
+        with:
+          deprecations-scope: full
+
       - name: Prepare release commit 🧾
         id: prepare-release-commit
         if: steps.release-manifest.outputs.prepare == 'true'

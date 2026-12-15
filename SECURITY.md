@@ -18,7 +18,7 @@ We aim to acknowledge a report within 72 hours. After triage we share an assessm
 
 ## Scope
 
-This policy covers the Goat It API and the `@goat-it/schemas` package in this repository. It does not cover the web applications, the private infrastructure repository or third-party services; report those through the same private channel and we will route them.
+This policy covers the Goat It API and the `@goat-it/schemas` package in this repository. It does not cover the web applications, the [`goat-it-infra`](https://github.com/antoinezanardi/goat-it-infra) repository or third-party services; report those through the same private channel and we will route them.
 
 ## Out of scope
 

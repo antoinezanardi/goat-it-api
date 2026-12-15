@@ -25,7 +25,7 @@ Maintainers preparing a release.
 - [scripts.md](scripts.md) — release scripts.
 - [schemas-package.md](schemas-package.md) — `@goat-it/schemas` release lifecycle, changeset decisions and publication channels.
 
-The host runtime, deployment and rollback procedure are owned by the private `goat-it-infra` repository (maintainer access only).
+The host runtime, deployment and rollback procedure are owned by the [`goat-it-infra`](https://github.com/antoinezanardi/goat-it-infra) repository.
 
 ## Who can release
 
@@ -43,7 +43,9 @@ never chooses the version:
 - `fix`, `docs`, `style`, `refactor`, `perf`, `test`, `ci` and `chore` → patch;
 - `!` after the type or a `BREAKING CHANGE:` footer → major.
 
-The release run on `main` creates the Git tag and the GitHub release. It does not push a release commit.
+The release run on `main` creates the Git tag and the GitHub release. It does not push a release commit. Before
+publishing, it recomputes the version with a dry run and fails if the committed `package.json` version or
+`CHANGELOG.md` section does not match; rerun the preparation and merge the release commit in that case.
 
 `@goat-it/schemas` follows its own Changesets plan. Patch, minor and major changesets merged to `develop` are consumed by `script:apply-schemas-changesets` during release preparation, so the app version and the package version are independent even though they ship in the same release pull request.
 
@@ -68,7 +70,12 @@ The workflow computes the version, runs `script:apply-schemas-changesets` to app
 `@goat-it/schemas` changesets, creates or updates the `chore(release): v<version>` pull request
 (`chore/release` → `develop`) containing the generated `CHANGELOG.md` section and the root `package.json`
 version bump, plus `packages/schemas/package.json` and `packages/schemas/CHANGELOG.md` when the package is
-being released, and arms it for squash auto-merge.
+being released, and arms it for squash auto-merge. On every dispatch, before preparing the commit, the workflow runs
+`.github/actions/audit-dependencies` with `deprecations-scope: full`, the same blocking audit set as a pull
+request plus the full-tree deprecation scope, so a deprecated package, an advisory, an engine mismatch, a
+dedupe defect or a license failure fails the dispatch. To clear a deprecation, update the owning dependency and
+the lockfile to a non-deprecated version; when that version is younger than the three-day release-age floor,
+wait for it to mature, then update. Waiting alone never clears a version that is already locked and deprecated.
 
 Preparation requires a new app release version: the Prepare Release job runs only when semantic-release computes
 one. When it runs, it also applies a pending `@goat-it/schemas` changeset even if the generated notes are
@@ -87,6 +94,7 @@ also refreshes it whenever the generated notes changed.
 Open the release pull request into `main` and verify:
 
 - `Verify release commit is merged 🛡️` is green;
+- `Audit Dependencies 🛡️` is green; the release pull request runs the full-tree deprecation audit (`pnpm audit deprecations`);
 - `package.json` and the top `CHANGELOG.md` section show the same version;
 - the body reflects the latest `develop`.
 

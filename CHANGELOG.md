@@ -1,5 +1,60 @@
 # 🐐 Goat It API Versioning Changelog
 
+## [1.29.0](https://github.com/antoinezanardi/goat-it-api/compare/v1.28.0...v1.29.0) (2026-12-15)
+
+### 🚀 Features
+
+* **config:** support optional MongoDB authentication ([#1668](https://github.com/antoinezanardi/goat-it-api/issues/1668)) ([c4ed28a](https://github.com/antoinezanardi/goat-it-api/commit/c4ed28a433643492862665e6ccf7f94eac2d6fdc))
+
+### 🐛 Bug Fixes
+
+* **release:** verify the prepared version before publishing ([#1625](https://github.com/antoinezanardi/goat-it-api/issues/1625)) ([b9ca07e](https://github.com/antoinezanardi/goat-it-api/commit/b9ca07e4631c3f853690de3d150ed5851ab2d94d))
+
+### 📖 Docs
+
+* align deployment guidance with goat-it-infra ([#1631](https://github.com/antoinezanardi/goat-it-api/issues/1631)) ([dcce054](https://github.com/antoinezanardi/goat-it-api/commit/dcce0540703ff8015a1b1e160b0d003f5b1d8de9))
+
+### 🔁 CI
+
+* **audit:** scope deprecation gate to the release path ([#1639](https://github.com/antoinezanardi/goat-it-api/issues/1639)) ([527ca01](https://github.com/antoinezanardi/goat-it-api/commit/527ca0114071ee0deef636718777f065f14305f9))
+
+### 🧹 Chore
+
+* **schemas:** update dependency tsdown to v0.23.10 ([#1652](https://github.com/antoinezanardi/goat-it-api/issues/1652)) ([246b774](https://github.com/antoinezanardi/goat-it-api/commit/246b774995b6e5a9fc8d16cf79094336016cac65))
+* **schemas:** update dependency tsdown to v0.23.9 ([#1642](https://github.com/antoinezanardi/goat-it-api/issues/1642)) ([2280424](https://github.com/antoinezanardi/goat-it-api/commit/2280424f3497d407066068748b67648c26619837))
+* sync release v1.28.0 from main ([#1623](https://github.com/antoinezanardi/goat-it-api/issues/1623)) ([f0d58f3](https://github.com/antoinezanardi/goat-it-api/commit/f0d58f3a0aea570f34af84618ac9f59570b46cd2))
+
+### 📦 Upgraded Dependencies
+
+**24 upgrades since v1.28.0:** 16 minor, 7 patch, 1 digest.
+
+| Package | Change | Category | Type |
+| :--- | :---: | :---: | :---: |
+| `@nestjs/terminus` | `^12.2.0` → `^12.2.1` | runtime | patch |
+| `@sentry/nestjs` | `^11.23.0` → `^11.27.0` | runtime | minor |
+| `@changesets/cli` | `3.1.0` → `3.2.0` | dev | minor |
+| `@stylistic/eslint-plugin` | `6.0.1` → `6.1.0` | dev | minor |
+| `@types/node` | `26.6.11` → `26.6.12` | dev | patch |
+| `@typescript-eslint/eslint-plugin` | `8.74.0` → `8.75.0` | dev | minor |
+| `@typescript-eslint/parser` | `8.74.0` → `8.75.0` | dev | minor |
+| `eslint` | `10.16.0` → `10.17.0` | dev | minor |
+| `eslint-plugin-import-x` | `4.19.0` → `4.20.1` | dev | minor |
+| `eslint-plugin-oxlint` | `1.96.0` → `1.97.0` | dev | minor |
+| `lint-staged` | `17.6.3` → `17.7.0` | dev | minor |
+| `oxlint` | `1.96.0` → `1.97.0` | dev | minor |
+| `semantic-release` | `26.0.1` → `26.0.2` | dev | patch |
+| `tsdown` | `0.23.8` → `0.23.10` | dev | patch |
+| `@devframes/agentic>@modelcontextprotocol/client` | `^2.4.0` → `^2.5.0` | override | minor |
+| `@devframes/agentic>@modelcontextprotocol/server` | `^2.4.0` → `^2.5.0` | override | minor |
+| `cosmiconfig@8>js-yaml` | `^5.5.0` → `^5.6.0` | override | minor |
+| `cosmiconfig@9>js-yaml` | `^5.5.0` → `^5.6.0` | override | minor |
+| `vitest>vite` | `^8.4.1` → `^8.4.2` | override | patch |
+| `node.js` | `26.14.0` → `26.15.0` | toolchain | minor |
+| `pnpm` | `12.27.0` → `12.29.0` | toolchain | minor |
+| `github/codeql-action` | `915412f` → `8195958` | action | digest |
+| `sonarsource/sonarqube-scan-action` | `v8.5` → `v8.5.1` | action | patch |
+| `mongo` | `9.0.8` → `9.0.9` | container | patch |
+
 ## [1.28.0](https://github.com/antoinezanardi/goat-it-api/compare/v1.27.2...v1.28.0) (2026-12-09)
 
 ### 🚀 Features
