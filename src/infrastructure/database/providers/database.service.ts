@@ -21,7 +21,7 @@ export class DatabaseService implements MongooseOptionsFactory {
   public constructor(private readonly appConfig: AppConfigService) {}
 
   /**
-   * Builds the connection URI from the configured host, port and database name.
+   * Builds the connection URI from the configured host, port and optional credentials, authenticating against the configured database.
    *
    * Timeouts, retry count and retry delay are bounded and configurable only through the constants, and the call logs once per app start.
    * `socketTimeoutMS` bounds inactivity on an established socket; it is not a total query deadline, since the driver may retry
@@ -32,10 +32,13 @@ export class DatabaseService implements MongooseOptionsFactory {
    */
   public createMongooseOptions(): MongooseModuleOptions {
     this.logger.log("🍃 Connecting to the database...");
-    const { host, port, database } = this.appConfig.mongoDbConfig;
+    const { host, port, database, username, password } = this.appConfig.mongoDbConfig;
+    const hasCredentials = username !== "" && password !== "";
+    const credentials = hasCredentials ? `${encodeURIComponent(username)}:${encodeURIComponent(password)}@` : "";
+    const authSource = hasCredentials ? `?authSource=${encodeURIComponent(database)}` : "";
 
     return {
-      uri: `mongodb://${host}:${port}`,
+      uri: `mongodb://${credentials}${host}:${port}${authSource}`,
       serverSelectionTimeoutMS: DATABASE_CONNECTION_TIMEOUT_MS,
       connectTimeoutMS: DATABASE_CONNECTION_TIMEOUT_MS,
       socketTimeoutMS: DATABASE_SOCKET_TIMEOUT_MS,

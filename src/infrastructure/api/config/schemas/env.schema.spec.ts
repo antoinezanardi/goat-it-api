@@ -1,10 +1,14 @@
+import { randomUUID } from "node:crypto";
+
 import { API_KEY_HMAC_SECRET_MINIMAL_LENGTH, API_KEY_MINIMAL_LENGTH } from "@src/infrastructure/api/auth/constants/auth.constants";
 import {
   DEFAULT_ENV_CORS_ORIGIN,
   DEFAULT_ENV_FALLBACK_LOCALE,
   DEFAULT_ENV_MONGODB_DATABASE,
   DEFAULT_ENV_MONGODB_HOST,
+  DEFAULT_ENV_MONGODB_PASSWORD,
   DEFAULT_ENV_MONGODB_PORT,
+  DEFAULT_ENV_MONGODB_USERNAME,
   DEFAULT_ENV_SENTRY_DSN,
   DEFAULT_ENV_SENTRY_ENVIRONMENT,
   DEFAULT_ENV_SERVER_HOST,
@@ -59,6 +63,8 @@ describe("APP_ENV_SCHEMA Shape", () => {
       MONGODB_HOST: DEFAULT_ENV_MONGODB_HOST,
       MONGODB_PORT: DEFAULT_ENV_MONGODB_PORT,
       MONGODB_DATABASE: DEFAULT_ENV_MONGODB_DATABASE,
+      MONGODB_USERNAME: DEFAULT_ENV_MONGODB_USERNAME,
+      MONGODB_PASSWORD: DEFAULT_ENV_MONGODB_PASSWORD,
       FALLBACK_LOCALE: DEFAULT_ENV_FALLBACK_LOCALE,
       THROTTLER_DEFAULT_TTL_SECONDS: DEFAULT_ENV_THROTTLER_DEFAULT_TTL_SECONDS,
       THROTTLER_DEFAULT_LIMIT: DEFAULT_ENV_THROTTLER_DEFAULT_LIMIT,
@@ -113,6 +119,45 @@ describe("APP_ENV_SCHEMA Shape", () => {
     });
 
     expect(result.error?.issues).toContainEqual(expect.objectContaining({ path: ["MONGODB_DATABASE"] }));
+  });
+
+  it("should accept MONGODB_USERNAME and MONGODB_PASSWORD when both are provided.", () => {
+    const mongodbUsername = `user-${randomUUID()}`;
+    const mongodbPassword = randomUUID();
+    const parsedEnv = APP_ENV_SCHEMA.parse({
+      ...minimalValidEnvInput,
+      MONGODB_USERNAME: mongodbUsername,
+      MONGODB_PASSWORD: mongodbPassword,
+    });
+
+    expect(parsedEnv).toStrictEqual(expect.objectContaining({
+      MONGODB_USERNAME: mongodbUsername,
+      MONGODB_PASSWORD: mongodbPassword,
+    }));
+  });
+
+  it("should reject MONGODB_PASSWORD when MONGODB_USERNAME is missing.", () => {
+    const result = APP_ENV_SCHEMA.safeParse({
+      ...minimalValidEnvInput,
+      MONGODB_PASSWORD: randomUUID(),
+    });
+
+    expect(result.error?.issues).toContainEqual(expect.objectContaining({
+      path: ["MONGODB_USERNAME"],
+      message: "MONGODB_USERNAME and MONGODB_PASSWORD must be set together",
+    }));
+  });
+
+  it("should reject MONGODB_USERNAME when MONGODB_PASSWORD is missing.", () => {
+    const result = APP_ENV_SCHEMA.safeParse({
+      ...minimalValidEnvInput,
+      MONGODB_USERNAME: `user-${randomUUID()}`,
+    });
+
+    expect(result.error?.issues).toContainEqual(expect.objectContaining({
+      path: ["MONGODB_PASSWORD"],
+      message: "MONGODB_USERNAME and MONGODB_PASSWORD must be set together",
+    }));
   });
 
   it("should resolve TRUST_PROXY to false when it is empty.", () => {

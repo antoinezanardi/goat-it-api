@@ -81,7 +81,7 @@ cp env/.env.example env/.env
 - `API_KEY_HMAC_SECRET` — at least 32 characters
 - `ADMIN_API_KEY` and `GAME_API_KEY` — at least 24 characters each
 
-Start a MongoDB instance and keep `MONGODB_HOST`/`MONGODB_PORT` pointed at it. For example:
+Start a MongoDB instance and keep `MONGODB_HOST`/`MONGODB_PORT` pointed at it, with `MONGODB_DATABASE` selecting the database. For example:
 
 ```bash
 # Start a local MongoDB for development (port 27017)
@@ -89,6 +89,8 @@ docker run -d --name goat-it-mongodb -p 27017:27017 mongo:9
 ```
 
 The example file uses `MONGODB_HOST=0.0.0.0`, a bind-style address; if your MongoDB only listens on loopback, set `MONGODB_HOST=127.0.0.1`. Do not point the dev server at the disposable acceptance-test container.
+
+`MONGODB_USERNAME` and `MONGODB_PASSWORD` are optional and both empty by default, so a local unauthenticated MongoDB works without extra setup. To connect to an authenticated MongoDB, set both to the application user created in `MONGODB_DATABASE` with `readWrite`; setting only one aborts startup. Credentials are percent-encoded and the connection authenticates against `MONGODB_DATABASE` (`authSource`).
 
 ### ▶️ Run
 
@@ -117,7 +119,7 @@ pnpm run build
 pnpm run start:prod
 ```
 
-Production mode reads the process environment only: `env/.env` is not loaded (`ignoreEnvFile`), so export the required variables before `pnpm run start:prod`.
+Production mode reads the process environment only: `env/.env` is not loaded (`ignoreEnvFile`), so export the required variables before `pnpm run start:prod`, including `MONGODB_USERNAME` and `MONGODB_PASSWORD` when the deployment database requires authentication (both set together, authenticated against `MONGODB_DATABASE`).
 
 ## <a name="docker">🐳 Docker</a>
 

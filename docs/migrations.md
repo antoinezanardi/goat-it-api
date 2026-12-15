@@ -43,7 +43,7 @@ Without versioned migrations, schema evolution relies on hand-coordinated data s
 
 - **Runner:** [`migrate-mongo`](https://github.com/seppevs/migrate-mongo), the version declared in `package.json` (`dependencies`). It is a production dependency so the same binary runs locally, in CI and inside the deployment image.
 - **Driver:** `mongodb`, the direct dependency declared in `package.json` that satisfies migrate-mongo's peer and deduplicates with the driver mongoose already uses.
-- **Configuration:** `configs/migrations/migrate-mongo.config.mjs` (ESM `.mjs`). The root `package.json` sets `"type": "module"`, so `.js` would already be ESM; `.mjs` makes it explicit. It reads `MONGODB_HOST`, `MONGODB_PORT` and `MONGODB_DATABASE`; it loads `env/.env.test` when `NODE_ENV=test` and `env/.env` otherwise when the file exists, without overriding existing environment variables. The defaults mirror the application (`0.0.0.0:27017`, database `goat-it`). A `.ts` config is not used: migrate-mongo loads the config through Node's `require` (with an `import()` fallback only for ESM errors) and has no TypeScript integration, so a `.ts` config would rely on Node's type stripping for the tool's own bootstrap.
+- **Configuration:** `configs/migrations/migrate-mongo.config.mjs` (ESM `.mjs`). The root `package.json` sets `"type": "module"`, so `.js` would already be ESM; `.mjs` makes it explicit. It reads `MONGODB_HOST`, `MONGODB_PORT`, `MONGODB_DATABASE`, `MONGODB_USERNAME` and `MONGODB_PASSWORD`; it loads `env/.env.test` when `NODE_ENV=test` and `env/.env` otherwise when the file exists, without overriding existing environment variables. The defaults mirror the application (`0.0.0.0:27017`, database `goat-it`, empty credentials); when both credentials are set it percent-encodes them and adds `authSource=<MONGODB_DATABASE>` to the URI, leaves the unauthenticated form when both are empty, and rejects a configuration with only one of them set. A `.ts` config is not used: migrate-mongo loads the config through Node's `require` (with an `import()` fallback only for ESM errors) and has no TypeScript integration, so a `.ts` config would rely on Node's type stripping for the tool's own bootstrap.
 - **Migrations:** `migrations/<yyyyMMddHHmmss>-<slug>.ts`, applied in filename order.
 - **Changelog:** `migration_changelog`, one document per applied file: `{ fileName, appliedAt, migrationBlock }`. It is infrastructure-only and has no Mongoose schema.
 - **Scripts:** `pnpm run migrate:create`, `migrate:status`, `migrate:up`, `migrate:down`.
@@ -103,7 +103,7 @@ pnpm run migrate:down
 
 - Local development uses the defaults or `env/.env`; run `pnpm run migrate:up` explicitly. The application startup does not run migrations.
 - Acceptance uses `env/.env.test` (MongoDB on `27019`, database `goat-it-test`) when `NODE_ENV=test`. The migration test uses its own databases (`goat-it-migrations-test` and `goat-it-migrations-fixture`) and never touches `goat-it-test`.
-- The config's env-file loading is a convenience; an explicitly exported variable always wins. Production injects `MONGODB_*` and does not ship `env/`.
+- The config's env-file loading is a convenience; an explicitly exported variable always wins. Production injects `MONGODB_*`, including `MONGODB_USERNAME` and `MONGODB_PASSWORD` when the database requires authentication, and does not ship `env/`.
 
 ## Release path
 
