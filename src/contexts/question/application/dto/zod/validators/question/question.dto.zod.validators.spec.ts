@@ -556,7 +556,7 @@ describe("Question DTO Zod Validators", () => {
       },
       {
         test: "should return false when an array exceeds the maximum allowed items.",
-        value: Array.from({ length: 201 }, (_, index) => `60af924f4f1a2563f8e8b${index.toString().padStart(2, "0")}`),
+        value: Array.from({ length: 201 }, (_, index) => `60af924f4f1a2563f8e8b${String(index).padStart(2, "0")}`),
         expected: false,
       },
       {

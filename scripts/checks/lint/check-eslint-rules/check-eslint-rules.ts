@@ -153,12 +153,12 @@ function printGroupedRules(title: string, rules: EslintRuleInfo[]): void {
   const grouped = groupByPlugin(rules);
   const plugins = grouped.keys().toArray().toSorted((left, right) => left.localeCompare(right));
 
-  console.log(`\n\u{26A0}\u{FE0F}  ${title} (${rules.length}):\n`);
+  console.log(`\n⚠️  ${title} (${rules.length}):\n`);
 
   for (const plugin of plugins) {
     const pluginRules = sortByRuleName(grouped.get(plugin) ?? []);
 
-    console.log(`\u{2500}\u{2500} ${plugin} (${pluginRules.length}) \u{2500}\u{2500}`);
+    console.log(`── ${plugin} (${pluginRules.length}) ──`);
 
     for (const info of pluginRules) {
       console.log(`   ${info.fullName} (${info.docsUrl ?? "doc unavailable"})`);
@@ -168,7 +168,7 @@ function printGroupedRules(title: string, rules: EslintRuleInfo[]): void {
 }
 
 async function execute(): Promise<void> {
-  console.log("\u{1F50D} Checking ESLint rules coverage...\n");
+  console.log("🔍 Checking ESLint rules coverage...\n");
 
   const available = await collectAvailableRules();
   const configured = collectConfiguredRules(configArray);
@@ -176,12 +176,12 @@ async function execute(): Promise<void> {
   const deprecatedConfigured = filterDeprecatedConfigured(available, severities);
   const unset = filterUnsetRules(available, configured);
 
-  console.log(`\u{1F4E6} ESLint version: ${getEslintVersion()}`);
-  console.log(`\u{1F4CB} Available rules (included plugins): ${available.size}`);
-  console.log(`\u{2699}\u{FE0F}  Configured rules: ${configured.size}\n`);
+  console.log(`📦 ESLint version: ${getEslintVersion()}`);
+  console.log(`📋 Available rules (included plugins): ${available.size}`);
+  console.log(`⚙️  Configured rules: ${configured.size}\n`);
 
   if (deprecatedConfigured.length === 0 && unset.length === 0) {
-    console.log("\u{2705} All rules are covered!");
+    console.log("✅ All rules are covered!");
 
     return;
   }
@@ -194,10 +194,10 @@ async function execute(): Promise<void> {
 
 function reportError(error: unknown): void {
   if (error instanceof ScriptError) {
-    console.error(`\u{274C} ${error.message}`);
+    console.error(`❌ ${error.message}`);
     process.exitCode = error.exitCode;
   } else {
-    console.error("\u{274C} Unexpected error:", error);
+    console.error("❌ Unexpected error:", error);
     process.exitCode = EXIT_CODE_ERROR;
   }
 }
