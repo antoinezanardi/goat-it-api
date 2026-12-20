@@ -243,7 +243,7 @@ importers:
         specifier: ^10.1.0
         version: 10.1.0
       fastify:
-        specifier: ^5.12.8
+        specifier: ^5.12.10
         version: 5.12.10
       migrate-mongo:
         specifier: ^14.0.7
