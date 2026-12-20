@@ -212,16 +212,16 @@ function compareSharedRuleOptions(eslintRules: Map<string, unknown>, oxlintRules
 }
 
 function printOptionParity(report: OptionParityReport): void {
-  console.log(`\u{1F50E} Shared rules compared: ${report.comparedCount} (unscoped ESLint blocks vs top-level oxlint rules; overrides excluded)\n`);
+  console.log(`🔎 Shared rules compared: ${report.comparedCount} (unscoped ESLint blocks vs top-level oxlint rules; overrides excluded)\n`);
 
   if (report.drift.length === 0) {
-    console.log("\u{2705} No linter option drift on shared rules.");
+    console.log("✅ No linter option drift on shared rules.");
 
     return;
   }
-  console.log(`\u{26A0}\u{FE0F}  Linter option drift (${report.drift.length}):\n`);
+  console.log(`⚠️  Linter option drift (${report.drift.length}):\n`);
   for (const { ruleName, eslintEntry, oxlintEntry } of report.drift) {
-    console.log(`\u{2500}\u{2500} ${ruleName} \u{2500}\u{2500}`);
+    console.log(`── ${ruleName} ──`);
     console.log(`   ESLint: ${JSON.stringify(eslintEntry)}`);
     console.log(`   Oxlint: ${JSON.stringify(oxlintEntry)}`);
     console.log();
@@ -231,17 +231,17 @@ function printOptionParity(report: OptionParityReport): void {
 function printReport(available: Map<string, string>, configured: Set<string>, missing: Map<string, string>): void {
   const version = getOxlintVersion();
 
-  console.log(`\u{1F4E6} Oxlint version: ${version}`);
-  console.log(`\u{1F4CB} Available rules (included plugins): ${available.size}`);
-  console.log(`\u{2699}\u{FE0F}  Configured rules: ${configured.size}\n`);
+  console.log(`📦 Oxlint version: ${version}`);
+  console.log(`📋 Available rules (included plugins): ${available.size}`);
+  console.log(`⚙️  Configured rules: ${configured.size}\n`);
 
   if (missing.size === 0) {
-    console.log("\u{2705} All rules are covered!");
+    console.log("✅ All rules are covered!");
 
     return;
   }
 
-  console.log(`\u{26A0}\u{FE0F}  Missing rules (${missing.size}):\n`);
+  console.log(`⚠️  Missing rules (${missing.size}):\n`);
 
   const grouped = groupByPlugin(missing);
   const sortedPlugins = grouped.keys().toArray().toSorted((left, right) => left.localeCompare(right));
@@ -250,7 +250,7 @@ function printReport(available: Map<string, string>, configured: Set<string>, mi
     const rules = grouped.get(plugin) ?? [];
     const sortedRules = rules.toSorted((left, right) => left.name.localeCompare(right.name));
 
-    console.log(`\u{2500}\u{2500} ${plugin} (${sortedRules.length}) \u{2500}\u{2500}`);
+    console.log(`── ${plugin} (${sortedRules.length}) ──`);
 
     for (const rule of sortedRules) {
       console.log(`   ${plugin}/${rule.name} (${rule.docsUrl})`);
@@ -259,11 +259,11 @@ function printReport(available: Map<string, string>, configured: Set<string>, mi
     console.log();
   }
 
-  console.log(`\u{1F4CA} Total missing: ${missing.size} rules`);
+  console.log(`📊 Total missing: ${missing.size} rules`);
 }
 
 function main(): void {
-  console.log("\u{1F50D} Checking oxlint rules coverage...\n");
+  console.log("🔍 Checking oxlint rules coverage...\n");
 
   const available = fetchAvailableRules();
   const config = parseConfig();
@@ -284,10 +284,10 @@ try {
   main();
 } catch(error: unknown) {
   if (error instanceof ScriptError) {
-    console.error(`\u{274C} ${error.message}`);
+    console.error(`❌ ${error.message}`);
     process.exitCode = error.exitCode;
   } else {
-    console.error("\u{274C} Unexpected error:", error);
+    console.error("❌ Unexpected error:", error);
     process.exitCode = EXIT_CODE_ERROR;
   }
 }
