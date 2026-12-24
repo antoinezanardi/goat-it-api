@@ -147,7 +147,7 @@
     "@vitest/coverage-v8": "5.1.2",
     "@vitest/eslint-plugin": "1.6.28",
     "commitlint": "21.3.0",
-    "conventional-changelog-conventionalcommits": "10.4.2",
+    "conventional-changelog-conventionalcommits": "10.4.3",
     "dotenv": "18.0.10",
     "eslint": "10.17.0",
     "eslint-import-resolver-typescript": "4.4.6",
