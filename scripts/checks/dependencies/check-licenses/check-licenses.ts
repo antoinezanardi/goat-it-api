@@ -249,7 +249,7 @@ function collectViolations(components: SbomComponent[], allowlist: LicenseExpres
 }
 
 function printViolations(violations: string[]): void {
-  console.error(`\u{274C} ${violations.length} production package(s) use a license outside the allowlist:\n`);
+  console.error(`❌ ${violations.length} production package(s) use a license outside the allowlist:\n`);
 
   for (const violation of violations) {
     console.error(`  - ${violation}`);
@@ -271,7 +271,7 @@ function getProductionDirectNames(rootPackage: RootPackage): Set<string> {
 }
 
 function main(): void {
-  console.log("\u{1F6E1}\u{FE0F}  Checking production dependency licenses...\n");
+  console.log("🛡️  Checking production dependency licenses...\n");
 
   const allowlist = readAllowlist();
   const productionDirectNames = getProductionDirectNames(readRootPackage());
@@ -289,17 +289,17 @@ function main(): void {
     throw new ScriptError("Production license findings detected.", EXIT_CODE_FINDINGS);
   }
 
-  console.log(`\u{2705} ${components.length} production component(s) match the license allowlist.`);
+  console.log(`✅ ${components.length} production component(s) match the license allowlist.`);
 }
 
 try {
   main();
 } catch(error: unknown) {
   if (error instanceof ScriptError) {
-    console.error(`\u{274C} ${error.message}`);
+    console.error(`❌ ${error.message}`);
     process.exitCode = error.exitCode;
   } else {
-    console.error("\u{274C} Unexpected error:", error);
+    console.error("❌ Unexpected error:", error);
     process.exitCode = EXIT_CODE_ERROR;
   }
 }

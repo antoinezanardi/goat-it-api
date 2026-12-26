@@ -1,7 +1,9 @@
 import { normalizeBlankLimitToNaN } from "@shared/application/dto/zod/preprocessors/limit/limit.zod.preprocessors";
 
+const NON_BREAKING_SPACE = "\u{A0}";
+
 describe(normalizeBlankLimitToNaN, () => {
-  it.each<unknown>(["", " ".repeat(3), "\t", "\n", "\u{A0}"])("should return NaN when the value is a blank string like '%s'.", (value: unknown) => {
+  it.each<unknown>(["", " ".repeat(3), "\t", "\n", NON_BREAKING_SPACE])("should return NaN when the value is a blank string like '%s'.", (value: unknown) => {
     expect(normalizeBlankLimitToNaN(value)).toBeNaN();
   });
 

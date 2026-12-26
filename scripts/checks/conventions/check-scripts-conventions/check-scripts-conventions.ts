@@ -234,7 +234,7 @@ function checkDockerfileReferences(): ConventionViolation[] {
 }
 
 function printViolations(violations: ConventionViolation[]): void {
-  console.error(`\u{274C} ${violations.length} script convention violation(s):\n`);
+  console.error(`❌ ${violations.length} script convention violation(s):\n`);
 
   for (const violation of violations) {
     console.error(`  - ${violation.filePath}: ${violation.message}`);
@@ -264,12 +264,12 @@ function main(): void {
     return;
   }
 
-  console.log(`\u{2705} ${entries.length} script entr${entries.length === 1 ? "y" : "ies"} follow the repository conventions.`);
+  console.log(`✅ ${entries.length} script entr${entries.length === 1 ? "y" : "ies"} follow the repository conventions.`);
 }
 
 try {
   main();
 } catch(error: unknown) {
-  console.error(`\u{274C} ${getErrorMessage(error)}`);
+  console.error(`❌ ${getErrorMessage(error)}`);
   process.exitCode = EXIT_CODE_ERROR;
 }
