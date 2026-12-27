@@ -104,17 +104,17 @@ function collectFindings(): RunFinding[] {
 }
 
 function printFindings(findings: RunFinding[]): void {
-  console.error(`\u{274C} ${findings.length} workflow expression(s) found inside a run body:\n`);
+  console.error(`❌ ${findings.length} workflow expression(s) found inside a run body:\n`);
 
   for (const finding of findings) {
-    console.error(`  - ${finding.file} \u{2192} ${finding.owner} \u{2192} ${finding.step}`);
+    console.error(`  - ${finding.file} → ${finding.owner} → ${finding.step}`);
   }
 
   console.error("\nPass expressions through env: and use quoted shell variables instead.");
 }
 
 function main(): void {
-  console.log("\u{1F50D} Checking workflow run bodies for expressions...\n");
+  console.log("🔍 Checking workflow run bodies for expressions...\n");
 
   const findings = collectFindings();
 
@@ -124,17 +124,17 @@ function main(): void {
     throw new ScriptError("Workflow run body expressions detected.", EXIT_CODE_FINDINGS);
   }
 
-  console.log("\u{2705} No expression found inside a run body.");
+  console.log("✅ No expression found inside a run body.");
 }
 
 try {
   main();
 } catch(error: unknown) {
   if (error instanceof ScriptError) {
-    console.error(`\u{274C} ${error.message}`);
+    console.error(`❌ ${error.message}`);
     process.exitCode = error.exitCode;
   } else {
-    console.error("\u{274C} Unexpected error:", error);
+    console.error("❌ Unexpected error:", error);
     process.exitCode = EXIT_CODE_ERROR;
   }
 }

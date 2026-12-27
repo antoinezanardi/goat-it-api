@@ -120,7 +120,7 @@ describe("Find Random Questions Body DTO Shape", () => {
     });
 
     it("should throw zod error when more than 5000 excluded ids are provided.", () => {
-      const dto = { ...validDto, excludedIds: Array.from({ length: 5001 }, (_, index) => `60af924f4f1a2563f8e8b4${index.toString().padStart(2, "0")}`) };
+      const dto = { ...validDto, excludedIds: Array.from({ length: 5001 }, (_, index) => `60af924f4f1a2563f8e8b4${String(index).padStart(2, "0")}`) };
 
       expect(() => FIND_RANDOM_QUESTIONS_BODY_DTO.parse(dto)).toThrow(ZodError);
     });
